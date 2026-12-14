@@ -1,0 +1,3655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>船務人員人事管理系統 | Maritime Crew HR & Fleet Management</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#081828',
+              900: '#0F2942',
+              800: '#163A5F',
+              700: '#1E4E7E',
+              600: '#28649E',
+              50: '#F0F5FA',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #F4F7FA;
+      color: #1E293B;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .step-connector::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: -14px;
+      width: 14px;
+      height: 2px;
+      background-color: #CBD5E1;
+      transform: translateY(-50%);
+    }
+    @media (max-width: 1024px) {
+      .step-connector::after {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-navy-800 selection:text-white">
+
+  <!-- Top Enterprise Navigation & Role Switcher -->
+  <header class="bg-navy-900 text-white shadow-lg sticky top-0 z-40 border-b border-navy-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Brand Logo & System Title -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-inner">
+              <i data-lucide="anchor" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">船務人員人事管理系統</h1>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-400/30">
+                  Enterprise Demo v2.4
+                </span>
+              </div>
+              <p class="text-xs text-slate-300">智慧船隊安全配置 · 證照期程管制 · 自動化薪資結算平台</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Role Perspective Switcher (4 Roles from PDF) -->
+        <div class="flex items-center gap-1.5 bg-navy-950/70 p-1.5 rounded-xl border border-navy-700/80 overflow-x-auto">
+          <span class="text-xs text-slate-400 px-2 hidden lg:inline font-medium">切換視角：</span>
+          <button onclick="switchRole('fleet')" id="role-btn-fleet" class="role-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap bg-sky-600 text-white shadow-sm">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+            船務管理端
+          </button>
+          <button onclick="switchRole('hr')" id="role-btn-hr" class="role-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap text-slate-300 hover:text-white hover:bg-navy-800">
+            <i data-lucide="calculator" class="w-4 h-4"></i>
+            人事/薪資端
+          </button>
+          <button onclick="switchRole('crew')" id="role-btn-crew" class="role-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap text-slate-300 hover:text-white hover:bg-navy-800">
+            <i data-lucide="user-check" class="w-4 h-4"></i>
+            船員自助端
+          </button>
+          <button onclick="switchRole('admin')" id="role-btn-admin" class="role-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap text-slate-300 hover:text-white hover:bg-navy-800">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+            系統管理端
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- =====================================================================
+         VIEW 1: 船務管理端 (FLEET & CREW DISPATCH MANAGER)
+         ===================================================================== -->
+    <section id="view-fleet" class="role-view space-y-6">
+      <!-- Top KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">營運中船隊 / 安全配置</p>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-2xl font-bold text-navy-900" id="kpi-vessel-count">5 艘</span>
+              <span class="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">497噸×2 · 350噸×1 · 99噸×2</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-400">安全配置：8人 / 8人 / 8人 / 4人 / 4人</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center">
+            <i data-lucide="ship" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">在編船員總數</p>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-2xl font-bold text-navy-900">45 人</span>
+              <span class="text-xs font-medium text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">本國 29 / 外籍 16</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-400">外籍船員採固定船舶配置制度</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">證照到期預警連動</p>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-2xl font-bold text-amber-600" id="kpi-cert-warn">5 件</span>
+              <span class="text-xs font-medium text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">2 件已過期鎖定</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-400">90 / 60 / 30 天自動分級提醒</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">待審核休假申請</p>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span class="text-2xl font-bold text-navy-900" id="kpi-leave-count">2 筆</span>
+              <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">先選先得制</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-400">核准後自動連動排班與餘假</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="calendar-check" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-Navigation Tabs inside Fleet Manager -->
+      <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+        <button onclick="switchFleetTab('scheduling')" id="ftab-scheduling" class="ftab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-navy-900 text-white shadow-sm flex items-center gap-2 transition-all">
+          <i data-lucide="sparkles" class="w-4 h-4 text-sky-400"></i>
+          智能自動排班與安全配置檢核
+        </button>
+        <button onclick="switchFleetTab('certs')" id="ftab-certs" class="ftab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 flex items-center gap-2 transition-all">
+          <i data-lucide="file-badge" class="w-4 h-4 text-amber-500"></i>
+          證照 / 證書期程管制中心
+          <span class="px-1.5 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-bold">預警</span>
+        </button>
+        <button onclick="switchFleetTab('leaves')" id="ftab-leaves" class="ftab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 flex items-center gap-2 transition-all">
+          <i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-500"></i>
+          休假審核與強制排休管理
+        </button>
+      </div>
+
+      <!-- FLEET TAB A: Smart Auto-Scheduling & Compliance Check -->
+      <div id="fleet-panel-scheduling" class="space-y-4">
+        <!-- Control Toolbar -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <label class="text-sm font-bold text-navy-900 flex items-center gap-2">
+              <i data-lucide="ship" class="w-4 h-4 text-navy-700"></i>
+              選擇目標船舶：
+            </label>
+            <select id="vessel-selector" onchange="selectVessel(this.value)" class="rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="v1">海鋒一號 (M/V Hai Feng 1) - 497噸貨輪 / 配置8人 [證照正常]</option>
+              <option value="v2">海鋒二號 (M/V Hai Feng 2) - 497噸貨輪 / 配置8人 [證照正常]</option>
+              <option value="v3">遠洋之星 (M/V Ocean Star) - 350噸散裝輪 / 配置8人 [證照正常]</option>
+              <option value="v4">永安一號 (M/V Yong An 1) - 99噸工作船 / 配置4人 [船舶證照已過期 - 禁航鎖定]</option>
+              <option value="v5">永安二號 (M/V Yong An 2) - 99噸工作船 / 配置4人 [證照正常]</option>
+            </select>
+            <span id="vessel-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              船舶證照有效 · 允許排入航班
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="resetScheduleDemo()" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              清空重設班表
+            </button>
+            <button onclick="runAutoSchedule()" id="btn-auto-schedule" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-navy-800 to-sky-600 hover:from-navy-900 hover:to-sky-700 shadow-md hover:shadow-lg transition-all flex items-center gap-2">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              一鍵自動分析推薦排班
+            </button>
+          </div>
+        </div>
+
+        <!-- Compliance Alert Banner (Dynamic when rule violation occurs) -->
+        <div id="compliance-alert-banner" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 p-4 shadow-sm animate-pulse">
+          <div class="flex items-start gap-3">
+            <div id="compliance-alert-icon-box" class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="alert-octagon" class="w-6 h-6"></i>
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm sm:text-base font-bold text-rose-900" id="compliance-alert-title">系統資格與安全配置檢核警告</h3>
+                <button onclick="dismissComplianceAlert()" class="text-rose-500 hover:text-rose-800 text-xs font-semibold">關閉提示 ✕</button>
+              </div>
+              <p class="text-xs sm:text-sm text-rose-800 mt-1 leading-relaxed" id="compliance-alert-msg"></p>
+              <div id="compliance-alert-actions" class="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-medium text-rose-700">
+                <span class="bg-rose-100 px-2.5 py-1 rounded-md border border-rose-200">自動阻斷不合規指派</span>
+                <span class="bg-rose-100 px-2.5 py-1 rounded-md border border-rose-200">符合 STCW 公約與船舶安全配置規範</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Safe Manning Table & Roster Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Left 2 Cols: Vessel Safe Manning Roster -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/60">
+              <div>
+                <h3 class="font-bold text-navy-900 text-base flex items-center gap-2">
+                  <i data-lucide="clipboard-check" class="w-5 h-5 text-sky-600"></i>
+                  船舶最低安全配置與排班表 (<span id="roster-vessel-name">海鋒一號</span>)
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">系統自動比對「安全配置表 + 適任證書 + 職務等級 + 可任職船舶 + 出勤休假」</p>
+              </div>
+              <div class="text-right">
+                <span class="text-xs font-semibold text-slate-600">配置達成率：</span>
+                <span id="manning-completion-badge" class="text-sm font-bold text-amber-600">0 / 8 員</span>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                    <th class="py-3 px-4 font-semibold">配置職務 / 等級</th>
+                    <th class="py-3 px-4 font-semibold">指派船員</th>
+                    <th class="py-3 px-4 font-semibold">國籍 / 配置規則</th>
+                    <th class="py-3 px-4 font-semibold">適任證書狀態</th>
+                    <th class="py-3 px-4 font-semibold text-right">人工調整 / 調班</th>
+                  </tr>
+                </thead>
+                <tbody id="roster-table-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- Rendered dynamically by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Footer Action Bar -->
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0"></i>
+                <span>提示：點擊「人工調整/換人」可測試指派<strong>證書過期、他船重複排班、休假中或連續執勤衝突</strong>之人員，觀察五大檢核引擎即時阻斷。</span>
+              </p>
+              <button onclick="confirmRosterWrite()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-1.5 shrink-0">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                確認排班並寫入工時與薪資系統
+              </button>
+            </div>
+          </div>
+
+          <!-- Right 1 Col: 5-Point Automated Scheduling Compliance Check Engine & Audit Log -->
+          <div class="space-y-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="font-bold text-navy-900 text-sm flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-sky-600"></i>
+                  五大排班自動檢核引擎 (即時狀態)
+                </h4>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700">Auto-Check</span>
+              </div>
+              <ul id="five-checks-status-list" class="space-y-2 text-xs">
+                <!-- Dynamically rendered 5-point compliance status -->
+              </ul>
+            </div>
+
+            <!-- Live Audit Log Box -->
+            <div class="bg-navy-900 text-white rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="font-semibold text-sm flex items-center gap-2">
+                  <i data-lucide="terminal" class="w-4 h-4 text-sky-400"></i>
+                  即時系統檢核日誌
+                </h4>
+                <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Live Engine</span>
+              </div>
+              <div id="schedule-audit-log" class="space-y-2 text-xs font-mono text-slate-300 max-h-48 overflow-y-auto pr-1">
+                <div class="text-sky-300">[系統就緒] 已載入船舶安全配置表與船員證照資料庫...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLEET TAB B: Certificate & License Expiry Control (Page 8) -->
+      <div id="fleet-panel-certs" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-5 h-5 text-sky-600"></i>
+                證照 / 證書期程管制中心（90 / 60 / 30 天自動預警）
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">自動計算剩餘有效天數，逾期自動標示「已過期」並與自動排班系統強制連動。</p>
+            </div>
+
+            <!-- Sub-toggle: Crew vs Vessel Certificates -->
+            <div class="flex bg-slate-100 p-1 rounded-xl self-start">
+              <button onclick="switchCertCategory('crew')" id="cert-cat-crew" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-navy-900 shadow-sm">
+                船員適任證書清單
+              </button>
+              <button onclick="switchCertCategory('vessel')" id="cert-cat-vessel" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900">
+                船舶證照清單
+              </button>
+            </div>
+          </div>
+
+          <!-- Expiry Status Filter Pills -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 mr-1">期程篩選：</span>
+            <button onclick="filterCerts('all')" class="cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-navy-900 text-white" data-filter="all">全部證照</button>
+            <button onclick="filterCerts('expired')" class="cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100" data-filter="expired">已過期 (禁排鎖定)</button>
+            <button onclick="filterCerts('30')" class="cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100" data-filter="30">30天內到期</button>
+            <button onclick="filterCerts('60')" class="cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-yellow-50 text-yellow-800 border border-yellow-200 hover:bg-yellow-100" data-filter="60">60天內到期</button>
+            <button onclick="filterCerts('90')" class="cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100" data-filter="90">90天內到期</button>
+            <button onclick="filterCerts('valid')" class="cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100" data-filter="valid">正常有效</button>
+          </div>
+
+          <!-- Vessel Block Setting Banner (Shown when Vessel Certs selected) -->
+          <div id="vessel-cert-rule-bar" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <i data-lucide="lock" class="w-5 h-5 text-amber-600 shrink-0"></i>
+              <div>
+                <p class="text-sm font-bold text-amber-900">船舶證照到期自動禁航機制</p>
+                <p class="text-xs text-amber-800">啟用後，當船舶任一法定證照逾期時，系統將自動禁止該船被排入任何航班。</p>
+              </div>
+            </div>
+            <label class="inline-flex items-center cursor-pointer shrink-0">
+              <input type="checkbox" id="toggle-vessel-block" checked onchange="toggleVesselBlockRule(this.checked)" class="sr-only peer">
+              <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-600 relative"></div>
+              <span class="ml-2 text-xs font-bold text-navy-900" id="vessel-block-label">已啟用到期禁航鎖定</span>
+            </label>
+          </div>
+
+          <!-- Certificates Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3 px-4 font-semibold" id="cert-col-owner">船員姓名 / 職務</th>
+                  <th class="py-3 px-4 font-semibold">證書名稱與種類</th>
+                  <th class="py-3 px-4 font-semibold">證書號碼</th>
+                  <th class="py-3 px-4 font-semibold">發證日 / 有效期限</th>
+                  <th class="py-3 px-4 font-semibold">剩餘天數與預警狀態</th>
+                  <th class="py-3 px-4 font-semibold">排班系統連動狀態</th>
+                </tr>
+              </thead>
+              <tbody id="cert-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Rendered by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLEET TAB C: Leave Approval & Mandatory Leave Assignment (Page 3 & 6) -->
+      <div id="fleet-panel-leaves" class="hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Pending Leave Approvals -->
+          <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-bold text-navy-900">船員休假申請審核佇列（先選先得制）</h3>
+                <p class="text-xs text-slate-500 mt-0.5">船員於自助端選擇系統開放之可休日期後送出，核准後自動寫入排班與餘假紀錄。</p>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">即時同步船員端</span>
+            </div>
+
+            <div id="manager-leave-list" class="space-y-3">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Mandatory Leave Assignment (強制安排休假) -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex items-center gap-2 text-navy-900">
+              <i data-lucide="calendar-plus" class="w-5 h-5 text-amber-600"></i>
+              <h3 class="text-base font-bold">船務強制安排休假</h3>
+            </div>
+            <p class="text-xs text-slate-500">針對餘假過多或符合輪休條件之本國籍船員，由船務管理人員直接指派休假並調整班表。</p>
+
+            <form onsubmit="submitMandatoryLeave(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">選擇本國籍船員（含目前餘假）</label>
+                <select id="mandatory-crew-select" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50">
+                  <option value="林志豪">林志豪 (輪機長) - 餘假 5 天</option>
+                  <option value="王建國">王建國 (船長) - 餘假 6 天</option>
+                  <option value="張偉哲">張偉哲 (大副) - 餘假 4 天</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">指定強制休假日期</label>
+                <input type="date" id="mandatory-leave-date" value="2026-12-22" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50" required />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">排休原因備註</label>
+                <input type="text" id="mandatory-leave-reason" value="航次靠港輪休調節（依勞基與船員法規）" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold shadow-sm transition-colors">
+                執行強制排休並更新班表
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 2: 人事 / 薪資端 (HR & PAYROLL SPECIALIST) - Pages 4, 9, 10
+         ===================================================================== -->
+    <section id="view-hr" class="role-view hidden space-y-6">
+      <!-- Formula Banner (Page 9) -->
+      <div class="bg-gradient-to-r from-navy-900 via-navy-800 to-sky-900 rounded-2xl p-6 text-white shadow-md">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-300">自動化薪資結算引擎 (2026年12月結算週期)</span>
+            <h2 class="text-xl font-bold mt-1">船員薪資與津貼自動計算總覽</h2>
+          </div>
+          <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex flex-wrap items-center gap-2">
+            <span class="px-2 py-1 rounded bg-white/10">基本薪資</span>
+            <span>+</span>
+            <span class="px-2 py-1 rounded bg-sky-500/30 text-sky-200">各項津貼 (航行/職務/外島)</span>
+            <span>+</span>
+            <span class="px-2 py-1 rounded bg-indigo-500/30 text-indigo-200">加班/其他薪資</span>
+            <span>-</span>
+            <span class="px-2 py-1 rounded bg-rose-500/30 text-rose-200">應扣項目</span>
+            <span>=</span>
+            <span class="px-2.5 py-1 rounded bg-emerald-500 text-white font-bold">當月應發薪資</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payroll Calculation Table -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-navy-900 text-base">船員出勤工時、津貼與薪資明細表</h3>
+            <p class="text-xs text-slate-500">資料直接連動船務排班與出勤紀錄，點擊任一船員可檢視「每日/每月工時」與「個人薪資單」。</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500">結算狀態：</span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">系統自動核算完成</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">船員 / 職務</th>
+                <th class="py-3 px-4 font-semibold">在船/休假天數</th>
+                <th class="py-3 px-4 font-semibold">本月總工時 (加班)</th>
+                <th class="py-3 px-4 font-semibold text-right">基本薪資</th>
+                <th class="py-3 px-4 font-semibold text-right">各項津貼合計</th>
+                <th class="py-3 px-4 font-semibold text-right">加班及其他</th>
+                <th class="py-3 px-4 font-semibold text-right">應扣項目</th>
+                <th class="py-3 px-4 font-semibold text-right text-navy-900">當月應發薪資</th>
+                <th class="py-3 px-4 font-semibold text-center">明細</th>
+              </tr>
+            </thead>
+            <tbody id="payroll-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 9 Monthly Reports Export Center (Page 10) -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-600"></i>
+              月度報表一鍵產出中心（支援 Excel .xlsx 匯出）
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">每月底一鍵產出 9 大標準化管理報表，供船務部、人事部及會計部直接對帳使用。</p>
+          </div>
+          <button onclick="exportAllReports()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors flex items-center gap-2 self-start">
+            <i data-lucide="download-cloud" class="w-4 h-4"></i>
+            打包下載全部 9 份報表 (.ZIP)
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="reports-grid">
+          <!-- Rendered by JS (All 9 reports from Page 10) -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 3: 船員自助端 (CREW SELF-SERVICE PORTAL) - Page 6
+         ===================================================================== -->
+    <section id="view-crew" class="role-view hidden space-y-6">
+      <!-- Crew Member Profile Header Card -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-navy-900 text-white flex items-center justify-center text-2xl font-bold shadow-md">
+            林
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-xl font-bold text-navy-900">林志豪</h2>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-navy-100 text-navy-800">輪機長 (Chief Engineer)</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">一等管輪適任證書有效</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">國籍：中華民國 (本國籍) · 派駐船舶：<strong>海鋒一號 (M/V Hai Feng 1)</strong> · 可任職船舶：全船隊貨櫃輪</p>
+          </div>
+        </div>
+
+        <!-- Leave Quota Dashboard (Page 6: 本月應休 / 已休 / 剩餘可休) -->
+        <div class="grid grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
+          <div class="text-center px-3">
+            <p class="text-xs text-slate-500" id="crew-quota-label-total">本月應休天數</p>
+            <p class="text-xl font-bold text-navy-900 mt-0.5">8 天</p>
+          </div>
+          <div class="text-center px-3 border-x border-slate-200">
+            <p class="text-xs text-slate-500" id="crew-quota-label-used">已休 / 已核准</p>
+            <p class="text-xl font-bold text-sky-600 mt-0.5" id="crew-used-leave">3 天</p>
+          </div>
+          <div class="text-center px-3">
+            <p class="text-xs text-slate-500" id="crew-quota-label-rem">剩餘可休天數</p>
+            <p class="text-xl font-bold text-emerald-600 mt-0.5" id="crew-rem-leave">5 天</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left 2 Cols: First-Come-First-Served Leave Calendar -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-col gap-3 border-b border-slate-100 pb-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-bold text-navy-900 flex items-center gap-2">
+                  <i data-lucide="calendar-days" class="w-5 h-5 text-sky-600"></i>
+                  <span id="crew-calendar-title">2026年12月 可休日期申請（先選先得制）</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5" id="crew-calendar-subtitle">每月 20 日開放次月可休日期預排，點擊綠色日期即可送出申請。</p>
+              </div>
+
+              <!-- Month Switcher & 20th-Day Open Rule Demo Toggle -->
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex bg-slate-100 p-1 rounded-xl">
+                  <button onclick="switchCrewMonth('2026-12')" id="crew-month-btn-2026-12" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-navy-900 shadow-sm transition-all">
+                    2026年12月 (當月)
+                  </button>
+                  <button onclick="switchCrewMonth('2027-01')" id="crew-month-btn-2027-01" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-navy-900 transition-all">
+                    2027年01月 (次月預排)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 20th-of-Month Unlock Banner / Demo Simulator -->
+            <div id="crew-next-month-rule-bar" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 text-amber-900">
+                <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                <span id="crew-unlock-status-text">系統規則：每月 <strong>20 號 00:00</strong> 準時開放下個月可休假預排（目前系統基準日為 12/14，尚未達 20 號開放時間）。</span>
+              </div>
+              <button onclick="toggleSimulate20thOpen()" id="btn-sim-20th" class="px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shrink-0 transition-colors">
+                模擬時間推進至 12/20 (立即開放)
+              </button>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 text-xs">
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-100 border border-emerald-400 inline-block"></span> 可選休假</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-100 border border-amber-400 inline-block"></span> 審核中</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-300 inline-block"></span> 航行/名額已滿</span>
+            </div>
+          </div>
+
+          <!-- Interactive Calendar Grid -->
+          <div class="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-400 pt-1">
+            <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+          </div>
+          <div id="crew-leave-calendar" class="grid grid-cols-7 gap-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Right 1 Col: Personal Schedule & Working Hours Log -->
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+            <h3 class="text-base font-bold text-navy-900 flex items-center gap-2">
+              <i data-lucide="clock" class="w-5 h-5 text-indigo-600"></i>
+              我的近期班表與工時紀錄
+            </h3>
+            <div class="space-y-2.5 text-xs" id="crew-personal-logs">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+                <div>
+                  <p class="font-bold text-navy-900">2026-12-14 (今日)</p>
+                  <p class="text-slate-500">海鋒一號 · 輪機長值班 (08:00 - 17:00)</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-bold">8.0 小時</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+                <div>
+                  <p class="font-bold text-navy-900">2026-12-13</p>
+                  <p class="text-slate-500">海鋒一號 · 進港檢修加班 (+2h)</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-bold">10.0 小時</span>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between">
+                <div>
+                  <p class="font-bold text-emerald-900">2026-12-10</p>
+                  <p class="text-emerald-700">已核准輪休（扣抵應休額度）</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-200/70 text-emerald-900 font-bold">休假 1 日</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-navy-900">我的休假申請進度</h3>
+            <div id="crew-my-requests" class="space-y-2 text-xs">
+              <!-- Synced with Manager queue -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VIEW 4: 系統管理端 (SYSTEM ADMINISTRATOR) - Page 5 Complete 6 Functions
+         ===================================================================== -->
+    <section id="view-admin" class="role-view hidden space-y-6">
+      <!-- Admin Header & Sub-Navigation -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-navy-900 text-sky-300">System Admin Control Center</span>
+              <h2 class="text-lg font-bold text-navy-900">系統主檔、安全配置與全域規則管理中心</h2>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">在此修改的船舶安全配置、船員任職資格、證照效期與薪資規則，皆會即時同步至「船務管理端」與「人事/薪資端」。</p>
+          </div>
+        </div>
+
+        <!-- 5 Interactive Admin Sub-Tabs -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchAdminTab('vessels')" id="atab-vessels" class="atab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-navy-900 text-white shadow-sm flex items-center gap-2 transition-all">
+            <i data-lucide="ship" class="w-4 h-4 text-sky-400"></i>
+            ① 船舶與安全配置管理
+          </button>
+          <button onclick="switchAdminTab('crew')" id="atab-crew" class="atab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-2 transition-all">
+            <i data-lucide="user-cog" class="w-4 h-4 text-sky-600"></i>
+            ② 船員主檔與任職資格
+          </button>
+          <button onclick="switchAdminTab('certs')" id="atab-certs" class="atab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-2 transition-all">
+            <i data-lucide="file-badge" class="w-4 h-4 text-amber-600"></i>
+            ③ 證照與證書資料維護
+          </button>
+          <button onclick="switchAdminTab('payroll')" id="atab-payroll" class="atab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-2 transition-all">
+            <i data-lucide="sliders" class="w-4 h-4 text-emerald-600"></i>
+            ④ 津貼與薪資規則設定
+          </button>
+          <button onclick="switchAdminTab('accounts')" id="atab-accounts" class="atab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-2 transition-all">
+            <i data-lucide="key-round" class="w-4 h-4 text-indigo-600"></i>
+            ⑤ 帳號與角色權限管理
+          </button>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 1: 船舶與安全配置管理 (管理所有資料 / 修改船舶配置) -->
+      <div id="admin-panel-vessels" class="admin-panel space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Left: Vessel List & Add New Vessel -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-navy-900 text-base">營運船隊基本資料</h3>
+              <button onclick="toggleNewVesselForm()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新增船舶
+              </button>
+            </div>
+
+            <!-- Collapsible Add Vessel Form -->
+            <form id="new-vessel-form" onsubmit="addNewVessel(event)" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+              <p class="font-bold text-navy-900">建立新船舶主檔</p>
+              <input type="text" id="new-vessel-name" placeholder="船名 (例：台航三號 M/V Tai Hang 3)" required class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" id="new-vessel-imo" placeholder="IMO 編號 (例：9845120)" required class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+                <select id="new-vessel-type" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white">
+                  <option value="貨櫃輪">貨櫃輪</option>
+                  <option value="散裝輪">散裝輪</option>
+                  <option value="沿海油輪">沿海油輪</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full py-2 rounded-lg bg-navy-900 text-white font-bold">確認新增並建立安全配置表</button>
+            </form>
+
+            <div id="admin-vessel-list" class="space-y-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Right 2 Cols: Minimum Safe Manning Editor -->
+          <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="font-bold text-navy-900 text-base flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-5 h-5 text-sky-600"></i>
+                  修改船舶最低安全配員配置表：<span id="admin-editing-vessel-name" class="text-sky-700">海鋒一號</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">可直接新增/刪除職務需求或修改要求證書等級，儲存後立即同步至船務排班檢核引擎。</p>
+              </div>
+              <button onclick="addSafeManningSlot()" class="px-3.5 py-2 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy-800 border border-navy-200 text-xs font-bold flex items-center gap-1.5 self-start">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i> 新增配置職務列
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                    <th class="py-2.5 px-3 font-semibold">配置職務名稱</th>
+                    <th class="py-2.5 px-3 font-semibold">最低適任證書 / 等級要求</th>
+                    <th class="py-2.5 px-3 font-semibold">目前指派狀態</th>
+                    <th class="py-2.5 px-3 font-semibold text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-manning-tbody" class="divide-y divide-slate-100">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pt-2 flex items-center justify-between border-t border-slate-100">
+              <span class="text-xs text-slate-500">總法定安全配置人數：<strong id="admin-manning-total" class="text-navy-900 text-sm">6</strong> 員</span>
+              <button onclick="saveVesselManningChanges()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors">
+                儲存配置變更並同步船務端
+              </button>
+            </div>
+
+            <!-- Integrated Vessel Certificate Date & Renewal Section -->
+            <div class="pt-5 border-t border-slate-200 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h4 class="font-bold text-navy-900 text-sm flex items-center gap-2">
+                    <i data-lucide="file-badge" class="w-4 h-4 text-amber-600"></i>
+                    該船法定證照編號、有效期限與展延設定
+                  </h4>
+                  <p class="text-xs text-slate-500 mt-0.5">可直接修改發證/到期日期或一鍵展延，若證照逾期將自動鎖定該船禁止排入航班。</p>
+                </div>
+              </div>
+              <div id="admin-vessel-cert-box" class="space-y-2.5">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 2: 船員主檔與任職資格管理 (管理所有資料 / 修改船員資格) -->
+      <div id="admin-panel-crew" class="admin-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-bold text-navy-900 text-base">船員主檔、可任職船舶與固定配置資格維護</h3>
+                <span id="admin-crew-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-800">共 45 人 (本國 29 / 外籍 16)</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">管理船員國籍（本國籍輪休制 / 外籍固定船舶制）、職務等級及可任職船舶白名單。</p>
+            </div>
+            <button onclick="openCrewEditModal(null)" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 self-start">
+              <i data-lucide="user-plus" class="w-4 h-4 text-sky-400"></i> 新增船員資料
+            </button>
+          </div>
+
+          <!-- Filter & Search Bar for 45 Crew Members -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <button onclick="setAdminCrewFilter('all')" id="crew-filter-all" class="px-3 py-1.5 rounded-lg font-bold bg-navy-900 text-white">全部船員 (45)</button>
+              <button onclick="setAdminCrewFilter('domestic')" id="crew-filter-domestic" class="px-3 py-1.5 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">本國籍輪休制 (29)</button>
+              <button onclick="setAdminCrewFilter('foreign')" id="crew-filter-foreign" class="px-3 py-1.5 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">外籍固定船制 (16)</button>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <input type="text" id="admin-crew-search" oninput="renderAdminCrewTable()" placeholder="搜尋姓名、職務或證書號..." class="w-full rounded-lg border border-slate-300 bg-white pl-3 pr-8 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead class="sticky top-0 z-10">
+                <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3 px-4 font-semibold"># / 姓名 / 國籍</th>
+                  <th class="py-3 px-4 font-semibold">職務 / 適任等級</th>
+                  <th class="py-3 px-4 font-semibold">配置制度 (輪休 / 固定船)</th>
+                  <th class="py-3 px-4 font-semibold">可任職船舶資格</th>
+                  <th class="py-3 px-4 font-semibold">適任證書號</th>
+                  <th class="py-3 px-4 font-semibold text-right">修改資格</th>
+                </tr>
+              </thead>
+              <tbody id="admin-crew-tbody" class="divide-y divide-slate-100">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 3: 證照與證書資料維護 (修改證照資料 - 船舶與船員分開) -->
+      <div id="admin-panel-certs" class="admin-panel hidden space-y-6">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h3 class="font-bold text-navy-900 text-base">船舶與船員證照換證與有效期限維護</h3>
+              <p class="text-xs text-slate-500 mt-0.5">已將「船員適任證書」與「船舶法定證照」分頁獨立管理，修改編號與期限後將自動重算剩餘天數並同步排班狀態。</p>
+            </div>
+            <!-- Sub-toggle: Crew vs Vessel Certificates -->
+            <div class="flex bg-slate-100 p-1 rounded-xl self-start shrink-0">
+              <button onclick="switchAdminCertCategory('crew')" id="admin-cert-cat-crew" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-sm transition-all">
+                船員適任證書維護
+              </button>
+              <button onclick="switchAdminCertCategory('vessel')" id="admin-cert-cat-vessel" class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition-all">
+                船舶法定證照維護
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3 px-4 font-semibold" id="admin-cert-col-owner">船員姓名 / 職務</th>
+                  <th class="py-3 px-4 font-semibold">證書名稱</th>
+                  <th class="py-3 px-4 font-semibold">證書號碼 (可編輯)</th>
+                  <th class="py-3 px-4 font-semibold">發證日期 / 有效期限 (可編輯)</th>
+                  <th class="py-3 px-4 font-semibold">系統狀態</th>
+                  <th class="py-3 px-4 font-semibold text-right">證照維護操作</th>
+                </tr>
+              </thead>
+              <tbody id="admin-certs-tbody" class="divide-y divide-slate-100">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 4: 津貼與薪資計算規則設定 (修改津貼及薪資規則) -->
+      <div id="admin-panel-payroll" class="admin-panel hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="sliders" class="w-5 h-5 text-sky-600"></i>
+                <h3 class="text-base font-bold text-navy-900">津貼與薪資計算規則參數設定</h3>
+              </div>
+              <span class="text-xs text-slate-400">儲存後即時套用至人事/薪資端</span>
+            </div>
+
+            <form onsubmit="saveAdminRules(event)" class="space-y-4 text-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">航行津貼 (每日標準 / TWD)</label>
+                  <input type="number" id="rule-voyage-allowance" oninput="updateRulePreview()" value="1200" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 font-semibold text-navy-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">甲級船員職務加給 (每月 / TWD)</label>
+                  <input type="number" id="rule-rank-allowance" oninput="updateRulePreview()" value="18000" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 font-semibold text-navy-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">乙級船員固定伙食/海勤津貼 (每月 / TWD)</label>
+                  <input type="number" id="rule-rating-allowance" oninput="updateRulePreview()" value="6000" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 font-semibold text-navy-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">平日加班費率倍率</label>
+                  <input type="number" step="0.01" id="rule-overtime-rate" oninput="updateRulePreview()" value="1.34" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 font-semibold text-navy-900" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">次月休假預排開放日 (每月幾號開放)</label>
+                  <div class="flex items-center gap-2">
+                    <input type="number" min="1" max="28" id="rule-leave-open-day" value="20" class="w-24 rounded-xl border border-slate-300 px-3.5 py-2 font-bold text-navy-900" />
+                    <span class="text-xs text-slate-500">號 00:00 自動開放船員預排下月休假</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">證照到期提前預警天數</label>
+                  <input type="text" value="90天 / 60天 / 30天 (三級預警)" disabled class="w-full rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-slate-500" />
+                </div>
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold shadow-sm transition-colors">
+                儲存參數並重新計算全體薪資
+              </button>
+            </form>
+          </div>
+
+          <!-- Live Calculation Preview Card -->
+          <div class="bg-navy-900 text-white rounded-2xl p-6 shadow-sm space-y-4 flex flex-col justify-between">
+            <div class="space-y-3">
+              <span class="text-xs font-semibold text-sky-300 uppercase tracking-wider">即時公式試算預覽</span>
+              <h4 class="text-base font-bold">範例：甲級船員 (在船 25 天 / 加班 16h)</h4>
+              <div class="space-y-2 text-xs text-slate-300 border-t border-navy-700 pt-3">
+                <div class="flex justify-between"><span>基本薪資 (輪機長基準)</span><span class="font-mono">$138,000</span></div>
+                <div class="flex justify-between text-sky-300"><span>航行津貼 (25天 × $<span id="prev-voyage">1200</span>)</span><span class="font-mono" id="prev-voyage-total">+$30,000</span></div>
+                <div class="flex justify-between text-sky-300"><span>甲級職務加給</span><span class="font-mono" id="prev-rank-total">+$18,000</span></div>
+                <div class="flex justify-between text-indigo-300"><span>加班費 (16h × <span id="prev-ot-mult">1.34</span>倍)</span><span class="font-mono" id="prev-ot-total">+$12,328</span></div>
+                <div class="flex justify-between text-rose-300"><span>勞健保應扣項目</span><span class="font-mono">-$7,980</span></div>
+              </div>
+            </div>
+            <div class="bg-white/10 rounded-xl p-3.5 flex items-center justify-between border border-white/15">
+              <span class="text-xs font-semibold">試算當月應發薪資</span>
+              <span class="text-xl font-bold font-mono text-emerald-400" id="prev-net-total">$190,348</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 5: 帳號與角色權限管理 (管理帳號及權限) -->
+      <div id="admin-panel-accounts" class="admin-panel hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- System User Accounts Management -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="users" class="w-5 h-5 text-sky-600"></i>
+                <h3 class="text-base font-bold text-navy-900">系統使用者帳號管理</h3>
+              </div>
+              <button onclick="toggleNewAccountForm()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新增帳號
+              </button>
+            </div>
+
+            <!-- Add Account Mini Form -->
+            <form id="new-account-form" onsubmit="addNewSystemAccount(event)" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <input type="text" id="new-acc-name" placeholder="使用者姓名" required class="rounded-lg border border-slate-300 px-3 py-2" />
+              <select id="new-acc-role" class="rounded-lg border border-slate-300 px-3 py-2 bg-white">
+                <option value="船務管理帳號">船務管理帳號</option>
+                <option value="人事 / 薪資帳號">人事 / 薪資帳號</option>
+                <option value="船員個人帳號">船員個人帳號</option>
+                <option value="系統管理者帳號">系統管理者帳號</option>
+              </select>
+              <button type="submit" class="rounded-lg bg-navy-900 text-white font-bold py-2">建立並啟用</button>
+            </form>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <th class="py-2.5 px-3 font-semibold">帳號 / 姓名</th>
+                    <th class="py-2.5 px-3 font-semibold">綁定角色</th>
+                    <th class="py-2.5 px-3 font-semibold">狀態</th>
+                    <th class="py-2.5 px-3 font-semibold text-right">啟用/停用</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-accounts-tbody" class="divide-y divide-slate-100">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Interactive Role Permission Matrix (RBAC) -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="shield" class="w-5 h-5 text-indigo-600"></i>
+                <h3 class="text-base font-bold text-navy-900">四層角色功能權限矩陣 (可點擊勾選調整)</h3>
+              </div>
+              <button onclick="savePermissionMatrix()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                儲存權限設定
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <th class="py-2.5 px-2 font-semibold">系統功能模組權限</th>
+                    <th class="py-2.5 px-2 font-semibold text-center">船務管理</th>
+                    <th class="py-2.5 px-2 font-semibold text-center">人事薪資</th>
+                    <th class="py-2.5 px-2 font-semibold text-center">船員自助</th>
+                    <th class="py-2.5 px-2 font-semibold text-center">系統管理</th>
+                  </tr>
+                </thead>
+                <tbody id="rbac-matrix-tbody" class="divide-y divide-slate-100">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MODAL 1: Manual Crew Assignment / Swap Modal (人工調班 / 代班)
+       ===================================================================== -->
+  <div id="swap-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">人工調整 / 調班 / 代班指派</h3>
+          <p class="text-xs text-sky-300 mt-0.5" id="swap-modal-subtitle">職務：船長</p>
+        </div>
+        <button onclick="closeSwapModal()" class="text-slate-300 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          系統已列出候選船員清單。若您選擇<strong>證書已過期</strong>或<strong>固定船舶限制之船員</strong>，系統將即時觸發合規檢核阻斷。
+        </p>
+
+        <div id="swap-candidates-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeSwapModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200">取消關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: Payslip & Report Preview Modal
+       ===================================================================== -->
+  <div id="preview-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base" id="preview-modal-title">報表 / 薪資明細預覽</h3>
+        <button onclick="closePreviewModal()" class="text-slate-300 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 max-h-[75vh] overflow-y-auto" id="preview-modal-body">
+        <!-- Dynamic content -->
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button onclick="closePreviewModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200">關閉</button>
+        <button onclick="triggerSimulatedDownload()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5">
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          匯出 Excel (.xlsx) 檔案
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: Admin Crew Qualification Edit Modal (修改船員資格與可任職船舶)
+       ===================================================================== -->
+  <div id="crew-qual-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base" id="crew-qual-modal-title">編輯船員主檔與任職資格</h3>
+        <button onclick="closeCrewEditModal()" class="text-slate-300 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveCrewQualification(event)" class="p-6 space-y-4 text-xs sm:text-sm">
+        <input type="hidden" id="edit-crew-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">船員姓名</label>
+            <input type="text" id="edit-crew-name" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">國籍類別</label>
+            <select id="edit-crew-nat" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+              <option value="本國籍">本國籍 (適用輪休排班)</option>
+              <option value="外籍 (印尼)">外籍 (印尼)</option>
+              <option value="外籍 (越南)">外籍 (越南)</option>
+              <option value="外籍 (菲律賓)">外籍 (菲律賓)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">擔任職務</label>
+            <select id="edit-crew-rank" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+              <option value="船長">船長</option>
+              <option value="大副">大副</option>
+              <option value="輪機長">輪機長</option>
+              <option value="管輪">管輪</option>
+              <option value="水手長">水手長</option>
+              <option value="乙級船員">乙級船員</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">適任證書等級</label>
+            <input type="text" id="edit-crew-level" required class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">可任職船舶資格 (勾選允許派駐之船舶)</label>
+          <div id="edit-crew-vessels-checkboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">外籍固定船舶配置綁定 (無固定船則選「輪休自由調度」)</label>
+          <select id="edit-crew-fixed" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+            <option value="">不綁定固定船舶 (輪休自由調度)</option>
+            <option value="v1">固定派駐：海鋒一號 (497噸 / 配置8人)</option>
+            <option value="v2">固定派駐：海鋒二號 (497噸 / 配置8人)</option>
+            <option value="v3">固定派駐：遠洋之星 (350噸 / 配置8人)</option>
+            <option value="v4">固定派駐：永安一號 (99噸 / 配置4人)</option>
+            <option value="v5">固定派駐：永安二號 (99噸 / 配置4人)</option>
+          </select>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeCrewEditModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-navy-900 text-white">儲存資格變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-notification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-navy-900 text-white px-5 py-3.5 rounded-2xl shadow-xl border border-navy-700 flex items-center gap-3 max-w-md">
+      <div id="toast-icon" class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+        <i data-lucide="check-circle" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <p class="text-sm font-bold" id="toast-title">操作成功</p>
+        <p class="text-xs text-slate-300 mt-0.5" id="toast-desc">系統資料已即時更新。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION DATA & INTERACTIVE LOGIC
+       ===================================================================== -->
+  <script>
+    // 1. Crew & Vessel Data (完整 45 位在編船員：本國籍 29 人 + 外籍 16 人)
+    const crewDatabase = [
+      // --- 既有核心與五大檢核測試員 (13人: 本國9 + 外籍4) ---
+      { id: 'c1', name: '王建國', rank: '船長', level: '一等船長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-05-20', certNo: 'STCW-TW-8801', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
+      { id: 'c2', name: '張偉哲', rank: '大副', level: '一等大副', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2027-11-15', certNo: 'STCW-TW-8842', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 4, onLeaveDates: [], conflictReason: null },
+      { id: 'c3', name: '林志豪', rank: '輪機長', level: '一等輪機長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2027-08-30', certNo: 'STCW-TW-8910', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
+      { id: 'c4', name: '李俊賢', rank: '管輪', level: '二等管輪', nationality: '本國籍', fixedVessel: null, certStatus: 'warn30', certExpiry: '2027-01-08', certNo: 'STCW-TW-9023', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 7, onLeaveDates: [], conflictReason: null },
+      { id: 'c5', name: 'Budi Santoso', rank: '水手長', level: '乙級幹部', nationality: '外籍 (印尼)', fixedVessel: 'v1', certStatus: 'valid', certExpiry: '2028-02-10', certNo: 'STCW-ID-4412', eligibleVessels: ['v1'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c6', name: 'Nguyen Van A', rank: '乙級船員', level: '幹練水手', nationality: '外籍 (越南)', fixedVessel: 'v1', certStatus: 'valid', certExpiry: '2027-09-12', certNo: 'STCW-VN-3309', eligibleVessels: ['v1'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c12', name: 'Tran Van B', rank: '乙級船員', level: '幹練水手', nationality: '外籍 (越南)', fixedVessel: 'v1', certStatus: 'valid', certExpiry: '2028-03-18', certNo: 'STCW-VN-3315', eligibleVessels: ['v1'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c13', name: 'Ahmad Fauzi', rank: '乙級船員', level: '機匠 / 副機匠', nationality: '外籍 (印尼)', fixedVessel: 'v1', certStatus: 'valid', certExpiry: '2028-06-22', certNo: 'STCW-ID-4489', eligibleVessels: ['v1'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c7', name: '陳大明', rank: '船長', level: '一等船長', nationality: '本國籍', fixedVessel: null, certStatus: 'expired', certExpiry: '2026-11-30', certNo: 'STCW-TW-7105', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 8, onLeaveDates: [], conflictReason: null },
+      { id: 'c8', name: 'Santos Reyes', rank: '水手長', level: '乙級幹部', nationality: '外籍 (菲律賓)', fixedVessel: 'v3', certStatus: 'valid', certExpiry: '2028-04-01', certNo: 'STCW-PH-5521', eligibleVessels: ['v3'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c9', name: '周子軒', rank: '大副', level: '一等大副', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-01-19', certNo: 'STCW-TW-9188', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
+      { id: 'c10', name: '趙子龍', rank: '輪機長', level: '一等輪機長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-09-10', certNo: 'STCW-TW-9301', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 3, onLeaveDates: ['2026-12-14'], conflictReason: null },
+      { id: 'c11', name: '孫文博', rank: '管輪', level: '二等管輪', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-07-15', certNo: 'STCW-TW-9412', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 4, onLeaveDates: [], conflictReason: '前航次連續值班滿 14 小時，法定強制休息時間未滿 10 小時 (MLC公約衝突)' },
+
+      // --- 補齊本國籍船員 (20人，總計本國籍 29 人) ---
+      { id: 'c14', name: '吳國華', rank: '船長', level: '一等船長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-10-12', certNo: 'STCW-TW-8820', eligibleVessels: ['v1', 'v2', 'v3'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
+      { id: 'c15', name: '鄭明哲', rank: '船長', level: '一等船長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-04-18', certNo: 'STCW-TW-8835', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
+      { id: 'c16', name: '黃文彬', rank: '船長', level: '三等船長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2029-01-25', certNo: 'STCW-TW-8866', eligibleVessels: ['v4', 'v5'], leaveDays: 7, onLeaveDates: [], conflictReason: null },
+      { id: 'c17', name: '蔡宗翰', rank: '船長', level: '三等船長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-08-14', certNo: 'STCW-TW-8879', eligibleVessels: ['v4', 'v5'], leaveDays: 4, onLeaveDates: [], conflictReason: null },
+      { id: 'c18', name: '許家豪', rank: '大副', level: '一等大副', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-06-30', certNo: 'STCW-TW-9195', eligibleVessels: ['v1', 'v2', 'v3'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
+      { id: 'c19', name: '謝承恩', rank: '大副', level: '一等大副', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-11-22', certNo: 'STCW-TW-9204', eligibleVessels: ['v1', 'v2', 'v3'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
+      { id: 'c20', name: '郭冠宇', rank: '大副', level: '二等大副', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-03-09', certNo: 'STCW-TW-9218', eligibleVessels: ['v2', 'v3', 'v4', 'v5'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
+      { id: 'c21', name: '楊宗憲', rank: '輪機長', level: '一等輪機長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-12-01', certNo: 'STCW-TW-9318', eligibleVessels: ['v1', 'v2', 'v3'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
+      { id: 'c22', name: '劉俊宏', rank: '輪機長', level: '一等輪機長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-05-11', certNo: 'STCW-TW-9329', eligibleVessels: ['v1', 'v2', 'v3'], leaveDays: 4, onLeaveDates: [], conflictReason: null },
+      { id: 'c23', name: '賴志明', rank: '輪機長', level: '三等輪機長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2029-02-19', certNo: 'STCW-TW-9340', eligibleVessels: ['v4', 'v5'], leaveDays: 7, onLeaveDates: [], conflictReason: null },
+      { id: 'c24', name: '徐偉倫', rank: '輪機長', level: '三等輪機長', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-07-28', certNo: 'STCW-TW-9355', eligibleVessels: ['v4', 'v5'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
+      { id: 'c25', name: '葉冠廷', rank: '管輪', level: '二等管輪', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-09-14', certNo: 'STCW-TW-9428', eligibleVessels: ['v1', 'v2', 'v3'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
+      { id: 'c26', name: '蘇柏翰', rank: '管輪', level: '二等管輪', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-10-03', certNo: 'STCW-TW-9439', eligibleVessels: ['v1', 'v2', 'v3'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
+      { id: 'c27', name: '莊凱翔', rank: '管輪', level: '三等管輪', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-04-27', certNo: 'STCW-TW-9451', eligibleVessels: ['v2', 'v3', 'v4', 'v5'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
+      { id: 'c28', name: '呂建志', rank: '水手長', level: '乙級幹部', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-08-19', certNo: 'STCW-TW-9502', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
+      { id: 'c29', name: '何俊傑', rank: '水手長', level: '乙級幹部', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-11-05', certNo: 'STCW-TW-9514', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
+      { id: 'c30', name: '高宇翔', rank: '乙級船員', level: '幹練水手', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2029-03-12', certNo: 'STCW-TW-9601', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
+      { id: 'c31', name: '羅文傑', rank: '乙級船員', level: '幹練水手', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-06-17', certNo: 'STCW-TW-9615', eligibleVessels: ['v1', 'v2', 'v3', 'v4', 'v5'], leaveDays: 7, onLeaveDates: [], conflictReason: null },
+      { id: 'c32', name: '蕭家銘', rank: '乙級船員', level: '機匠 / 副機匠', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-09-29', certNo: 'STCW-TW-9628', eligibleVessels: ['v4', 'v5'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
+      { id: 'c33', name: '潘彥廷', rank: '乙級船員', level: '機匠 / 副機匠', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-12-18', certNo: 'STCW-TW-9640', eligibleVessels: ['v4', 'v5'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
+
+      // --- 補齊外籍船員 (11人，總計外籍 16 人，採固定船舶配置) ---
+      { id: 'c34', name: 'Eko Prasetyo', rank: '水手長', level: '乙級幹部', nationality: '外籍 (印尼)', fixedVessel: 'v2', certStatus: 'valid', certExpiry: '2028-05-14', certNo: 'STCW-ID-4510', eligibleVessels: ['v2'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c35', name: 'Rizky Saputra', rank: '乙級船員', level: '幹練水手', nationality: '外籍 (印尼)', fixedVessel: 'v2', certStatus: 'valid', certExpiry: '2028-07-21', certNo: 'STCW-ID-4522', eligibleVessels: ['v2'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c36', name: 'Le Van Cuong', rank: '乙級船員', level: '幹練水手', nationality: '外籍 (越南)', fixedVessel: 'v2', certStatus: 'valid', certExpiry: '2028-08-03', certNo: 'STCW-VN-3341', eligibleVessels: ['v2'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c37', name: 'Dedi Kurniawan', rank: '乙級船員', level: '機匠 / 副機匠', nationality: '外籍 (印尼)', fixedVessel: 'v2', certStatus: 'valid', certExpiry: '2028-10-19', certNo: 'STCW-ID-4538', eligibleVessels: ['v2'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c38', name: 'Marco Dela Cruz', rank: '乙級船員', level: '幹練水手', nationality: '外籍 (菲律賓)', fixedVessel: 'v3', certStatus: 'valid', certExpiry: '2028-04-11', certNo: 'STCW-PH-5540', eligibleVessels: ['v3'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c39', name: 'Pham Minh Tuan', rank: '乙級船員', level: '幹練水手', nationality: '外籍 (越南)', fixedVessel: 'v3', certStatus: 'valid', certExpiry: '2028-09-06', certNo: 'STCW-VN-3359', eligibleVessels: ['v3'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c40', name: 'Joko Susilo', rank: '乙級船員', level: '機匠 / 副機匠', nationality: '外籍 (印尼)', fixedVessel: 'v3', certStatus: 'valid', certExpiry: '2028-11-15', certNo: 'STCW-ID-4550', eligibleVessels: ['v3'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c41', name: 'Hoang Van Nam', rank: '乙級船員', level: '幹練水手', nationality: '外籍 (越南)', fixedVessel: 'v4', certStatus: 'valid', certExpiry: '2028-06-25', certNo: 'STCW-VN-3372', eligibleVessels: ['v4'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c42', name: 'Agus Setiawan', rank: '乙級船員', level: '機匠 / 水手', nationality: '外籍 (印尼)', fixedVessel: 'v4', certStatus: 'valid', certExpiry: '2028-12-08', certNo: 'STCW-ID-4569', eligibleVessels: ['v4'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c43', name: 'Doan Van Hai', rank: '乙級船員', level: '幹練水手', nationality: '外籍 (越南)', fixedVessel: 'v5', certStatus: 'valid', certExpiry: '2028-05-30', certNo: 'STCW-VN-3388', eligibleVessels: ['v5'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c44', name: 'Hendra Wijaya', rank: '乙級船員', level: '機匠 / 水手', nationality: '外籍 (印尼)', fixedVessel: 'v5', certStatus: 'valid', certExpiry: '2028-08-27', certNo: 'STCW-ID-4581', eligibleVessels: ['v5'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+      { id: 'c45', name: 'Carlo Mendoza', rank: '乙級船員', level: '幹練水手', nationality: '外籍 (菲律賓)', fixedVessel: 'v5', certStatus: 'valid', certExpiry: '2029-01-14', certNo: 'STCW-PH-5568', eligibleVessels: ['v5'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+    ];
+
+    const vesselsData = {
+      v1: {
+        id: 'v1',
+        name: '海鋒一號 (M/V Hai Feng 1)',
+        imo: '9721045',
+        type: '497噸貨輪',
+        active: true,
+        certValid: true,
+        slots: [
+          { role: '船長', requiredLevel: '一等船長', assignedId: null },
+          { role: '大副', requiredLevel: '一等大副', assignedId: null },
+          { role: '輪機長', requiredLevel: '一等輪機長', assignedId: null },
+          { role: '管輪', requiredLevel: '二等管輪', assignedId: null },
+          { role: '水手長', requiredLevel: '乙級幹部 (固定配置)', assignedId: 'c5' },
+          { role: '乙級船員', requiredLevel: '幹練水手 (固定配置)', assignedId: 'c6' },
+          { role: '乙級船員', requiredLevel: '幹練水手 (固定配置)', assignedId: 'c12' },
+          { role: '乙級船員', requiredLevel: '機匠 / 副機匠 (固定配置)', assignedId: 'c13' },
+        ]
+      },
+      v2: {
+        id: 'v2',
+        name: '海鋒二號 (M/V Hai Feng 2)',
+        imo: '9721058',
+        type: '497噸貨輪',
+        active: true,
+        certValid: true,
+        slots: [
+          { role: '船長', requiredLevel: '一等船長', assignedId: null },
+          { role: '大副', requiredLevel: '一等大副', assignedId: null },
+          { role: '輪機長', requiredLevel: '一等輪機長', assignedId: null },
+          { role: '管輪', requiredLevel: '二等管輪', assignedId: null },
+          { role: '水手長', requiredLevel: '乙級幹部 (固定配置)', assignedId: null },
+          { role: '乙級船員', requiredLevel: '幹練水手 (固定配置)', assignedId: null },
+          { role: '乙級船員', requiredLevel: '幹練水手 (固定配置)', assignedId: null },
+          { role: '乙級船員', requiredLevel: '機匠 / 副機匠 (固定配置)', assignedId: null },
+        ]
+      },
+      v3: {
+        id: 'v3',
+        name: '遠洋之星 (M/V Ocean Star)',
+        imo: '9654812',
+        type: '350噸散裝輪',
+        active: true,
+        certValid: true,
+        slots: [
+          { role: '船長', requiredLevel: '一等船長', assignedId: 'c1' },
+          { role: '大副', requiredLevel: '一等大副', assignedId: 'c9' },
+          { role: '輪機長', requiredLevel: '一等輪機長', assignedId: null },
+          { role: '管輪', requiredLevel: '二等管輪', assignedId: null },
+          { role: '水手長', requiredLevel: '乙級幹部 (固定配置)', assignedId: 'c8' },
+          { role: '乙級船員', requiredLevel: '幹練水手', assignedId: null },
+          { role: '乙級船員', requiredLevel: '幹練水手', assignedId: null },
+          { role: '乙級船員', requiredLevel: '機匠 / 副機匠', assignedId: null },
+        ]
+      },
+      v4: {
+        id: 'v4',
+        name: '永安一號 (M/V Yong An 1)',
+        imo: '9512388',
+        type: '99噸工作船',
+        active: true,
+        certValid: false, // 預設示範：證照過期禁航鎖定
+        slots: [
+          { role: '船長', requiredLevel: '三等船長', assignedId: null },
+          { role: '輪機長', requiredLevel: '三等輪機長', assignedId: null },
+          { role: '乙級船員', requiredLevel: '幹練水手', assignedId: null },
+          { role: '乙級船員', requiredLevel: '機匠 / 水手', assignedId: null },
+        ]
+      },
+      v5: {
+        id: 'v5',
+        name: '永安二號 (M/V Yong An 2)',
+        imo: '9512390',
+        type: '99噸工作船',
+        active: true,
+        certValid: true,
+        slots: [
+          { role: '船長', requiredLevel: '三等船長', assignedId: null },
+          { role: '輪機長', requiredLevel: '三等輪機長', assignedId: null },
+          { role: '乙級船員', requiredLevel: '幹練水手', assignedId: null },
+          { role: '乙級船員', requiredLevel: '機匠 / 水手', assignedId: null },
+        ]
+      }
+    };
+
+    // 3. Certificates Data (Page 8) - 同步全部 45 位船員適任證書
+    const baseCrewCertSpecs = {
+      '陳大明': { certName: '一等船長適任證書 (STCW II/2)', issueDate: '2021-12-01', expiryDate: '2026-11-30', daysLeft: -14, status: 'expired' },
+      '李俊賢': { certName: '二等管輪適任證書 (STCW III/1)', issueDate: '2022-01-09', expiryDate: '2027-01-08', daysLeft: 25, status: '30' },
+      '郭冠宇': { certName: 'GMDSS 通用值機員與二等大副證書', issueDate: '2022-02-05', expiryDate: '2027-02-04', daysLeft: 52, status: '60' },
+      '高宇翔': { certName: '救生艇筏及救難艇操縱證書', issueDate: '2022-03-08', expiryDate: '2027-03-07', daysLeft: 83, status: '90' },
+    };
+
+    const crewCertificates = crewDatabase.map((c, idx) => {
+      const override = baseCrewCertSpecs[c.name];
+      if (override) {
+        return {
+          owner: `${c.name} (${c.rank})`,
+          certName: override.certName,
+          certNo: c.certNo,
+          issueDate: override.issueDate,
+          expiryDate: override.expiryDate,
+          daysLeft: override.daysLeft,
+          status: override.status
+        };
+      }
+      const baseDate = new Date('2026-12-14T00:00:00');
+      const expDate = new Date(c.certExpiry + 'T00:00:00');
+      const diffDays = Math.round((expDate - baseDate) / (1000 * 60 * 60 * 24));
+      let st = 'valid';
+      if (diffDays < 0) st = 'expired';
+      else if (diffDays <= 30) st = '30';
+      else if (diffDays <= 60) st = '60';
+      else if (diffDays <= 90) st = '90';
+
+      return {
+        owner: `${c.name} (${c.rank})`,
+        certName: `${c.level}適任證書 (STCW)`,
+        certNo: c.certNo,
+        issueDate: '2023-06-01',
+        expiryDate: c.certExpiry,
+        daysLeft: diffDays,
+        status: st
+      };
+    });
+
+    const vesselCertificates = [
+      { owner: '永安一號 (M/V Yong An 1 - 99噸)', certName: '船舶安全管理證書 (SMC)', certNo: 'SMC-2021-009', issueDate: '2021-12-02', expiryDate: '2026-12-01', daysLeft: -13, status: 'expired' },
+      { owner: '遠洋之星 (M/V Ocean Star - 350噸)', certName: '國際防止油污證書 (IOPP)', certNo: 'IOPP-2022-114', issueDate: '2022-01-10', expiryDate: '2027-01-09', daysLeft: 26, status: '30' },
+      { owner: '海鋒一號 (M/V Hai Feng 1 - 497噸)', certName: '船舶國籍證書與安全設備證書', certNo: 'SEQ-2023-882', issueDate: '2023-06-15', expiryDate: '2028-06-14', daysLeft: 548, status: 'valid' },
+      { owner: '海鋒二號 (M/V Hai Feng 2 - 497噸)', certName: '船舶國籍證書與安全設備證書', certNo: 'SEQ-2023-883', issueDate: '2023-06-15', expiryDate: '2028-06-14', daysLeft: 548, status: 'valid' },
+      { owner: '永安二號 (M/V Yong An 2 - 99噸)', certName: '小船執照與安全檢查證書', certNo: 'SMC-2024-012', issueDate: '2024-05-10', expiryDate: '2029-05-09', daysLeft: 877, status: 'valid' },
+    ];
+
+    // 4. Leave Requests Queue (Synced between Crew & Manager)
+    let leaveRequests = [
+      { id: 'lr1', crewName: '林志豪', rank: '輪機長', vessel: '海鋒一號', date: '2026-12-18', type: '月度輪休 (先選先得)', status: 'pending' },
+      { id: 'lr2', crewName: '張偉哲', rank: '大副', vessel: '海鋒一號', date: '2026-12-20', type: '月度輪休 (先選先得)', status: 'pending' }
+    ];
+
+    // 5. Payroll & 9 Monthly Reports Data (Pages 9 & 10)
+    let payrollParams = {
+      voyageDaily: 1200,
+      rankMonthly: 18000,
+      ratingMonthly: 6000,
+      overtimeMultiplier: 1.34
+    };
+
+    // Admin Accounts & RBAC Matrix Data
+    let systemAccounts = [
+      { id: 'u1', username: 'fleet_mgr01', name: '陳協理 (船務主管)', role: '船務管理帳號', active: true },
+      { id: 'u2', username: 'fleet_op02', name: '吳專員 (船務調度)', role: '船務管理帳號', active: true },
+      { id: 'u3', username: 'hr_pay01', name: '林小姐 (人事薪資)', role: '人事 / 薪資帳號', active: true },
+      { id: 'u4', username: 'crew_lin', name: '林志豪 (輪機長)', role: '船員個人帳號', active: true },
+      { id: 'u5', username: 'sys_admin', name: '資訊部最高管理員', role: '系統管理者帳號', active: true },
+    ];
+
+    const rbacPermissions = [
+      { id: 'p_view_all', label: '查看所有船員及船舶主檔', fleet: true, hr: false, crew: false, admin: true },
+      { id: 'p_schedule', label: '執行自動排班 / 調班 / 調船 / 代班', fleet: true, hr: false, crew: false, admin: true },
+      { id: 'p_leave_mgr', label: '審核船員休假 / 強制安排休假', fleet: true, hr: false, crew: false, admin: true },
+      { id: 'p_view_pay', label: '查看全體出勤、工時、津貼與薪資', fleet: false, hr: true, crew: false, admin: true },
+      { id: 'p_export', label: '月底一鍵匯出 9 大 Excel 管理報表', fleet: false, hr: true, crew: false, admin: true },
+      { id: 'p_crew_self', label: '查看個人班表 / 申請先選先得休假', fleet: false, hr: false, crew: true, admin: true },
+      { id: 'p_sys_edit', label: '修改船舶配置 / 船員資格 / 證照 / 薪資規則', fleet: false, hr: false, crew: false, admin: true },
+    ];
+
+    let adminEditingVesselId = 'v1';
+    let pendingDeleteVesselId = null;
+    let adminCertCategory = 'crew';
+    let adminCrewFilter = 'all';
+
+    // 完整 45 位船員薪資結算資料（自動依職級與本國輪休/外籍固定船制度生成）
+    const rankSalaryMap = {
+      '船長': { base: 145000, isOfficer: true, ded: 8420, ot: 14 },
+      '大副': { base: 105000, isOfficer: true, ded: 6150, ot: 12 },
+      '輪機長': { base: 138000, isOfficer: true, ded: 7980, ot: 16 },
+      '管輪': { base: 82000, isOfficer: true, ded: 4890, ot: 10 },
+      '水手長': { base: 52000, isOfficer: false, ded: 2680, ot: 20 },
+      '乙級船員': { base: 43000, isOfficer: false, ded: 2210, ot: 18 }
+    };
+
+    const vesselShortMap = {
+      v1: '海鋒一號',
+      v2: '海鋒二號',
+      v3: '遠洋之星',
+      v4: '永安一號',
+      v5: '永安二號'
+    };
+
+    const payrollRecords = crewDatabase.map((c, index) => {
+      const spec = rankSalaryMap[c.rank] || { base: 45000, isOfficer: false, ded: 2300, ot: 12 };
+      const isForeignFixed = Boolean(c.fixedVessel);
+      const assignedVesselName = isForeignFixed
+        ? `${vesselShortMap[c.fixedVessel] || '船隊'} (固定)`
+        : (vesselShortMap[c.eligibleVessels[0]] || '海鋒一號');
+
+      // 保留核心演示人員精準數字
+      if (c.name === '林志豪') {
+        return { id: c.id, name: c.name, rank: c.rank, vessel: '海鋒一號', workDays: 25, leaveDays: 5, regularHours: 200, overtimeHours: 16, baseSalary: 138000, isOfficer: true, deductions: 7980 };
+      }
+      if (c.name === '王建國') {
+        return { id: c.id, name: c.name, rank: c.rank, vessel: '遠洋之星', workDays: 24, leaveDays: 6, regularHours: 192, overtimeHours: 14, baseSalary: 145000, isOfficer: true, deductions: 8420 };
+      }
+
+      const leaveDays = isForeignFixed ? 0 : (c.leaveDays || 6);
+      const workDays = 30 - leaveDays;
+      return {
+        id: c.id,
+        name: c.name,
+        rank: c.rank,
+        vessel: assignedVesselName,
+        workDays,
+        leaveDays,
+        regularHours: workDays * 8,
+        overtimeHours: spec.ot + (index % 5),
+        baseSalary: spec.base,
+        isOfficer: spec.isOfficer,
+        deductions: spec.ded
+      };
+    });
+
+    const monthlyReportsList = [
+      { num: 1, title: '船員工時報表', dept: '船務 / 人事', desc: '含每日正常工時、航行值班時數與加班明細' },
+      { num: 2, title: '船員休假 / 餘假報表', dept: '船務 / 人事', desc: '本月應休天數、已核准休假與結轉餘假統計' },
+      { num: 3, title: '船員津貼明細', dept: '人事 / 會計', desc: '航行津貼、職務加給與特殊航線津貼逐筆明細' },
+      { num: 4, title: '個人薪資明細', dept: '人事 / 船員', desc: '每位船員完整薪資條（本薪、津貼、加班、應扣項）' },
+      { num: 5, title: '全體船員薪資彙總', dept: '會計 / 管理層', desc: '全船隊月度人事總支出與部門分攤總表' },
+      { num: 6, title: '全體船員津貼彙總', dept: '會計部', desc: '各類津貼科目別月度彙總對帳表' },
+      { num: 7, title: '全體船員工時彙總', dept: '船務 / 人事', desc: '全船隊總工時與加班時數異常分析表' },
+      { num: 8, title: '船員證照到期清單', dept: '船務管理部', desc: '未來 90/60/30 天即將到期及已過期船員證書清冊' },
+      { num: 9, title: '船舶證照到期清單', dept: '船務 / 工務', desc: '全船隊法定證書效期追蹤與禁航風險清單' },
+    ];
+
+    // State variables
+    let currentVesselId = 'v1';
+    let currentCertCategory = 'crew';
+    let currentCertFilter = 'all';
+    let blockVesselOnExpiry = true;
+    let activeSwapSlotIndex = null;
+    let crewSelectedDates = ['2026-12-18']; // Pending date selected by 林志豪
+    let activeCrewMonth = '2026-12';
+    let isNextMonthOpenSimulated = false;
+    let lastViolationCheckNum = null; // 1~5 對應五大檢核規則
+
+    // =====================================================================
+    // NAVIGATION & ROLE SWITCHING
+    // =====================================================================
+    function switchRole(role) {
+      document.querySelectorAll('.role-view').forEach(el => el.classList.add('hidden'));
+      const targetView = document.getElementById(`view-${role}`);
+      if (targetView) targetView.classList.remove('hidden');
+
+      document.querySelectorAll('.role-btn').forEach(btn => {
+        btn.classList.remove('bg-sky-600', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-navy-800');
+      });
+      const activeBtn = document.getElementById(`role-btn-${role}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
+        activeBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-navy-800');
+      }
+
+      if (role === 'crew') renderCrewCalendar();
+      if (role === 'hr') { renderPayrollTable(); renderReportsGrid(); }
+      if (role === 'admin') renderAllAdminPanels();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function switchFleetTab(tab) {
+      ['scheduling', 'certs', 'leaves'].forEach(t => {
+        document.getElementById(`fleet-panel-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`ftab-${t}`);
+        btn.classList.remove('bg-navy-900', 'text-white', 'shadow-sm');
+        btn.classList.add('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+      });
+      document.getElementById(`fleet-panel-${tab}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`ftab-${tab}`);
+      activeBtn.classList.add('bg-navy-900', 'text-white', 'shadow-sm');
+      activeBtn.classList.remove('bg-white', 'text-slate-600', 'border', 'border-slate-200');
+
+      if (tab === 'certs') renderCertTable();
+      if (tab === 'leaves') renderLeaveManager();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    // =====================================================================
+    // FLEET AUTO-SCHEDULING & COMPLIANCE ENGINE
+    // =====================================================================
+    function appendAuditLog(msg, colorClass = 'text-slate-300') {
+      const logBox = document.getElementById('schedule-audit-log');
+      if (!logBox) return;
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const line = document.createElement('div');
+      line.className = colorClass;
+      line.textContent = `[${timeStr}] ${msg}`;
+      logBox.prepend(line);
+    }
+
+    function selectVessel(vesselId) {
+      currentVesselId = vesselId;
+      lastViolationCheckNum = null;
+      dismissComplianceAlert();
+      renderRosterTable();
+    }
+
+    // 檢查船員是否在同一時間已排入其他營運中船舶 (檢核 3)
+    function findDoubleBookedVessel(crewId, excludeVesselId) {
+      for (const v of Object.values(vesselsData)) {
+        if (v.active === false || v.id === excludeVesselId) continue;
+        const matchedSlot = v.slots.find(s => s.assignedId === crewId);
+        if (matchedSlot) {
+          return { vessel: v, role: matchedSlot.role };
+        }
+      }
+      return null;
+    }
+
+    // 檢查目前船隻班表是否存在跨船重複排班情況
+    function getCurrentVesselDoubleBookings(vessel) {
+      if (!vessel) return [];
+      const conflicts = [];
+      vessel.slots.forEach(slot => {
+        if (!slot.assignedId) return;
+        const crew = crewDatabase.find(c => c.id === slot.assignedId);
+        const other = findDoubleBookedVessel(slot.assignedId, vessel.id);
+        if (crew && other) {
+          conflicts.push({ crew, otherVessel: other.vessel, otherRole: other.role });
+        }
+      });
+      return conflicts;
+    }
+
+    // 檢查船員是否處於核准休假中 (檢核 4)
+    function isCrewOnLeaveToday(crew) {
+      if (crew.onLeaveDates && crew.onLeaveDates.includes('2026-12-14')) return true;
+      return leaveRequests.some(r => r.crewName === crew.name && r.status === 'approved');
+    }
+
+    // 五大自動合規檢核引擎核心驗證函式
+    function validateCrewAssignment(crew, vessel, slot) {
+      // 1. 是否符合安全配置 (船舶證照禁航鎖定或船舶停用)
+      if (!vessel || vessel.active === false || (!vessel.certValid && blockVesselOnExpiry)) {
+        return {
+          valid: false,
+          checkNum: 1,
+          title: '【檢核 1 阻斷】不符合船舶安全配置與適航規範',
+          msg: `目標船舶「${vessel ? vessel.name : ''}」目前因法定證照逾期遭系統禁航鎖定（或已停用），禁止排入任何船員與航班！`
+        };
+      }
+
+      // 2. 是否符合適任資格 (證書效期 + 職務 + 可任職船舶)
+      if (crew.certStatus === 'expired') {
+        return {
+          valid: false,
+          checkNum: 2,
+          title: '【檢核 2 阻斷】船員適任證書已過期',
+          msg: `船員「${crew.name}」的${crew.level}證書（證號：${crew.certNo}）已於 ${crew.certExpiry} 逾期，系統已自動鎖定並禁止排入航班！`
+        };
+      }
+      if (!crew.eligibleVessels.includes(vessel.id)) {
+        return {
+          valid: false,
+          checkNum: 2,
+          title: '【檢核 2 阻斷】不符合該船舶任職資格',
+          msg: `船員「${crew.name}」的任職資格清單未包含「${vessel.name}」，請先至系統管理端確認船型適任資格。`
+        };
+      }
+
+      // 3. 同一時間重複排船檢核 (Double-Booking Warning - 允許人工調整並跳出警示)
+      const doubleBooked = findDoubleBookedVessel(crew.id, vessel.id);
+      if (doubleBooked) {
+        return {
+          valid: true,
+          warningOnly: true,
+          checkNum: 3,
+          otherVesselId: doubleBooked.vessel.id,
+          otherVesselName: doubleBooked.vessel.name,
+          otherRole: doubleBooked.role,
+          title: '【檢核 3 警示】偵測到同一時間重複排入兩艘船（已允許人工調整）',
+          msg: `船員「${crew.name}」目前同時排定於「${doubleBooked.vessel.name}」擔任「${doubleBooked.role}」以及本船「${vessel.name}」。已依您的操作完成手動指派，請記得調整原船班表或直接點擊下方按鈕解除原船指派！`
+        };
+      }
+
+      // 4. 是否休假中檢核 (On-Leave Conflict Check)
+      if (isCrewOnLeaveToday(crew)) {
+        return {
+          valid: false,
+          checkNum: 4,
+          title: '【檢核 4 阻斷】船員處於休假檔期衝突',
+          msg: `船員「${crew.name}」當日正處於「已核准輪休 / 強制排休」期間，系統自動阻斷重複指派上船！`
+        };
+      }
+
+      // 5. 是否有其他排班衝突 (外籍固定船綁定、連續超時休息不足等)
+      if (crew.fixedVessel && crew.fixedVessel !== vessel.id) {
+        const fixedVName = vesselsData[crew.fixedVessel]?.name || crew.fixedVessel;
+        return {
+          valid: false,
+          checkNum: 5,
+          title: '【檢核 5 阻斷】違反外籍船員固定船舶配置制度',
+          msg: `外籍船員「${crew.name}」屬固定船舶配置制，僅能派駐於「${fixedVName}」，不可跨船排入「${vessel.name}」。`
+        };
+      }
+      if (crew.conflictReason) {
+        return {
+          valid: false,
+          checkNum: 5,
+          title: '【檢核 5 阻斷】偵測到其他排班與工時休息衝突',
+          msg: `無法指派「${crew.name}」：${crew.conflictReason}。`
+        };
+      }
+
+      return { valid: true };
+    }
+
+    function renderFiveChecksDashboard() {
+      const listEl = document.getElementById('five-checks-status-list');
+      if (!listEl) return;
+
+      const vessel = vesselsData[currentVesselId];
+      const unfilledCount = vessel ? vessel.slots.filter(s => !s.assignedId).length : 0;
+      const vesselBlocked = vessel && !vessel.certValid && blockVesselOnExpiry;
+      const doubleBookings = getCurrentVesselDoubleBookings(vessel);
+
+      const checks = [
+        {
+          num: 1,
+          name: '1. 是否符合安全配置',
+          desc: vesselBlocked ? '船舶證照逾期禁航鎖定' : (unfilledCount > 0 ? `尚缺 ${unfilledCount} 員待補滿配置` : '全數法定安全配員已達標'),
+          state: (lastViolationCheckNum === 1 || vesselBlocked) ? 'error' : (unfilledCount > 0 ? 'warn' : 'ok')
+        },
+        {
+          num: 2,
+          name: '2. 是否符合適任資格',
+          desc: '比對適任證書效期、職務等級與船型資格',
+          state: lastViolationCheckNum === 2 ? 'error' : 'ok'
+        },
+        {
+          num: 3,
+          name: '3. 是否同時排入兩艘船',
+          desc: doubleBookings.length > 0
+            ? `警示：${doubleBookings.map(d => `${d.crew.name} 同時排於 ${d.otherVessel.name.split(' ')[0]}`).join('、')}`
+            : '跨船隊即時偵測重複派船（重複時跳警示供手動調整）',
+          state: doubleBookings.length > 0 ? 'warn' : 'ok'
+        },
+        {
+          num: 4,
+          name: '4. 是否處於休假中',
+          desc: '連動核准休假與強制輪休檔期防呆',
+          state: lastViolationCheckNum === 4 ? 'error' : 'ok'
+        },
+        {
+          num: 5,
+          name: '5. 是否有其他排班衝突',
+          desc: '檢核外籍固定船綁定、連續工時與休息時間',
+          state: lastViolationCheckNum === 5 ? 'error' : 'ok'
+        }
+      ];
+
+      listEl.innerHTML = checks.map(c => {
+        let rowStyle = 'bg-emerald-50/70 border-emerald-200 text-emerald-950';
+        let badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">✓ 檢核通過</span>`;
+
+        if (c.state === 'error') {
+          rowStyle = 'bg-rose-50 border-rose-300 text-rose-950 ring-1 ring-rose-300';
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">✕ 阻斷衝突</span>`;
+        } else if (c.state === 'warn') {
+          rowStyle = 'bg-amber-50/90 border-amber-300 text-amber-950';
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">⚠ 警示確認</span>`;
+        }
+
+        return `
+          <li class="p-2.5 rounded-xl border ${rowStyle} flex items-center justify-between gap-2 transition-all">
+            <div>
+              <p class="font-bold">${c.name}</p>
+              <p class="text-[11px] opacity-80 mt-0.5">${c.desc}</p>
+            </div>
+            <div class="shrink-0">${badgeHtml}</div>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function renderRosterTable() {
+      const vessel = vesselsData[currentVesselId];
+      if (!vessel) return;
+
+      document.getElementById('roster-vessel-name').textContent = vessel.name.split(' ')[0];
+      const statusBadge = document.getElementById('vessel-status-badge');
+
+      if (!vessel.certValid && blockVesselOnExpiry) {
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300';
+        statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-600 animate-ping"></span> 船舶證照逾期 · 已禁止排入航班`;
+      } else {
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> 船舶證照有效 · 允許排入航班`;
+      }
+
+      let filledCount = 0;
+      const tbody = document.getElementById('roster-table-body');
+      tbody.innerHTML = vessel.slots.map((slot, idx) => {
+        const crew = crewDatabase.find(c => c.id === slot.assignedId);
+        if (crew) filledCount++;
+
+        const doubleBooked = crew ? findDoubleBookedVessel(crew.id, vessel.id) : null;
+
+        let crewCell = `<span class="text-slate-400 italic text-xs">-- 尚未指派人員 --</span>`;
+        let natCell = `<span class="text-xs text-slate-400">-</span>`;
+        let certCell = `<span class="text-xs text-slate-400">待比對</span>`;
+
+        if (crew) {
+          const doubleTag = doubleBooked
+            ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">⚠ 同時排於 ${doubleBooked.vessel.name.split(' ')[0]}</span>`
+            : '';
+          crewCell = `
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="font-bold text-navy-900">${crew.name}</span>
+              ${doubleTag}
+            </div>
+            <div class="text-[11px] text-slate-500">${crew.level}</div>
+          `;
+          natCell = crew.fixedVessel
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${crew.nationality} · 固定配置</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700">${crew.nationality} · 輪休制</span>`;
+
+          if (crew.certStatus === 'expired') {
+            certCell = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">已過期 (${crew.certExpiry})</span>`;
+          } else if (crew.certStatus === 'warn30') {
+            certCell = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">30天內到期 (${crew.certExpiry})</span>`;
+          } else {
+            certCell = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">✓ 有效 (${crew.certExpiry})</span>`;
+          }
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-navy-900">${slot.role}</div>
+              <div class="text-[11px] text-slate-400">要求：${slot.requiredLevel}</div>
+            </td>
+            <td class="py-3.5 px-4">${crewCell}</td>
+            <td class="py-3.5 px-4">${natCell}</td>
+            <td class="py-3.5 px-4">${certCell}</td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="openSwapModal(${idx})" class="px-3 py-1.5 rounded-lg bg-navy-50 hover:bg-navy-100 text-navy-800 border border-navy-200 text-xs font-semibold transition-colors">
+                人工調整 / 換人
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const badgeEl = document.getElementById('manning-completion-badge');
+      badgeEl.textContent = `${filledCount} / ${vessel.slots.length} 員`;
+      badgeEl.className = filledCount === vessel.slots.length
+        ? 'text-sm font-bold text-emerald-600'
+        : 'text-sm font-bold text-amber-600';
+
+      renderFiveChecksDashboard();
+    }
+
+    function runAutoSchedule() {
+      const vessel = vesselsData[currentVesselId];
+      if (!vessel) return;
+
+      if (!vessel.certValid && blockVesselOnExpiry) {
+        lastViolationCheckNum = 1;
+        renderFiveChecksDashboard();
+        showComplianceAlert(
+          '【檢核 1 阻斷】船舶證照已過期，系統已禁止自動排入航班',
+          `「${vessel.name}」的船舶安全管理證書 (SMC) 已過期，依據船舶證照期程管制規則，已鎖定禁止排班。請先至系統管理端或證照中心完成換證展延！`,
+          { type: 'error' }
+        );
+        appendAuditLog(`[自動排班阻斷] ${vessel.name} 法定證照逾期，拒絕執行自動排班。`, 'text-rose-400');
+        return;
+      }
+
+      dismissComplianceAlert();
+      lastViolationCheckNum = null;
+      const alreadyAssignedIds = new Set(vessel.slots.map(s => s.assignedId).filter(Boolean));
+
+      vessel.slots.forEach(slot => {
+        if (slot.assignedId) return;
+        const candidates = crewDatabase.filter(c =>
+          c.rank === slot.role &&
+          !alreadyAssignedIds.has(c.id) &&
+          validateCrewAssignment(c, vessel, slot).valid &&
+          !validateCrewAssignment(c, vessel, slot).warningOnly
+        ).sort((a, b) => b.leaveDays - a.leaveDays);
+
+        if (candidates.length > 0) {
+          slot.assignedId = candidates[0].id;
+          alreadyAssignedIds.add(candidates[0].id);
+        }
+      });
+
+      renderRosterTable();
+      appendAuditLog(`[自動排班完成] 已依五大檢核規則為「${vessel.name}」完成合規船員推薦配置！`, 'text-emerald-300');
+      showToast('智能自動排班完成', `已自動過濾證書過期、他船重複排班、休假中及工時衝突人員，完成「${vessel.name}」安全配置！`);
+    }
+
+    function resetScheduleDemo() {
+      const vessel = vesselsData[currentVesselId];
+      if (!vessel) return;
+      vessel.slots.forEach(s => {
+        const crew = crewDatabase.find(c => c.id === s.assignedId);
+        if (!crew || !crew.fixedVessel) {
+          s.assignedId = null;
+        }
+      });
+      lastViolationCheckNum = null;
+      dismissComplianceAlert();
+      renderRosterTable();
+      appendAuditLog(`[重設班表] 已清空「${vessel.name}」輪休船員指派（保留外籍船員固定配置）。`, 'text-sky-300');
+    }
+
+    function confirmRosterWrite() {
+      const vessel = vesselsData[currentVesselId];
+      const unfilled = vessel.slots.filter(s => !s.assignedId);
+      if (unfilled.length > 0) {
+        lastViolationCheckNum = 1;
+        renderFiveChecksDashboard();
+        showComplianceAlert(
+          '【檢核 1 阻斷】安全配置人數尚未補滿，無法寫入正式班表',
+          `「${vessel.name}」尚有 ${unfilled.map(u => u.role).join('、')} 未指派合規人員，不符合最低安全配員標準。請先點擊「一鍵自動分析推薦排班」補齊人員！`,
+          { type: 'error' }
+        );
+        return;
+      }
+      appendAuditLog(`[寫入成功] 「${vessel.name}」正式班表已寫入出勤、工時、津貼與薪資結算引擎！`, 'text-emerald-300');
+      showToast('排班確認並已寫入系統', `「${vessel.name}」班表已同步至出勤工時與人事薪資計算模組！`);
+    }
+
+    // =====================================================================
+    // CERTIFICATE CONTROL CENTER (Page 8)
+    // =====================================================================
+    function switchCertCategory(cat) {
+      currentCertCategory = cat;
+      document.getElementById('cert-cat-crew').className = cat === 'crew'
+        ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-navy-900 shadow-sm'
+        : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900';
+      document.getElementById('cert-cat-vessel').className = cat === 'vessel'
+        ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-navy-900 shadow-sm'
+        : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900';
+
+      document.getElementById('cert-col-owner').textContent = cat === 'crew' ? '船員姓名 / 職務' : '適用船舶名稱';
+      const ruleBar = document.getElementById('vessel-cert-rule-bar');
+      if (cat === 'vessel') ruleBar.classList.remove('hidden');
+      else ruleBar.classList.add('hidden');
+
+      renderCertTable();
+    }
+
+    function filterCerts(filter) {
+      currentCertFilter = filter;
+      renderCertTable();
+    }
+
+    function toggleVesselBlockRule(checked) {
+      blockVesselOnExpiry = checked;
+      document.getElementById('vessel-block-label').textContent = checked ? '已啟用到期禁航鎖定' : '僅提醒（未鎖定排班）';
+      renderCertTable();
+      renderRosterTable();
+    }
+
+    function renderCertTable() {
+      const tbody = document.getElementById('cert-table-body');
+      if (!tbody) return;
+
+      const source = currentCertCategory === 'crew' ? crewCertificates : vesselCertificates;
+      const filtered = currentCertFilter === 'all' ? source : source.filter(item => item.status === currentCertFilter);
+
+      tbody.innerHTML = filtered.map(item => {
+        let statusBadge = '';
+        let dispatchBadge = '';
+
+        if (item.status === 'expired') {
+          statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">已過期 (逾期 ${Math.abs(item.daysLeft)} 天)</span>`;
+          dispatchBadge = currentCertCategory === 'vessel' && !blockVesselOnExpiry
+            ? `<span class="text-xs font-semibold text-amber-700">⚠ 僅提醒警示</span>`
+            : `<span class="text-xs font-bold text-rose-600 flex items-center gap-1">🔒 已連動排班禁排鎖定</span>`;
+        } else if (item.status === '30') {
+          statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">30天內到期 (剩 ${item.daysLeft} 天)</span>`;
+          dispatchBadge = `<span class="text-xs font-semibold text-amber-700">⚠ 提醒盡速換證</span>`;
+        } else if (item.status === '60') {
+          statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-800">60天內到期 (剩 ${item.daysLeft} 天)</span>`;
+          dispatchBadge = `<span class="text-xs text-slate-600">正常可排班</span>`;
+        } else if (item.status === '90') {
+          statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700">90天內到期 (剩 ${item.daysLeft} 天)</span>`;
+          dispatchBadge = `<span class="text-xs text-slate-600">正常可排班</span>`;
+        } else {
+          statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">正常有效 (剩 ${item.daysLeft} 天)</span>`;
+          dispatchBadge = `<span class="text-xs font-semibold text-emerald-600">✓ 允許排入航班</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3.5 px-4 font-bold text-navy-900">${item.owner}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-700">${item.certName}</td>
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-600">${item.certNo}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${item.issueDate} ~ <strong>${item.expiryDate}</strong></td>
+            <td class="py-3.5 px-4">${statusBadge}</td>
+            <td class="py-3.5 px-4">${dispatchBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =====================================================================
+    // LEAVE APPROVAL & MANDATORY LEAVE (Page 3 & 6)
+    // =====================================================================
+    function renderLeaveManager() {
+      const listEl = document.getElementById('manager-leave-list');
+      const kpiEl = document.getElementById('kpi-leave-count');
+      const pendingCount = leaveRequests.filter(r => r.status === 'pending').length;
+      if (kpiEl) kpiEl.textContent = `${pendingCount} 筆`;
+      if (!listEl) return;
+
+      listEl.innerHTML = leaveRequests.map(req => {
+        let actionArea = '';
+        if (req.status === 'pending') {
+          actionArea = `
+            <div class="flex items-center gap-2">
+              <button onclick="handleLeaveDecision('${req.id}', 'approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                核准並寫入班表
+              </button>
+              <button onclick="handleLeaveDecision('${req.id}', 'rejected')" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-rose-100 hover:text-rose-700 text-slate-700 text-xs font-semibold">
+                退回
+              </button>
+            </div>
+          `;
+        } else if (req.status === 'approved') {
+          actionArea = `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">✓ 已核准並扣除餘假</span>`;
+        } else {
+          actionArea = `<span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">✕ 已退回申請</span>`;
+        }
+
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-navy-900">${req.crewName}</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-navy-100 text-navy-800 font-semibold">${req.rank}</span>
+                <span class="text-xs text-slate-500">· ${req.vessel}</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1">申請休假日期：<strong class="text-navy-900">${req.date}</strong>（${req.type}）</p>
+            </div>
+            ${actionArea}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleLeaveDecision(reqId, decision) {
+      const req = leaveRequests.find(r => r.id === reqId);
+      if (!req) return;
+      req.status = decision;
+      renderLeaveManager();
+      renderCrewCalendar();
+      renderRosterTable();
+      showToast(
+        decision === 'approved' ? '休假申請已核准' : '休假申請已退回',
+        `${req.crewName} 於 ${req.date} 的休假狀態已即時同步至船員自助端與排班檢核引擎！`
+      );
+    }
+
+    function submitMandatoryLeave(e) {
+      e.preventDefault();
+      const crewName = document.getElementById('mandatory-crew-select').value;
+      const date = document.getElementById('mandatory-leave-date').value;
+      const reason = document.getElementById('mandatory-leave-reason').value;
+      const crew = crewDatabase.find(c => c.name === crewName);
+
+      leaveRequests.unshift({
+        id: 'lr-m-' + Date.now(),
+        crewName,
+        rank: crew ? crew.rank : '船員',
+        vessel: '海鋒一號',
+        date,
+        type: `船務強制排休：${reason}`,
+        status: 'approved'
+      });
+
+      renderLeaveManager();
+      renderCrewCalendar();
+      showToast('已執行強制安排休假', `已為「${crewName}」指派 ${date} 強制輪休，並自動扣抵剩餘可休天數。`);
+    }
+
+    // =====================================================================
+    // HR & PAYROLL ENGINE + 9 MONTHLY REPORTS (Pages 9 & 10)
+    // =====================================================================
+    function getDynamicAttendanceForPayroll(rec) {
+      // 基礎已核准休假天數 (例如林志豪12月已有3天歷史輪休) + 系統內動態核准的2026-12休假筆數
+      const approvedDecLeaves = leaveRequests.filter(r =>
+        r.crewName === rec.name &&
+        r.date.startsWith('2026-12') &&
+        r.status === 'approved'
+      ).length;
+
+      const baseApprovedMap = {
+        '林志豪': 3,
+        '王建國': 4,
+        '張偉哲': 4,
+        '李俊賢': 7
+      };
+
+      const totalLeaveDays = (baseApprovedMap[rec.name] ?? rec.leaveDays) + approvedDecLeaves;
+      const totalMonthDays = 30;
+      const actualWorkDays = Math.max(0, totalMonthDays - totalLeaveDays);
+      const actualRegularHours = actualWorkDays * 8;
+
+      return {
+        workDays: actualWorkDays,
+        leaveDays: totalLeaveDays,
+        regularHours: actualRegularHours,
+        approvedExtraCount: approvedDecLeaves
+      };
+    }
+
+    function calculateCrewPay(rec) {
+      const att = getDynamicAttendanceForPayroll(rec);
+      const voyageAllowance = att.workDays * payrollParams.voyageDaily;
+      const positionAllowance = rec.isOfficer ? payrollParams.rankMonthly : payrollParams.ratingMonthly;
+      const totalAllowances = voyageAllowance + positionAllowance;
+      const hourlyRate = Math.round(rec.baseSalary / 240);
+      const overtimePay = Math.round(rec.overtimeHours * hourlyRate * payrollParams.overtimeMultiplier);
+      const netPay = rec.baseSalary + totalAllowances + overtimePay - rec.deductions;
+      return {
+        workDays: att.workDays,
+        leaveDays: att.leaveDays,
+        regularHours: att.regularHours,
+        approvedExtraCount: att.approvedExtraCount,
+        voyageAllowance,
+        positionAllowance,
+        totalAllowances,
+        overtimePay,
+        netPay
+      };
+    }
+
+    function renderPayrollTable() {
+      const tbody = document.getElementById('payroll-table-body');
+      if (!tbody) return;
+
+      tbody.innerHTML = payrollRecords.map(rec => {
+        const calc = calculateCrewPay(rec);
+        const syncBadge = calc.approvedExtraCount > 0
+          ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">已連動核准 +${calc.approvedExtraCount}日</span>`
+          : '';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-navy-900 flex items-center flex-wrap gap-1">${rec.name}${syncBadge}</div>
+              <div class="text-xs text-slate-500">${rec.rank} · ${rec.vessel}</div>
+            </td>
+            <td class="py-3.5 px-4 text-xs">在船 <strong>${calc.workDays}</strong> 天 / 休 <strong>${calc.leaveDays}</strong> 天</td>
+            <td class="py-3.5 px-4 text-xs">${calc.regularHours}h <span class="text-indigo-600 font-semibold">(+${rec.overtimeHours}h 加班)</span></td>
+            <td class="py-3.5 px-4 text-right font-mono text-xs">$${rec.baseSalary.toLocaleString()}</td>
+            <td class="py-3.5 px-4 text-right font-mono text-xs text-sky-700">+$${calc.totalAllowances.toLocaleString()}</td>
+            <td class="py-3.5 px-4 text-right font-mono text-xs text-indigo-700">+$${calc.overtimePay.toLocaleString()}</td>
+            <td class="py-3.5 px-4 text-right font-mono text-xs text-rose-600">-$${rec.deductions.toLocaleString()}</td>
+            <td class="py-3.5 px-4 text-right font-mono font-bold text-navy-900">$${calc.netPay.toLocaleString()}</td>
+            <td class="py-3.5 px-4 text-center">
+              <button onclick="openPayslipPreview('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-navy-50 hover:bg-navy-100 text-navy-800 text-xs font-semibold">
+                薪資條
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openPayslipPreview(recId) {
+      const rec = payrollRecords.find(r => r.id === recId);
+      if (!rec) return;
+      const calc = calculateCrewPay(rec);
+
+      document.getElementById('preview-modal-title').textContent = `個人月度薪資明細單 — ${rec.name} (${rec.rank})`;
+      document.getElementById('preview-modal-body').innerHTML = `
+        <div class="space-y-4 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+            <div>
+              <p class="font-bold text-navy-900 text-base">${rec.name} · ${rec.rank}</p>
+              <p class="text-xs text-slate-500">服務船舶：${rec.vessel} ｜ 結算月份：2026年12月</p>
+            </div>
+            <div class="text-right text-xs">
+              <p>出勤 / 休假：<strong>在船 ${calc.workDays} 天 / 休 ${calc.leaveDays} 天</strong></p>
+              <p>正常 / 加班工時：<strong>${calc.regularHours}h / ${rec.overtimeHours}h</strong></p>
+            </div>
+          </div>
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-4 py-2 bg-slate-100 font-bold text-xs text-slate-600">應發與應扣項目明細</div>
+            <div class="p-4 space-y-2 text-xs">
+              <div class="flex justify-between"><span>基本薪資</span><span class="font-mono font-semibold">$${rec.baseSalary.toLocaleString()}</span></div>
+              <div class="flex justify-between text-sky-700"><span>航行津貼 (${calc.workDays}天 × $${payrollParams.voyageDaily})</span><span class="font-mono">+$${calc.voyageAllowance.toLocaleString()}</span></div>
+              <div class="flex justify-between text-sky-700"><span>職務 / 海勤固定津貼</span><span class="font-mono">+$${calc.positionAllowance.toLocaleString()}</span></div>
+              <div class="flex justify-between text-indigo-700"><span>加班費 (${rec.overtimeHours} 小時)</span><span class="font-mono">+$${calc.overtimePay.toLocaleString()}</span></div>
+              <div class="flex justify-between text-rose-600 border-t border-slate-100 pt-2"><span>勞健保及代扣項目</span><span class="font-mono">-$${rec.deductions.toLocaleString()}</span></div>
+              <div class="flex justify-between text-base font-bold text-navy-900 border-t border-slate-200 pt-2">
+                <span>當月實發薪資總額</span>
+                <span class="font-mono text-emerald-600">$${calc.netPay.toLocaleString()}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('preview-modal').classList.remove('hidden');
+    }
+
+    function renderReportsGrid() {
+      const grid = document.getElementById('reports-grid');
+      if (!grid) return;
+
+      grid.innerHTML = monthlyReportsList.map(rep => `
+        <div class="p-4 rounded-xl border border-slate-200 hover:border-sky-400 bg-slate-50/50 hover:bg-white transition-all flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded bg-navy-900 text-white text-[11px] font-bold">報表 #${rep.num}</span>
+              <span class="text-[11px] font-semibold text-slate-500">${rep.dept}</span>
+            </div>
+            <h4 class="font-bold text-navy-900 text-sm mt-2">${rep.title}</h4>
+            <p class="text-xs text-slate-500 mt-1">${rep.desc}</p>
+          </div>
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-200/70">
+            <button onclick="openReportPreview(${rep.num})" class="flex-1 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-navy-800 border border-slate-300 text-xs font-semibold">
+              線上預覽
+            </button>
+            <button onclick="exportSingleReport('${rep.title}')" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+              匯出 Excel
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openReportPreview(num) {
+      const rep = monthlyReportsList.find(r => r.num === num);
+      if (!rep) return;
+
+      let tableHtml = '';
+
+      if (num === 1) {
+        // 1. 船員工時報表
+        tableHtml = `
+          <table class="w-full text-left border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2 border-b">船員姓名</th>
+                <th class="p-2 border-b">職務 / 派駐船</th>
+                <th class="p-2 border-b text-right">出勤天數</th>
+                <th class="p-2 border-b text-right">正常工時</th>
+                <th class="p-2 border-b text-right">加班工時</th>
+                <th class="p-2 border-b text-right">本月總工時</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${payrollRecords.map(r => {
+                const c = calculateCrewPay(r);
+                return `
+                  <tr>
+                    <td class="p-2 font-bold text-navy-900">${r.name}</td>
+                    <td class="p-2">${r.rank} · ${r.vessel}</td>
+                    <td class="p-2 text-right font-mono">${c.workDays} 天</td>
+                    <td class="p-2 text-right font-mono">${c.regularHours} h</td>
+                    <td class="p-2 text-right font-mono text-indigo-700">+${r.overtimeHours} h</td>
+                    <td class="p-2 text-right font-mono font-bold">${c.regularHours + r.overtimeHours} h</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (num === 2) {
+        // 2. 船員休假 / 餘假報表
+        tableHtml = `
+          <table class="w-full text-left border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2 border-b">船員姓名</th>
+                <th class="p-2 border-b">職務 / 制度</th>
+                <th class="p-2 border-b text-right">本月應休</th>
+                <th class="p-2 border-b text-right">已核准休假</th>
+                <th class="p-2 border-b text-right">結轉餘假</th>
+                <th class="p-2 border-b">休假狀態備註</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${payrollRecords.map(r => {
+                const c = calculateCrewPay(r);
+                const quota = r.vessel.includes('固定') ? 0 : 8;
+                const rem = Math.max(0, quota - c.leaveDays);
+                return `
+                  <tr>
+                    <td class="p-2 font-bold text-navy-900">${r.name}</td>
+                    <td class="p-2">${r.rank} · ${r.vessel.includes('固定') ? '外籍固定船制' : '本國籍輪休制'}</td>
+                    <td class="p-2 text-right font-mono">${quota} 天</td>
+                    <td class="p-2 text-right font-mono text-sky-700 font-bold">${c.leaveDays} 天</td>
+                    <td class="p-2 text-right font-mono font-bold ${rem > 0 ? 'text-amber-700' : 'text-emerald-700'}">${rem} 天</td>
+                    <td class="p-2 text-[11px] text-slate-500">${r.vessel.includes('固定') ? '固定配置（無月休制度）' : (rem === 0 ? '本月已休滿額度' : `尚餘 ${rem} 天可結轉/排休`)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (num === 3) {
+        // 3. 船員津貼明細
+        tableHtml = `
+          <table class="w-full text-left border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2 border-b">船員姓名</th>
+                <th class="p-2 border-b">職務</th>
+                <th class="p-2 border-b text-right">在船天數</th>
+                <th class="p-2 border-b text-right">航行津貼 ($${payrollParams.voyageDaily}/日)</th>
+                <th class="p-2 border-b text-right">職務 / 海勤津貼</th>
+                <th class="p-2 border-b text-right">津貼小計</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${payrollRecords.map(r => {
+                const c = calculateCrewPay(r);
+                return `
+                  <tr>
+                    <td class="p-2 font-bold text-navy-900">${r.name}</td>
+                    <td class="p-2">${r.rank}</td>
+                    <td class="p-2 text-right font-mono">${c.workDays} 天</td>
+                    <td class="p-2 text-right font-mono text-sky-700">$${c.voyageAllowance.toLocaleString()}</td>
+                    <td class="p-2 text-right font-mono text-sky-700">$${c.positionAllowance.toLocaleString()}</td>
+                    <td class="p-2 text-right font-mono font-bold text-navy-900">$${c.totalAllowances.toLocaleString()}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (num === 4) {
+        // 4. 個人薪資明細 (完整薪資條明細表)
+        tableHtml = `
+          <table class="w-full text-left border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2 border-b">船員 / 職務</th>
+                <th class="p-2 border-b text-right">基本薪資</th>
+                <th class="p-2 border-b text-right">各項津貼</th>
+                <th class="p-2 border-b text-right">加班費</th>
+                <th class="p-2 border-b text-right">應扣項目</th>
+                <th class="p-2 border-b text-right">實發薪資</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${payrollRecords.map(r => {
+                const c = calculateCrewPay(r);
+                return `
+                  <tr>
+                    <td class="p-2 font-bold text-navy-900">${r.name} <span class="font-normal text-slate-500">(${r.rank})</span></td>
+                    <td class="p-2 text-right font-mono">$${r.baseSalary.toLocaleString()}</td>
+                    <td class="p-2 text-right font-mono text-sky-700">+$${c.totalAllowances.toLocaleString()}</td>
+                    <td class="p-2 text-right font-mono text-indigo-700">+$${c.overtimePay.toLocaleString()}</td>
+                    <td class="p-2 text-right font-mono text-rose-600">-$${r.deductions.toLocaleString()}</td>
+                    <td class="p-2 text-right font-mono font-bold text-emerald-700">$${c.netPay.toLocaleString()}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (num === 5) {
+        // 5. 全體船員薪資彙總 (會計科目與階級分攤總表)
+        const officers = payrollRecords.filter(r => r.isOfficer);
+        const ratings = payrollRecords.filter(r => !r.isOfficer);
+        const sumGroup = (list) => list.reduce((acc, r) => {
+          const c = calculateCrewPay(r);
+          acc.count += 1;
+          acc.base += r.baseSalary;
+          acc.allow += c.totalAllowances;
+          acc.ot += c.overtimePay;
+          acc.ded += r.deductions;
+          acc.net += c.netPay;
+          return acc;
+        }, { count: 0, base: 0, allow: 0, ot: 0, ded: 0, net: 0 });
+
+        const offSum = sumGroup(officers);
+        const ratSum = sumGroup(ratings);
+        const grandNet = offSum.net + ratSum.net;
+
+        tableHtml = `
+          <table class="w-full text-left border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2 border-b">職級分類</th>
+                <th class="p-2 border-b text-right">人數</th>
+                <th class="p-2 border-b text-right">本薪總額</th>
+                <th class="p-2 border-b text-right">津貼總額</th>
+                <th class="p-2 border-b text-right">加班總額</th>
+                <th class="p-2 border-b text-right">應扣總額</th>
+                <th class="p-2 border-b text-right">應發總金額</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="p-2 font-bold text-navy-900">甲級船員 (船長/大副/輪機/管輪)</td>
+                <td class="p-2 text-right font-mono">${offSum.count} 員</td>
+                <td class="p-2 text-right font-mono">$${offSum.base.toLocaleString()}</td>
+                <td class="p-2 text-right font-mono text-sky-700">$${offSum.allow.toLocaleString()}</td>
+                <td class="p-2 text-right font-mono text-indigo-700">$${offSum.ot.toLocaleString()}</td>
+                <td class="p-2 text-right font-mono text-rose-600">-$${offSum.ded.toLocaleString()}</td>
+                <td class="p-2 text-right font-mono font-bold">$${offSum.net.toLocaleString()}</td>
+              </tr>
+              <tr>
+                <td class="p-2 font-bold text-navy-900">乙級船員 (水手長/幹練水手)</td>
+                <td class="p-2 text-right font-mono">${ratSum.count} 員</td>
+                <td class="p-2 text-right font-mono">$${ratSum.base.toLocaleString()}</td>
+                <td class="p-2 text-right font-mono text-sky-700">$${ratSum.allow.toLocaleString()}</td>
+                <td class="p-2 text-right font-mono text-indigo-700">$${ratSum.ot.toLocaleString()}</td>
+                <td class="p-2 text-right font-mono text-rose-600">-$${ratSum.ded.toLocaleString()}</td>
+                <td class="p-2 text-right font-mono font-bold">$${ratSum.net.toLocaleString()}</td>
+              </tr>
+              <tr class="bg-navy-50 font-bold text-navy-950">
+                <td class="p-2.5">全船隊月度薪資支出合計</td>
+                <td class="p-2.5 text-right font-mono">${offSum.count + ratSum.count} 員</td>
+                <td class="p-2.5 text-right font-mono">$${(offSum.base + ratSum.base).toLocaleString()}</td>
+                <td class="p-2.5 text-right font-mono text-sky-800">$${(offSum.allow + ratSum.allow).toLocaleString()}</td>
+                <td class="p-2.5 text-right font-mono text-indigo-800">$${(offSum.ot + ratSum.ot).toLocaleString()}</td>
+                <td class="p-2.5 text-right font-mono text-rose-700">-$${(offSum.ded + ratSum.ded).toLocaleString()}</td>
+                <td class="p-2.5 text-right font-mono text-emerald-700 text-sm">$${grandNet.toLocaleString()}</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      } else if (num === 6) {
+        // 6. 全體船員津貼彙總 (會計科目別津貼彙總)
+        let totVoyageDays = 0, totVoyagePay = 0, totOfficerAllow = 0, totRatingAllow = 0;
+        let officerCount = 0, ratingCount = 0;
+        payrollRecords.forEach(r => {
+          const c = calculateCrewPay(r);
+          totVoyageDays += c.workDays;
+          totVoyagePay += c.voyageAllowance;
+          if (r.isOfficer) {
+            totOfficerAllow += c.positionAllowance;
+            officerCount += 1;
+          } else {
+            totRatingAllow += c.positionAllowance;
+            ratingCount += 1;
+          }
+        });
+
+        tableHtml = `
+          <table class="w-full text-left border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2 border-b">會計科目代碼</th>
+                <th class="p-2 border-b">津貼項目名稱</th>
+                <th class="p-2 border-b">計費標準參數</th>
+                <th class="p-2 border-b text-right">本月核發基數</th>
+                <th class="p-2 border-b text-right">科目核發總額</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="p-2 font-mono text-slate-500">5102-01</td>
+                <td class="p-2 font-bold text-navy-900">航行海勤津貼</td>
+                <td class="p-2 font-mono">$${payrollParams.voyageDaily.toLocaleString()} / 在船日</td>
+                <td class="p-2 text-right font-mono">共 ${totVoyageDays} 人日</td>
+                <td class="p-2 text-right font-mono font-bold text-sky-700">$${totVoyagePay.toLocaleString()}</td>
+              </tr>
+              <tr>
+                <td class="p-2 font-mono text-slate-500">5102-02</td>
+                <td class="p-2 font-bold text-navy-900">甲級船員職務加給</td>
+                <td class="p-2 font-mono">$${payrollParams.rankMonthly.toLocaleString()} / 月</td>
+                <td class="p-2 text-right font-mono">${officerCount} 員</td>
+                <td class="p-2 text-right font-mono font-bold text-sky-700">$${totOfficerAllow.toLocaleString()}</td>
+              </tr>
+              <tr>
+                <td class="p-2 font-mono text-slate-500">5102-03</td>
+                <td class="p-2 font-bold text-navy-900">乙級船員固定伙食/海勤津貼</td>
+                <td class="p-2 font-mono">$${payrollParams.ratingMonthly.toLocaleString()} / 月</td>
+                <td class="p-2 text-right font-mono">${ratingCount} 員</td>
+                <td class="p-2 text-right font-mono font-bold text-sky-700">$${totRatingAllow.toLocaleString()}</td>
+              </tr>
+              <tr class="bg-navy-50 font-bold text-navy-950">
+                <td class="p-2.5" colspan="4">全體船員月度津貼支出總計 (${payrollRecords.length} 員)</td>
+                <td class="p-2.5 text-right font-mono text-emerald-700 text-sm">$${(totVoyagePay + totOfficerAllow + totRatingAllow).toLocaleString()}</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      } else if (num === 7) {
+        // 7. 全體船員工時彙總
+        let totWorkDays = 0, totLeaveDays = 0, totRegH = 0, totOtH = 0;
+        payrollRecords.forEach(r => {
+          const c = calculateCrewPay(r);
+          totWorkDays += c.workDays;
+          totLeaveDays += c.leaveDays;
+          totRegH += c.regularHours;
+          totOtH += r.overtimeHours;
+        });
+
+        tableHtml = `
+          <table class="w-full text-left border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2 border-b">統計範圍</th>
+                <th class="p-2 border-b text-right">在編人數</th>
+                <th class="p-2 border-b text-right">累計在船人日</th>
+                <th class="p-2 border-b text-right">累計休假人日</th>
+                <th class="p-2 border-b text-right">正常總工時</th>
+                <th class="p-2 border-b text-right">加班總工時</th>
+                <th class="p-2 border-b text-right">平均每人加班</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="p-2 font-bold text-navy-900">全船隊營運船員彙總 (5艘船舶 / 本國29+外籍16)</td>
+                <td class="p-2 text-right font-mono">${payrollRecords.length} 員</td>
+                <td class="p-2 text-right font-mono">${totWorkDays} 日</td>
+                <td class="p-2 text-right font-mono">${totLeaveDays} 日</td>
+                <td class="p-2 text-right font-mono">${totRegH.toLocaleString()} h</td>
+                <td class="p-2 text-right font-mono text-indigo-700 font-bold">${totOtH.toLocaleString()} h</td>
+                <td class="p-2 text-right font-mono">${(totOtH / payrollRecords.length).toFixed(1)} h / 人</td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      } else if (num === 8) {
+        // 8. 船員證照到期清單
+        tableHtml = `
+          <table class="w-full text-left border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2 border-b">船員姓名 / 職務</th>
+                <th class="p-2 border-b">適任證書名稱</th>
+                <th class="p-2 border-b">證書號碼</th>
+                <th class="p-2 border-b">有效期限</th>
+                <th class="p-2 border-b text-right">剩餘天數</th>
+                <th class="p-2 border-b">預警級別</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${crewCertificates.map(cert => `
+                <tr>
+                  <td class="p-2 font-bold text-navy-900">${cert.owner}</td>
+                  <td class="p-2">${cert.certName}</td>
+                  <td class="p-2 font-mono">${cert.certNo}</td>
+                  <td class="p-2 font-mono">${cert.expiryDate}</td>
+                  <td class="p-2 text-right font-mono font-bold ${cert.daysLeft < 0 ? 'text-rose-600' : (cert.daysLeft <= 90 ? 'text-amber-700' : 'text-emerald-700')}">${cert.daysLeft} 天</td>
+                  <td class="p-2 font-bold ${cert.daysLeft < 0 ? 'text-rose-600' : (cert.daysLeft <= 90 ? 'text-amber-700' : 'text-emerald-700')}">${cert.daysLeft < 0 ? '已過期 (禁排鎖定)' : (cert.daysLeft <= 30 ? '30天內緊急預警' : (cert.daysLeft <= 90 ? '90天內預警' : '正常有效'))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } else if (num === 9) {
+        // 9. 船舶證照到期清單
+        tableHtml = `
+          <table class="w-full text-left border border-slate-200">
+            <thead class="bg-slate-100 text-slate-700">
+              <tr>
+                <th class="p-2 border-b">適用船舶名稱</th>
+                <th class="p-2 border-b">法定證書名稱</th>
+                <th class="p-2 border-b">證書號碼</th>
+                <th class="p-2 border-b">有效期限</th>
+                <th class="p-2 border-b text-right">剩餘天數</th>
+                <th class="p-2 border-b">適航與排班狀態</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${vesselCertificates.map(cert => `
+                <tr>
+                  <td class="p-2 font-bold text-navy-900">${cert.owner}</td>
+                  <td class="p-2">${cert.certName}</td>
+                  <td class="p-2 font-mono">${cert.certNo}</td>
+                  <td class="p-2 font-mono">${cert.expiryDate}</td>
+                  <td class="p-2 text-right font-mono font-bold ${cert.daysLeft < 0 ? 'text-rose-600' : (cert.daysLeft <= 90 ? 'text-amber-700' : 'text-emerald-700')}">${cert.daysLeft} 天</td>
+                  <td class="p-2 font-bold ${cert.daysLeft < 0 ? 'text-rose-600' : (cert.daysLeft <= 90 ? 'text-amber-700' : 'text-emerald-700')}">${cert.daysLeft < 0 ? '已過期 (禁航鎖定)' : (cert.daysLeft <= 30 ? '30天內即將到期' : '證照有效可派船')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      document.getElementById('preview-modal-title').textContent = `報表預覽：${rep.num}. ${rep.title} (2026年12月)`;
+      document.getElementById('preview-modal-body').innerHTML = `
+        <div class="space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <p class="text-slate-600">適用部門：<strong>${rep.dept}</strong> ｜ 報表說明：${rep.desc}</p>
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">即時連動最新出勤與規則</span>
+          </div>
+          <div class="overflow-x-auto">
+            ${tableHtml}
+          </div>
+        </div>
+      `;
+      document.getElementById('preview-modal').classList.remove('hidden');
+    }
+
+    function closePreviewModal() {
+      document.getElementById('preview-modal').classList.add('hidden');
+    }
+
+    function triggerSimulatedDownload() {
+      closePreviewModal();
+      showToast('Excel (.xlsx) 檔案已匯出', '報表已依照會計與人事標準格式產出並開始下載。');
+    }
+
+    function exportSingleReport(title) {
+      showToast(`正在匯出「${title}.xlsx」`, '報表資料已自動彙整完成並觸發 Excel 下載！');
+    }
+
+    function exportAllReports() {
+      showToast('已打包匯出全部 9 份月度報表', '包含工時、休假餘假、津貼薪資明細彙總及證照到期清單 (.ZIP) 已產出！');
+    }
+
+    // =====================================================================
+    // SYSTEM ADMIN PANEL SWITCHER & SYNC HELPERS
+    // =====================================================================
+    function switchAdminTab(tab) {
+      ['vessels', 'crew', 'certs', 'payroll', 'accounts'].forEach(t => {
+        document.getElementById(`admin-panel-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`atab-${t}`);
+        btn.className = 'atab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-2 transition-all';
+      });
+      document.getElementById(`admin-panel-${tab}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`atab-${tab}`);
+      activeBtn.className = 'atab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-navy-900 text-white shadow-sm flex items-center gap-2 transition-all';
+
+      renderAllAdminPanels();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function renderAllAdminPanels() {
+      renderAdminVessels();
+      renderAdminCrewTable();
+      renderAdminCertsTable();
+      updateRulePreview();
+      renderAdminAccounts();
+      renderRbacMatrix();
+    }
+
+    function syncVesselSelectorOptions() {
+      const sel = document.getElementById('vessel-selector');
+      if (!sel) return;
+      const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
+      const kpiVesselEl = document.getElementById('kpi-vessel-count');
+      if (kpiVesselEl) kpiVesselEl.textContent = `${activeVessels.length} 艘`;
+      sel.innerHTML = activeVessels.map(v => {
+        const statusText = v.certValid ? '證照正常' : '船舶證照已過期 - 禁航鎖定';
+        return `<option value="${v.id}">${v.name} - ${v.type} / 配置${v.slots.length}人 [${statusText}]</option>`;
+      }).join('');
+
+      if (!vesselsData[currentVesselId] || vesselsData[currentVesselId].active === false) {
+        currentVesselId = activeVessels[0]?.id || '';
+      }
+      sel.value = currentVesselId;
+    }
+
+    function showComplianceAlert(title, msg, options = {}) {
+      const banner = document.getElementById('compliance-alert-banner');
+      const iconBox = document.getElementById('compliance-alert-icon-box');
+      const titleEl = document.getElementById('compliance-alert-title');
+      const msgEl = document.getElementById('compliance-alert-msg');
+      const actionsEl = document.getElementById('compliance-alert-actions');
+
+      titleEl.textContent = title;
+      msgEl.textContent = msg;
+
+      if (options.type === 'warning') {
+        banner.className = 'rounded-2xl bg-amber-50 border-2 border-amber-400 p-4 shadow-sm';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0';
+        titleEl.className = 'text-sm sm:text-base font-bold text-amber-950';
+        msgEl.className = 'text-xs sm:text-sm text-amber-900 mt-1 leading-relaxed';
+        actionsEl.innerHTML = options.extraActionHtml || `
+          <span class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-md border border-amber-300">已允許人工指派 · 請確認雙邊船期</span>
+        `;
+      } else {
+        banner.className = 'rounded-2xl bg-rose-50 border-2 border-rose-300 p-4 shadow-sm animate-pulse';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0';
+        titleEl.className = 'text-sm sm:text-base font-bold text-rose-900';
+        msgEl.className = 'text-xs sm:text-sm text-rose-800 mt-1 leading-relaxed';
+        actionsEl.innerHTML = `
+          <span class="bg-rose-100 px-2.5 py-1 rounded-md border border-rose-200">自動阻斷不合規指派</span>
+          <span class="bg-rose-100 px-2.5 py-1 rounded-md border border-rose-200">符合 STCW 公約與船舶安全配置規範</span>
+        `;
+      }
+
+      banner.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function dismissComplianceAlert() {
+      document.getElementById('compliance-alert-banner').classList.add('hidden');
+    }
+
+    function clearCrewFromOtherVessel(crewId, otherVesselId) {
+      const otherVessel = vesselsData[otherVesselId];
+      const crew = crewDatabase.find(c => c.id === crewId);
+      if (otherVessel) {
+        otherVessel.slots.forEach(s => {
+          if (s.assignedId === crewId) s.assignedId = null;
+        });
+      }
+      dismissComplianceAlert();
+      renderRosterTable();
+      appendAuditLog(`[調船完成] 已將 ${crew?.name} 從「${otherVessel?.name}」原班表移除，重複排班警示已解除。`, 'text-emerald-300');
+      showToast('原船班表已同步解除', `已將 ${crew?.name} 從「${otherVessel?.name}」移除，跨船重複排班警示已清除！`);
+    }
+
+    // Manual Crew Swap Modal (顯示五大檢核即時標籤)
+    function openSwapModal(slotIndex) {
+      activeSwapSlotIndex = slotIndex;
+      const vessel = vesselsData[currentVesselId];
+      const slot = vessel.slots[slotIndex];
+      document.getElementById('swap-modal-subtitle').textContent = `目標船舶：${vessel.name} ｜ 職務：${slot.role}`;
+
+      const candidates = crewDatabase.filter(c => c.rank === slot.role || (slot.role === '水手長' && c.rank === '水手長'));
+      const listEl = document.getElementById('swap-candidates-list');
+
+      listEl.innerHTML = candidates.map(c => {
+        const checkRes = validateCrewAssignment(c, vessel, slot);
+        let badge = `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">✓ 五大檢核通過</span>`;
+
+        if (!checkRes.valid) {
+          const shortTagMap = {
+            1: '檢核1：安全配置禁航',
+            2: '檢核2：適任資格不符/過期',
+            4: '檢核4：核准休假中',
+            5: '檢核5：固定船/工時衝突'
+          };
+          badge = `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-700">✕ ${shortTagMap[checkRes.checkNum]}</span>`;
+        } else if (checkRes.warningOnly) {
+          badge = `<span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">⚠ 檢核3：已排於他船 (可手動調派)</span>`;
+        }
+
+        return `
+          <div onclick="attemptAssignCrew('${c.id}')" class="p-3 rounded-xl border border-slate-200 hover:border-sky-500 hover:bg-sky-50/40 cursor-pointer flex items-center justify-between transition-all">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-navy-900 text-sm">${c.name}</span>
+                ${badge}
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">${c.nationality} · ${c.level} · 證書效期：${c.certExpiry}</p>
+            </div>
+            <span class="text-xs font-bold text-sky-700 shrink-0 ml-2">指派 →</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('swap-modal').classList.remove('hidden');
+    }
+
+    function closeSwapModal() {
+      document.getElementById('swap-modal').classList.add('hidden');
+    }
+
+    function attemptAssignCrew(crewId) {
+      const vessel = vesselsData[currentVesselId];
+      const slot = vessel.slots[activeSwapSlotIndex];
+      const crew = crewDatabase.find(c => c.id === crewId);
+      closeSwapModal();
+
+      const checkRes = validateCrewAssignment(crew, vessel, slot);
+      if (!checkRes.valid) {
+        lastViolationCheckNum = checkRes.checkNum;
+        renderFiveChecksDashboard();
+        showComplianceAlert(checkRes.title, checkRes.msg, { type: 'error' });
+        appendAuditLog(`[檢核 ${checkRes.checkNum} 阻斷] 嘗試指派 ${crew.name} 至 ${vessel.name} 失敗。`, 'text-rose-400');
+        return;
+      }
+
+      lastViolationCheckNum = null;
+      slot.assignedId = crew.id;
+      renderRosterTable();
+
+      if (checkRes.warningOnly) {
+        showComplianceAlert(checkRes.title, checkRes.msg, {
+          type: 'warning',
+          extraActionHtml: `
+            <button onclick="clearCrewFromOtherVessel('${crew.id}', '${checkRes.otherVesselId}')" class="px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shadow-2xs transition-colors">
+              一鍵解除「${checkRes.otherVesselName.split(' ')[0]}」原船指派 (完成調船)
+            </button>
+            <span class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-md border border-amber-300">或保留並手動調整其他船隻班表</span>
+          `
+        });
+        appendAuditLog(`[檢核 3 警示] 已手動指派 ${crew.name} 至 ${vessel.name}，系統提醒其同時排於 ${checkRes.otherVesselName}。`, 'text-amber-300');
+        showToast('已完成指派（附帶跨船排班警示）', `${crew.name} 同時排於 ${checkRes.otherVesselName}，請確認並調整原船班表。`);
+      } else {
+        dismissComplianceAlert();
+        appendAuditLog(`[五大檢核通過] 已將 ${vessel.name}「${slot.role}」調整為 ${crew.name}！`, 'text-emerald-300');
+        showToast('五大排班檢核全數通過', `已指派 ${crew.name} 擔任 ${vessel.name} ${slot.role}。`);
+      }
+    }
+
+    function renderAdminVessels() {
+      const listEl = document.getElementById('admin-vessel-list');
+      if (!listEl) return;
+
+      const allVessels = Object.values(vesselsData);
+      if (allVessels.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">目前無任何船舶資料，請點擊上方「新增船舶」。</p>`;
+        return;
+      }
+
+      if (!vesselsData[adminEditingVesselId]) {
+        adminEditingVesselId = allVessels[0].id;
+      }
+
+      listEl.innerHTML = allVessels.map(v => {
+        const isSelected = v.id === adminEditingVesselId;
+        const isConfirmingDelete = pendingDeleteVesselId === v.id;
+        const isInactive = v.active === false;
+
+        let statusBadge = isInactive
+          ? `<span class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-slate-200 text-slate-600">已停用</span>`
+          : (v.certValid
+              ? `<span class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">營運中 · 證照正常</span>`
+              : `<span class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-700">營運中 · 證照逾期</span>`);
+
+        let actionControls = isConfirmingDelete
+          ? `
+            <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+              <span class="text-[11px] font-bold text-rose-600">確定刪除？</span>
+              <button onclick="confirmDeleteVessel('${v.id}')" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">確認</button>
+              <button onclick="cancelDeleteVessel()" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px]">取消</button>
+            </div>
+          `
+          : `
+            <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+              <button onclick="toggleVesselActive('${v.id}')" class="px-2 py-0.5 rounded border text-[11px] font-semibold transition-colors ${isInactive ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'}">
+                ${isInactive ? '重新啟用' : '停用船舶'}
+              </button>
+              <button onclick="requestDeleteVessel('${v.id}')" class="px-2 py-0.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold">
+                刪除
+              </button>
+            </div>
+          `;
+
+        return `
+          <div onclick="selectAdminVessel('${v.id}')" class="p-3.5 rounded-xl border cursor-pointer transition-all ${isInactive ? 'opacity-75 bg-slate-50' : ''} ${isSelected ? 'border-sky-600 bg-sky-50/70 shadow-2xs' : 'border-slate-200 hover:bg-slate-50'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-navy-900 text-sm ${isInactive ? 'line-through text-slate-500' : ''}">${v.name}</span>
+              ${statusBadge}
+            </div>
+            <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-200/60">
+              <p class="text-[11px] text-slate-500">IMO: ${v.imo} · ${v.type} · ${v.slots.length}員</p>
+              ${actionControls}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const targetVessel = vesselsData[adminEditingVesselId];
+      document.getElementById('admin-editing-vessel-name').textContent = targetVessel.name;
+      document.getElementById('admin-manning-total').textContent = targetVessel.slots.length;
+
+      const tbody = document.getElementById('admin-manning-tbody');
+      tbody.innerHTML = targetVessel.slots.map((slot, idx) => {
+        const assignedCrew = crewDatabase.find(c => c.id === slot.assignedId);
+        return `
+          <tr>
+            <td class="py-2.5 px-3">
+              <input type="text" value="${slot.role}" onchange="updateManningSlot(${idx}, 'role', this.value)" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold text-navy-900 w-32" />
+            </td>
+            <td class="py-2.5 px-3">
+              <input type="text" value="${slot.requiredLevel}" onchange="updateManningSlot(${idx}, 'requiredLevel', this.value)" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-700 w-48" />
+            </td>
+            <td class="py-2.5 px-3 text-xs">
+              ${assignedCrew ? `<span class="text-emerald-700 font-semibold">${assignedCrew.name}</span>` : `<span class="text-slate-400">空缺待派</span>`}
+            </td>
+            <td class="py-2.5 px-3 text-right">
+              <button onclick="removeSafeManningSlot(${idx})" class="text-xs text-rose-600 hover:text-rose-800 font-semibold">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderAdminVesselCertBox(targetVessel);
+    }
+
+    function renderAdminVesselCertBox(targetVessel) {
+      const box = document.getElementById('admin-vessel-cert-box');
+      if (!box || !targetVessel) return;
+
+      const vesselShortName = targetVessel.name.split(' ')[0];
+      const matchedIndices = vesselCertificates
+        .map((c, idx) => ({ cert: c, idx }))
+        .filter(item => item.cert.owner.includes(vesselShortName));
+
+      if (matchedIndices.length === 0) {
+        box.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+            <span class="text-slate-500">此船舶尚未建立法定證照資料。</span>
+            <button onclick="createDefaultVesselCert('${targetVessel.id}')" class="px-3 py-1.5 rounded-lg bg-navy-900 text-white font-bold">
+              + 建立船舶安全管理證書
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = matchedIndices.map(({ cert, idx }) => {
+        const isExpired = cert.status === 'expired';
+        return `
+          <div class="p-3.5 rounded-xl border ${isExpired ? 'bg-rose-50/60 border-rose-200' : 'bg-slate-50 border-slate-200'} flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-navy-900">${cert.certName}</span>
+                ${isExpired
+                  ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">已過期 (禁航鎖定中)</span>`
+                  : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">有效 (剩 ${cert.daysLeft} 天)</span>`}
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <label class="flex items-center gap-1 text-slate-600">
+                  <span>證號:</span>
+                  <input type="text" id="vpanel-cert-no-${idx}" value="${cert.certNo}" class="w-32 rounded-lg border border-slate-300 px-2 py-1 font-mono bg-white font-semibold text-navy-900" />
+                </label>
+                <label class="flex items-center gap-1 text-slate-600">
+                  <span>發證日:</span>
+                  <input type="date" id="vpanel-cert-issue-${idx}" value="${cert.issueDate}" class="rounded-lg border border-slate-300 px-2 py-1 font-mono bg-white" />
+                </label>
+                <label class="flex items-center gap-1 text-slate-600">
+                  <span>有效期限:</span>
+                  <input type="date" id="vpanel-cert-expiry-${idx}" value="${cert.expiryDate}" class="rounded-lg border border-slate-300 px-2 py-1 font-mono bg-white font-bold text-navy-900" />
+                </label>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="saveVesselPanelCert(${idx})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-2xs">
+                儲存修改
+              </button>
+              <button onclick="renewCertificate('vessel', ${idx})" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold shadow-2xs">
+                一鍵展延至 2029
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function createDefaultVesselCert(vid) {
+      const v = vesselsData[vid];
+      if (!v) return;
+      vesselCertificates.push({
+        owner: v.name,
+        certName: '船舶安全管理證書 (SMC)',
+        certNo: 'SMC-2026-' + Math.floor(100 + Math.random() * 900),
+        issueDate: '2026-12-14',
+        expiryDate: '2029-12-13',
+        daysLeft: 1095,
+        status: 'valid'
+      });
+      v.certValid = true;
+      syncVesselSelectorOptions();
+      renderAdminVessels();
+      renderAdminCertsTable();
+      renderCertTable();
+      renderRosterTable();
+      showToast('已建立船舶證照', `已為「${v.name}」建立船舶安全管理證書。`);
+    }
+
+    function saveVesselPanelCert(idx) {
+      const newNo = document.getElementById(`vpanel-cert-no-${idx}`).value.trim();
+      const newIssue = document.getElementById(`vpanel-cert-issue-${idx}`).value;
+      const newExpiry = document.getElementById(`vpanel-cert-expiry-${idx}`).value;
+
+      if (!newNo || !newIssue || !newExpiry) {
+        showToast('欄位不可為空', '請完整填寫證書號碼、發證日期與有效期限。');
+        return;
+      }
+
+      const targetCert = vesselCertificates[idx];
+      targetCert.certNo = newNo;
+      targetCert.issueDate = newIssue;
+      targetCert.expiryDate = newExpiry;
+
+      applyCertStateSync('vessel', targetCert);
+      renderAdminCertsTable();
+      renderAdminVessels();
+      renderCertTable();
+      renderRosterTable();
+      showToast('船舶證照期限已更新', `${targetCert.owner}（證號：${newNo}）有效期限已更新為 ${newExpiry}，排班禁航狀態已同步重算。`);
+    }
+
+    function toggleVesselActive(vid) {
+      const v = vesselsData[vid];
+      if (!v) return;
+      v.active = v.active === false ? true : false;
+      syncVesselSelectorOptions();
+      renderAdminVessels();
+      renderRosterTable();
+      showToast(
+        v.active ? '船舶已重新啟用' : '船舶已設為停用狀態',
+        v.active ? `「${v.name}」已恢復列入船務排班選單。` : `「${v.name}」已暫停營運並從船務排班選單隱藏。`
+      );
+    }
+
+    function requestDeleteVessel(vid) {
+      pendingDeleteVesselId = vid;
+      renderAdminVessels();
+    }
+
+    function cancelDeleteVessel() {
+      pendingDeleteVesselId = null;
+      renderAdminVessels();
+    }
+
+    function confirmDeleteVessel(vid) {
+      const vName = vesselsData[vid]?.name || vid;
+      delete vesselsData[vid];
+      pendingDeleteVesselId = null;
+
+      // 同步移除船員可任職船舶與固定船綁定
+      crewDatabase.forEach(c => {
+        c.eligibleVessels = c.eligibleVessels.filter(id => id !== vid);
+        if (c.fixedVessel === vid) c.fixedVessel = null;
+      });
+
+      syncVesselSelectorOptions();
+      renderAdminVessels();
+      renderAdminCrewTable();
+      renderRosterTable();
+      showToast('已刪除船舶資料', `「${vName}」及其安全配置表已從系統中永久移除。`);
+    }
+
+    function selectAdminVessel(vid) {
+      adminEditingVesselId = vid;
+      pendingDeleteVesselId = null;
+      renderAdminVessels();
+    }
+
+    function toggleNewVesselForm() {
+      document.getElementById('new-vessel-form').classList.toggle('hidden');
+    }
+
+    function addNewVessel(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-vessel-name').value;
+      const imo = document.getElementById('new-vessel-imo').value;
+      const type = document.getElementById('new-vessel-type').value;
+      const newId = 'v' + (Date.now().toString().slice(-4));
+
+      vesselsData[newId] = {
+        id: newId,
+        name,
+        imo,
+        type,
+        active: true,
+        certValid: true,
+        slots: [
+          { role: '船長', requiredLevel: '一等船長', assignedId: null },
+          { role: '大副', requiredLevel: '一等大副', assignedId: null },
+          { role: '輪機長', requiredLevel: '一等輪機長', assignedId: null },
+          { role: '管輪', requiredLevel: '二等管輪', assignedId: null },
+        ]
+      };
+
+      vesselCertificates.push({
+        owner: name,
+        certName: '船舶安全管理證書 (SMC)',
+        certNo: 'SMC-2026-' + Math.floor(100 + Math.random() * 900),
+        issueDate: '2026-12-14',
+        expiryDate: '2029-12-13',
+        daysLeft: 1095,
+        status: 'valid'
+      });
+
+      adminEditingVesselId = newId;
+      document.getElementById('new-vessel-form').classList.add('hidden');
+      document.getElementById('new-vessel-form').reset();
+
+      syncVesselSelectorOptions();
+      renderAdminVessels();
+      renderAdminCertsTable();
+      renderCertTable();
+      showToast('新增船舶成功', `已建立「${name}」主檔、最低安全配置表與法定證書。`);
+    }
+
+    // Admin 3: Certificates Renewal & Editable Number / Dates (可修改證書編號 + 發證/有效日期，船舶與人員分開)
+    function switchAdminCertCategory(cat) {
+      adminCertCategory = cat;
+      document.getElementById('admin-cert-cat-crew').className = cat === 'crew'
+        ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-sm transition-all'
+        : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition-all';
+      document.getElementById('admin-cert-cat-vessel').className = cat === 'vessel'
+        ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-sm transition-all'
+        : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition-all';
+
+      const ownerHeader = document.getElementById('admin-cert-col-owner');
+      if (ownerHeader) {
+        ownerHeader.textContent = cat === 'crew' ? '船員姓名 / 職務' : '適用船舶名稱';
+      }
+      renderAdminCertsTable();
+    }
+
+    function renderAdminCertsTable() {
+      const tbody = document.getElementById('admin-certs-tbody');
+      if (!tbody) return;
+
+      const list = adminCertCategory === 'crew'
+        ? crewCertificates.map((c, idx) => ({ ...c, refType: 'crew', idx }))
+        : vesselCertificates.map((v, idx) => ({ ...v, refType: 'vessel', idx }));
+
+      tbody.innerHTML = list.map(item => {
+        const isExpired = item.status === 'expired';
+        const rowKey = `${item.refType}-${item.idx}`;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-bold text-navy-900 whitespace-nowrap">${item.owner}</td>
+            <td class="py-3 px-4 text-xs text-slate-700">${item.certName}</td>
+            <td class="py-3 px-4">
+              <input type="text" id="cert-no-${rowKey}" value="${item.certNo}" class="w-36 rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs font-semibold text-navy-900 bg-white focus:ring-2 focus:ring-sky-500" />
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex flex-col sm:flex-row items-start sm:items-center gap-1.5 text-xs">
+                <div class="flex items-center gap-1">
+                  <span class="text-[11px] text-slate-400">發證:</span>
+                  <input type="date" id="cert-issue-${rowKey}" value="${item.issueDate}" class="rounded-lg border border-slate-300 px-2 py-1 font-mono text-xs bg-white" />
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="text-[11px] text-slate-400">到期:</span>
+                  <input type="date" id="cert-expiry-${rowKey}" value="${item.expiryDate}" class="rounded-lg border border-slate-300 px-2 py-1 font-mono text-xs font-semibold bg-white" />
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              ${isExpired
+                ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">已過期 (排班鎖定)</span>`
+                : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">有效 (剩 ${item.daysLeft} 天)</span>`}
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="saveEditedCertificate('${item.refType}', ${item.idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs">
+                  儲存編號與日期
+                </button>
+                <button onclick="renewCertificate('${item.refType}', ${item.idx})" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-2xs" title="一鍵展延至2029年">
+                  展延2029
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function applyCertStateSync(refType, certObj) {
+      // 以系統基準日 2026-12-14 計算剩餘天數與期程分級
+      const baseDate = new Date('2026-12-14T00:00:00');
+      const expDate = new Date(certObj.expiryDate + 'T00:00:00');
+      const diffDays = Math.round((expDate - baseDate) / (1000 * 60 * 60 * 24));
+      certObj.daysLeft = diffDays;
+
+      if (diffDays < 0) certObj.status = 'expired';
+      else if (diffDays <= 30) certObj.status = '30';
+      else if (diffDays <= 60) certObj.status = '60';
+      else if (diffDays <= 90) certObj.status = '90';
+      else certObj.status = 'valid';
+
+      if (refType === 'crew') {
+        const crewNameOnly = certObj.owner.split(' ')[0];
+        const crewMember = crewDatabase.find(c => c.name === crewNameOnly);
+        if (crewMember) {
+          crewMember.certNo = certObj.certNo;
+          crewMember.certExpiry = certObj.expiryDate;
+          crewMember.certStatus = diffDays < 0 ? 'expired' : (diffDays <= 30 ? 'warn30' : 'valid');
+        }
+      } else {
+        const vesselKey = Object.keys(vesselsData).find(k => certObj.owner.includes(vesselsData[k].name.split(' ')[0]));
+        if (vesselKey) {
+          vesselsData[vesselKey].certValid = diffDays >= 0;
+          syncVesselSelectorOptions();
+        }
+      }
+    }
+
+    function saveEditedCertificate(refType, idx) {
+      const rowKey = `${refType}-${idx}`;
+      const newNo = document.getElementById(`cert-no-${rowKey}`).value.trim();
+      const newIssue = document.getElementById(`cert-issue-${rowKey}`).value;
+      const newExpiry = document.getElementById(`cert-expiry-${rowKey}`).value;
+
+      if (!newNo || !newIssue || !newExpiry) {
+        showToast('欄位不可為空', '請完整填寫證書號碼、發證日期與有效期限。');
+        return;
+      }
+
+      const targetCert = refType === 'crew' ? crewCertificates[idx] : vesselCertificates[idx];
+      targetCert.certNo = newNo;
+      targetCert.issueDate = newIssue;
+      targetCert.expiryDate = newExpiry;
+
+      applyCertStateSync(refType, targetCert);
+      renderAdminCertsTable();
+      renderAdminCrewTable();
+      renderAdminVessels();
+      renderCertTable();
+      renderRosterTable();
+      showToast('證照編號與日期已更新', `${targetCert.owner}（證號：${newNo}）有效期限已更新為 ${newExpiry}，排班狀態已同步重算。`);
+    }
+
+    function renewCertificate(refType, idx) {
+      const targetCert = refType === 'crew' ? crewCertificates[idx] : vesselCertificates[idx];
+      targetCert.issueDate = '2026-12-14';
+      targetCert.expiryDate = '2029-12-31';
+      applyCertStateSync(refType, targetCert);
+
+      renderAdminCertsTable();
+      renderAdminCrewTable();
+      renderAdminVessels();
+      renderCertTable();
+      renderRosterTable();
+      showToast('換證展延完成', `${targetCert.owner}（證號：${targetCert.certNo}）已展延至 2029-12-31，系統已自動解除排班鎖定！`);
+    }
+
+    function updateManningSlot(idx, field, val) {
+      vesselsData[adminEditingVesselId].slots[idx][field] = val;
+    }
+
+    function addSafeManningSlot() {
+      vesselsData[adminEditingVesselId].slots.push({ role: '三副', requiredLevel: '三等船副', assignedId: null });
+      renderAdminVessels();
+    }
+
+    function removeSafeManningSlot(idx) {
+      vesselsData[adminEditingVesselId].slots.splice(idx, 1);
+      renderAdminVessels();
+    }
+
+    function saveVesselManningChanges() {
+      renderRosterTable();
+      showToast('船舶安全配置已同步', `${vesselsData[adminEditingVesselId].name} 的最低安全配置表已即時更新至船務排班系統。`);
+    }
+
+    // Admin 2: Crew Master & Qualifications
+    function setAdminCrewFilter(filterType) {
+      adminCrewFilter = filterType;
+      ['all', 'domestic', 'foreign'].forEach(key => {
+        const btn = document.getElementById(`crew-filter-${key}`);
+        if (!btn) return;
+        btn.className = key === filterType
+          ? 'px-3 py-1.5 rounded-lg font-bold bg-navy-900 text-white'
+          : 'px-3 py-1.5 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+      });
+      renderAdminCrewTable();
+    }
+
+    function renderAdminCrewTable() {
+      const tbody = document.getElementById('admin-crew-tbody');
+      if (!tbody) return;
+
+      const domesticTotal = crewDatabase.filter(c => c.nationality === '本國籍').length;
+      const foreignTotal = crewDatabase.length - domesticTotal;
+
+      const badgeEl = document.getElementById('admin-crew-count-badge');
+      if (badgeEl) badgeEl.textContent = `共 ${crewDatabase.length} 人 (本國 ${domesticTotal} / 外籍 ${foreignTotal})`;
+
+      const btnAll = document.getElementById('crew-filter-all');
+      const btnDom = document.getElementById('crew-filter-domestic');
+      const btnFor = document.getElementById('crew-filter-foreign');
+      if (btnAll) btnAll.textContent = `全部船員 (${crewDatabase.length})`;
+      if (btnDom) btnDom.textContent = `本國籍輪休制 (${domesticTotal})`;
+      if (btnFor) btnFor.textContent = `外籍固定船制 (${foreignTotal})`;
+
+      const keyword = (document.getElementById('admin-crew-search')?.value || '').trim().toLowerCase();
+
+      const filteredList = crewDatabase.filter(c => {
+        if (adminCrewFilter === 'domestic' && c.nationality !== '本國籍') return false;
+        if (adminCrewFilter === 'foreign' && c.nationality === '本國籍') return false;
+        if (keyword) {
+          const match = c.name.toLowerCase().includes(keyword) ||
+            c.rank.toLowerCase().includes(keyword) ||
+            c.level.toLowerCase().includes(keyword) ||
+            c.certNo.toLowerCase().includes(keyword) ||
+            c.nationality.toLowerCase().includes(keyword);
+          if (!match) return false;
+        }
+        return true;
+      });
+
+      tbody.innerHTML = filteredList.map((c, idx) => {
+        const eligibleNames = c.eligibleVessels.map(vid => vesselsData[vid]?.name.split(' ')[0] || vid).join('、');
+        const fixedLabel = c.fixedVessel
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">固定派駐：${vesselsData[c.fixedVessel]?.name.split(' ')[0]}</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700">本國籍輪休調度制</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-mono text-slate-400 w-6">${idx + 1}.</span>
+                <div>
+                  <p class="font-bold text-navy-900">${c.name}</p>
+                  <p class="text-[11px] text-slate-500">${c.nationality}</p>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-4 text-xs"><strong>${c.rank}</strong> · ${c.level}</td>
+            <td class="py-3 px-4">${fixedLabel}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${eligibleNames || '尚未勾選'}</td>
+            <td class="py-3 px-4 font-mono text-xs text-slate-500">${c.certNo}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="openCrewEditModal('${c.id}')" class="px-3 py-1 rounded-lg bg-navy-50 hover:bg-navy-100 text-navy-800 text-xs font-semibold">
+                編輯資格
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openCrewEditModal(crewId) {
+      const crew = crewId ? crewDatabase.find(c => c.id === crewId) : null;
+      document.getElementById('crew-qual-modal-title').textContent = crew ? `編輯船員資格 — ${crew.name}` : '新增船員主檔資料';
+      document.getElementById('edit-crew-id').value = crew ? crew.id : '';
+      document.getElementById('edit-crew-name').value = crew ? crew.name : '';
+      document.getElementById('edit-crew-nat').value = crew ? crew.nationality : '本國籍';
+      document.getElementById('edit-crew-rank').value = crew ? crew.rank : '大副';
+      document.getElementById('edit-crew-level').value = crew ? crew.level : '一等大副';
+      document.getElementById('edit-crew-fixed').value = crew && crew.fixedVessel ? crew.fixedVessel : '';
+
+      const boxContainer = document.getElementById('edit-crew-vessels-checkboxes');
+      boxContainer.innerHTML = Object.values(vesselsData).map(v => {
+        const checked = crew ? crew.eligibleVessels.includes(v.id) : (v.id === 'v1');
+        return `
+          <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <input type="checkbox" name="eligible-vessel" value="${v.id}" ${checked ? 'checked' : ''} class="rounded text-sky-600" />
+            <span>${v.name}</span>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('crew-qual-modal').classList.remove('hidden');
+    }
+
+    function closeCrewEditModal() {
+      document.getElementById('crew-qual-modal').classList.add('hidden');
+    }
+
+    function saveCrewQualification(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-crew-id').value;
+      const name = document.getElementById('edit-crew-name').value;
+      const nationality = document.getElementById('edit-crew-nat').value;
+      const rank = document.getElementById('edit-crew-rank').value;
+      const level = document.getElementById('edit-crew-level').value;
+      const fixedVessel = document.getElementById('edit-crew-fixed').value || null;
+      const eligibleVessels = Array.from(document.querySelectorAll('input[name="eligible-vessel"]:checked')).map(el => el.value);
+
+      if (id) {
+        const target = crewDatabase.find(c => c.id === id);
+        Object.assign(target, { name, nationality, rank, level, fixedVessel, eligibleVessels });
+      } else {
+        crewDatabase.push({
+          id: 'c' + (crewDatabase.length + 1),
+          name,
+          rank,
+          level,
+          nationality,
+          fixedVessel,
+          certStatus: 'valid',
+          certExpiry: '2029-06-30',
+          certNo: 'STCW-TW-' + Math.floor(1000 + Math.random() * 9000),
+          eligibleVessels,
+          leaveDays: nationality === '本國籍' ? 6 : 0
+        });
+      }
+
+      closeCrewEditModal();
+      renderAdminCrewTable();
+      renderRosterTable();
+      showToast('船員資格已儲存並同步', `${name} 的可任職船舶與固定配置規則已即時套用至排班檢核。`);
+    }
+
+    // Admin 4: Payroll & Allowance Rules
+    function updateRulePreview() {
+      const vAllow = Number(document.getElementById('rule-voyage-allowance')?.value || 1200);
+      const rAllow = Number(document.getElementById('rule-rank-allowance')?.value || 18000);
+      const otMult = Number(document.getElementById('rule-overtime-rate')?.value || 1.34);
+
+      const voyageTotal = 25 * vAllow;
+      const otTotal = Math.round(16 * Math.round(138000 / 240) * otMult);
+      const netTotal = 138000 + voyageTotal + rAllow + otTotal - 7980;
+
+      document.getElementById('prev-voyage').textContent = vAllow;
+      document.getElementById('prev-voyage-total').textContent = `+$${voyageTotal.toLocaleString()}`;
+      document.getElementById('prev-rank-total').textContent = `+$${rAllow.toLocaleString()}`;
+      document.getElementById('prev-ot-mult').textContent = otMult;
+      document.getElementById('prev-ot-total').textContent = `+$${otTotal.toLocaleString()}`;
+      document.getElementById('prev-net-total').textContent = `$${netTotal.toLocaleString()}`;
+    }
+
+    function saveAdminRules(e) {
+      e.preventDefault();
+      payrollParams.voyageDaily = Number(document.getElementById('rule-voyage-allowance').value);
+      payrollParams.rankMonthly = Number(document.getElementById('rule-rank-allowance').value);
+      payrollParams.ratingMonthly = Number(document.getElementById('rule-rating-allowance').value);
+      payrollParams.overtimeMultiplier = Number(document.getElementById('rule-overtime-rate').value);
+      renderPayrollTable();
+      showToast('津貼與薪資規則已更新', '全體船員當月津貼與應發薪資已依最新參數自動重算完成！');
+    }
+
+    // Admin 5: Accounts & RBAC
+    function renderAdminAccounts() {
+      const tbody = document.getElementById('admin-accounts-tbody');
+      if (!tbody) return;
+
+      tbody.innerHTML = systemAccounts.map(acc => `
+        <tr>
+          <td class="py-2.5 px-3">
+            <p class="font-bold text-navy-900">${acc.name}</p>
+            <p class="text-[11px] font-mono text-slate-400">${acc.username}</p>
+          </td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${acc.role}</span></td>
+          <td class="py-2.5 px-3">
+            ${acc.active
+              ? `<span class="text-emerald-600 font-bold">● 啟用中</span>`
+              : `<span class="text-slate-400 font-semibold">○ 已停用</span>`}
+          </td>
+          <td class="py-2.5 px-3 text-right">
+            <button onclick="toggleAccountStatus('${acc.id}')" class="px-2.5 py-1 rounded border border-slate-300 hover:bg-slate-100 font-semibold">
+              ${acc.active ? '停用' : '啟用'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function toggleNewAccountForm() {
+      document.getElementById('new-account-form').classList.toggle('hidden');
+    }
+
+    function addNewSystemAccount(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-acc-name').value;
+      const role = document.getElementById('new-acc-role').value;
+      systemAccounts.push({
+        id: 'u' + (systemAccounts.length + 1),
+        username: 'user_' + Math.floor(100 + Math.random() * 900),
+        name,
+        role,
+        active: true
+      });
+      document.getElementById('new-account-form').classList.add('hidden');
+      renderAdminAccounts();
+      showToast('已建立新系統帳號', `已為「${name}」開通「${role}」權限。`);
+    }
+
+    function toggleAccountStatus(accId) {
+      const acc = systemAccounts.find(a => a.id === accId);
+      if (acc) {
+        acc.active = !acc.active;
+        renderAdminAccounts();
+        showToast('帳號狀態已變更', `${acc.name} 目前狀態：${acc.active ? '啟用中' : '已停用'}`);
+      }
+    }
+
+    function renderRbacMatrix() {
+      const tbody = document.getElementById('rbac-matrix-tbody');
+      if (!tbody) return;
+
+      tbody.innerHTML = rbacPermissions.map((perm, idx) => `
+        <tr>
+          <td class="py-2.5 px-2 font-medium text-slate-700">${perm.label}</td>
+          ${['fleet', 'hr', 'crew', 'admin'].map(roleKey => `
+            <td class="py-2.5 px-2 text-center">
+              <input type="checkbox" ${perm[roleKey] ? 'checked' : ''} onchange="rbacPermissions[${idx}]['${roleKey}'] = this.checked" class="w-4 h-4 rounded text-sky-600 cursor-pointer" />
+            </td>
+          `).join('')}
+        </tr>
+      `).join('');
+    }
+
+    function savePermissionMatrix() {
+      showToast('角色權限矩陣已儲存', '四層系統角色功能存取控制 (RBAC) 已更新生效。');
+    }
+
+    // =====================================================================
+    // CREW SELF-SERVICE CALENDAR & LEAVE REQUEST LOGIC (Page 6)
+    // =====================================================================
+    function switchCrewMonth(monthKey) {
+      activeCrewMonth = monthKey;
+      document.getElementById('crew-month-btn-2026-12').className = monthKey === '2026-12'
+        ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-navy-900 shadow-sm transition-all'
+        : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-navy-900 transition-all';
+      document.getElementById('crew-month-btn-2027-01').className = monthKey === '2027-01'
+        ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-navy-900 shadow-sm transition-all'
+        : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-navy-900 transition-all';
+
+      const ruleBar = document.getElementById('crew-next-month-rule-bar');
+      if (monthKey === '2027-01') {
+        ruleBar.classList.remove('hidden');
+      } else {
+        ruleBar.classList.add('hidden');
+      }
+
+      renderCrewCalendar();
+    }
+
+    function toggleSimulate20thOpen() {
+      isNextMonthOpenSimulated = !isNextMonthOpenSimulated;
+      const statusText = document.getElementById('crew-unlock-status-text');
+      const btn = document.getElementById('btn-sim-20th');
+      const ruleBar = document.getElementById('crew-next-month-rule-bar');
+
+      if (isNextMonthOpenSimulated) {
+        ruleBar.className = 'rounded-xl bg-emerald-50 border border-emerald-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs';
+        statusText.innerHTML = `<span class="text-emerald-900">✓ 已達每月 <strong>20 號</strong> 開放時間！2027年01月可休日期已開放船員先選先得預排。</span>`;
+        btn.textContent = '恢復為 12/14 (未開放狀態)';
+        btn.className = 'px-3 py-1.5 rounded-lg bg-slate-600 hover:bg-slate-700 text-white font-semibold shrink-0 transition-colors';
+        showToast('已模擬達每月 20 號開放日', '船員現在可以點選「2027年01月」的綠色可休日期預排次月休假！');
+      } else {
+        ruleBar.className = 'rounded-xl bg-amber-50 border border-amber-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs';
+        statusText.innerHTML = `系統規則：每月 <strong>20 號 00:00</strong> 準時開放下個月可休假預排（目前系統基準日為 12/14，尚未達 20 號開放時間）。`;
+        btn.textContent = '模擬時間推進至 12/20 (立即開放)';
+        btn.className = 'px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shrink-0 transition-colors';
+      }
+
+      renderCrewCalendar();
+    }
+
+    function updateCrewQuotaSummary() {
+      const isJan = activeCrewMonth === '2027-01';
+      const totalQuota = 8;
+      const baseApproved = isJan ? 0 : 3; // 12月已有 3 日歷史核准輪休；1月為全新預排週期
+
+      const approvedInMonth = leaveRequests.filter(r =>
+        r.crewName === '林志豪' && r.date.startsWith(activeCrewMonth) && r.status === 'approved'
+      ).length;
+      const pendingInMonth = leaveRequests.filter(r =>
+        r.crewName === '林志豪' && r.date.startsWith(activeCrewMonth) && r.status === 'pending'
+      ).length;
+
+      const usedTotal = baseApproved + approvedInMonth;
+      const remTotal = Math.max(0, totalQuota - usedTotal - pendingInMonth);
+
+      document.getElementById('crew-quota-label-total').textContent = isJan ? '次月應休額度' : '本月應休天數';
+      document.getElementById('crew-quota-label-used').textContent = isJan ? '已核准預排' : '已休天數';
+      document.getElementById('crew-quota-label-rem').textContent = isJan ? '次月可預排餘額' : '剩餘可休天數';
+
+      document.getElementById('crew-used-leave').textContent = `${usedTotal} 天`;
+      document.getElementById('crew-rem-leave').textContent = `${remTotal} 天`;
+    }
+
+    function renderCrewCalendar() {
+      const calEl = document.getElementById('crew-leave-calendar');
+      if (!calEl) return;
+
+      const isJan = activeCrewMonth === '2027-01';
+      document.getElementById('crew-calendar-title').textContent = isJan
+        ? '2027年01月 次月休假預排（每月20號開放 · 先選先得）'
+        : '2026年12月 可休日期申請（先選先得制）';
+
+      updateCrewQuotaSummary();
+
+      // 2026年12月1日為星期二 (補2格)；2027年1月1日為星期五 (補5格)
+      const leadingBlanks = isJan ? 5 : 2;
+      const daysInMonth = 31;
+
+      const openDates = isJan
+        ? [4, 5, 8, 11, 12, 15, 18, 19, 22, 25, 26, 29]
+        : [15, 16, 19, 21, 23, 24, 27, 28, 30];
+      const fullDates = isJan
+        ? [1, 2, 14, 28]
+        : [17, 22, 25, 29];
+      const approvedPastDates = isJan ? [] : [3, 4, 10];
+
+      let cellsHtml = '';
+
+      for (let b = 0; b < leadingBlanks; b++) {
+        cellsHtml += `<div class="min-h-[68px] rounded-xl bg-slate-50/40 border border-slate-100"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${activeCrewMonth}-${String(day).padStart(2, '0')}`;
+        const reqMatch = leaveRequests.find(r => r.crewName === '林志豪' && r.date === dateStr);
+        const isToday = !isJan && day === 14;
+        const is20thOpenDay = !isJan && day === 20;
+
+        let cellClass = 'bg-slate-50 border-slate-200 text-slate-500 cursor-default';
+        let badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 font-medium">航行執勤</span>`;
+        let clickAttr = '';
+        let ringClass = isToday ? 'ring-2 ring-navy-800 ring-offset-1' : '';
+
+        if (reqMatch && reqMatch.status === 'approved') {
+          cellClass = 'bg-sky-50 border-sky-300 text-sky-900 cursor-default';
+          badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-200/80 text-sky-900 font-bold">✓ 已核准休假</span>`;
+        } else if (reqMatch && reqMatch.status === 'pending') {
+          cellClass = 'bg-amber-50 border-amber-400 text-amber-900 shadow-2xs cursor-default';
+          badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-bold">⏳ 審核中</span>`;
+        } else if (approvedPastDates.includes(day)) {
+          cellClass = 'bg-sky-50/80 border-sky-200 text-sky-800 cursor-default';
+          badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold">已輪休</span>`;
+        } else if (fullDates.includes(day)) {
+          cellClass = 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed';
+          badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-50 text-rose-500 font-medium">名額已滿</span>`;
+        } else if (openDates.includes(day)) {
+          if (isJan && !isNextMonthOpenSimulated) {
+            cellClass = 'bg-slate-50 border-dashed border-slate-300 text-slate-400 cursor-not-allowed';
+            badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 font-medium">🔒 20號開放</span>`;
+            clickAttr = `onclick="notifyLockedNextMonth()"`;
+          } else {
+            cellClass = 'bg-emerald-50 hover:bg-emerald-100 border-emerald-400 text-emerald-950 cursor-pointer shadow-2xs hover:shadow-sm transform hover:-translate-y-0.5 transition-all';
+            badgeHtml = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-white font-bold">可休 (剩1名)</span>`;
+            clickAttr = `onclick="applyCrewLeaveDate('${dateStr}')"`;
+          }
+        }
+
+        cellsHtml += `
+          <div ${clickAttr} class="min-h-[74px] p-2 rounded-xl border ${cellClass} ${ringClass} flex flex-col justify-between select-none">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-sm font-bold">${day}</span>
+              ${isToday ? '<span class="text-[10px] font-bold text-navy-900 bg-navy-100 px-1.5 rounded">今日</span>' : ''}
+              ${is20thOpenDay ? '<span class="text-[9px] font-bold text-amber-800 bg-amber-100 px-1 rounded">開放次月</span>' : ''}
+            </div>
+            <div class="mt-1 flex justify-start">
+              ${badgeHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      calEl.innerHTML = cellsHtml;
+      renderCrewMyRequests();
+    }
+
+    function notifyLockedNextMonth() {
+      showToast('尚未達每月 20 號開放時間', '系統設定每月 20 號才開放預排下個月休假，您可點擊上方「模擬時間推進至 12/20」立即體驗！');
+    }
+
+    function applyCrewLeaveDate(dateStr) {
+      const remEl = document.getElementById('crew-rem-leave');
+      const currentRem = parseInt(remEl.textContent, 10) || 0;
+
+      if (currentRem <= 0) {
+        showToast('可休額度已滿', '該月份應休假額度已全數申請完畢，無法再新增休假日期。');
+        return;
+      }
+
+      const isNextMonth = dateStr.startsWith('2027-01');
+      leaveRequests.unshift({
+        id: 'lr-' + Date.now(),
+        crewName: '林志豪',
+        rank: '輪機長',
+        vessel: '海鋒一號',
+        date: dateStr,
+        type: isNextMonth ? '次月預排輪休 (20號開放)' : '月度輪休 (先選先得)',
+        status: 'pending'
+      });
+
+      renderCrewCalendar();
+      renderLeaveManager();
+      showToast('休假申請已送出 (先選先得鎖定名額)', `已申請 ${dateStr} 輪休，請切換至「船務管理端 → 休假審核」進行核准！`);
+    }
+
+    function renderCrewMyRequests() {
+      const reqListEl = document.getElementById('crew-my-requests');
+      if (!reqListEl) return;
+
+      const myReqs = leaveRequests.filter(r => r.crewName === '林志豪');
+      if (myReqs.length === 0) {
+        reqListEl.innerHTML = `<p class="text-slate-400 py-2">目前尚無休假申請紀錄，請點擊左側綠色日期提出申請。</p>`;
+        return;
+      }
+
+      reqListEl.innerHTML = myReqs.map(req => {
+        let statusPill = '';
+        if (req.status === 'pending') {
+          statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">待船務審核中</span>`;
+        } else if (req.status === 'approved') {
+          statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">✓ 已核准寫入班表</span>`;
+        } else {
+          statusPill = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">✕ 已退回</span>`;
+        }
+
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-navy-900">${req.date}</p>
+              <p class="text-[11px] text-slate-500">${req.type}</p>
+            </div>
+            ${statusPill}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =====================================================================
+    // TOAST HELPER
+    // =====================================================================
+    let toastTimer;
+    function showToast(title, desc) {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-desc').textContent = desc;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 4200);
+    }
+
+    // =====================================================================
+    // INITIALIZE APPLICATION ON LOAD
+    // =====================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderRosterTable();
+      renderCertTable();
+      renderLeaveManager();
+      renderPayrollTable();
+      renderReportsGrid();
+      renderCrewCalendar();
+      renderAllAdminPanels();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
