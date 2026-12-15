@@ -238,6 +238,26 @@
             </div>
           </div>
 
+          <!-- Voyage Dispatch Date Selector Bar -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/90 border border-slate-200/80 px-3.5 py-2.5 rounded-xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="text-xs sm:text-sm font-bold text-navy-900 flex items-center gap-1.5">
+                <i data-lucide="calendar" class="w-4 h-4 text-sky-600"></i>
+                航班調度日期：
+              </label>
+              <input type="date" id="voyage-date-picker" value="2026-12-14" onchange="changeScheduleDate(this.value)" class="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs sm:text-sm font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <div class="flex items-center gap-1 text-xs">
+                <button onclick="changeScheduleDate('2026-12-14')" id="vqdate-2026-12-14" class="px-2.5 py-1 rounded-lg font-bold bg-navy-900 text-white transition-colors">12/14 (今日)</button>
+                <button onclick="changeScheduleDate('2026-12-15')" id="vqdate-2026-12-15" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors">12/15 (明日)</button>
+                <button onclick="changeScheduleDate('2026-12-18')" id="vqdate-2026-12-18" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors">12/18 (週五)</button>
+                <button onclick="changeScheduleDate('2026-12-20')" id="vqdate-2026-12-20" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors">12/20 (週日)</button>
+              </div>
+            </div>
+            <span id="voyage-date-badge" class="text-xs font-bold text-sky-800 bg-sky-100/80 border border-sky-200 px-2.5 py-1 rounded-full self-start sm:self-auto">
+              檢視中：2026-12-14 航班與當日配員狀態
+            </span>
+          </div>
+
           <!-- Route Filter Pills & Weather Suspension Toggle -->
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-1.5 text-xs" id="voyage-route-filters">
@@ -1387,7 +1407,7 @@
       </div>
       <form onsubmit="submitNewVoyage(event)" class="p-6 space-y-4 text-xs sm:text-sm">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
+          <div class="sm:col-span-2">
             <label class="block text-xs font-semibold text-slate-600 mb-1">航線類別</label>
             <select id="new-voyage-route" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
               <option value="nangan-beigan">南竿福澳 ⇄ 北竿白沙 (加班船)</option>
@@ -1397,8 +1417,12 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">執行日期</label>
-            <input type="date" id="new-voyage-date" value="2026-12-14" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">起始執行日期</label>
+            <input type="date" id="new-voyage-start-date" value="2026-12-14" onchange="syncExtraVoyageEndDateMin(this.value)" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">結束執行日期 (單日可選同日)</label>
+            <input type="date" id="new-voyage-end-date" value="2026-12-14" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">開航 / 返航時段</label>
@@ -1421,7 +1445,7 @@
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeAddVoyageModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200">取消</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-navy-900 text-white">建立航班並檢核合規</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-navy-900 text-white">建立區間航班並檢核合規</button>
         </div>
       </form>
     </div>
@@ -1830,6 +1854,25 @@
       }
     ];
     let currentVoyageRouteFilter = 'all';
+    const suspendedVoyagesByDate = {}; // 依日期儲存停航狀態：{ '2026-12-15': { 'VOY-JG-01': true } }
+
+    function isVoyageSuspendedOnDate(voyId, dateStr = currentScheduleDate) {
+      if (dateStr === '2026-12-14') {
+        const voy = dailyVoyagesData.find(v => v.id === voyId);
+        return voy ? voy.status === 'weather_suspended' : false;
+      }
+      return Boolean(suspendedVoyagesByDate[dateStr]?.[voyId]);
+    }
+
+    function setVoyageSuspendedOnDate(voyId, suspended, dateStr = currentScheduleDate) {
+      if (dateStr === '2026-12-14') {
+        const voy = dailyVoyagesData.find(v => v.id === voyId);
+        if (voy) voy.status = suspended ? 'weather_suspended' : 'scheduled';
+        return;
+      }
+      if (!suspendedVoyagesByDate[dateStr]) suspendedVoyagesByDate[dateStr] = {};
+      suspendedVoyagesByDate[dateStr][voyId] = suspended;
+    }
 
     // 4. 全部 45 位船員適任證書與 5 艘船舶證照期程資料
     const baseCrewCertSpecs = {
@@ -2100,14 +2143,16 @@
     };
 
     function updateWeatherSuspendBanner() {
-      const suspendedVoyages = dailyVoyagesData.filter(v => v.status === 'weather_suspended');
+      const suspendedVoyages = dailyVoyagesData.filter(v =>
+        (!v.date || v.date === currentScheduleDate) && isVoyageSuspendedOnDate(v.id, currentScheduleDate)
+      );
       const banner = document.getElementById('weather-suspend-banner');
       const textEl = document.getElementById('weather-suspended-routes-text');
       if (!banner) return;
 
       if (suspendedVoyages.length > 0) {
         const uniqueRoutes = [...new Set(suspendedVoyages.map(v => routeDisplayNames[v.route] || v.routeLabel))];
-        if (textEl) textEl.textContent = `【${uniqueRoutes.join('、')}】`;
+        if (textEl) textEl.textContent = `${currentScheduleDate}【${uniqueRoutes.join('、')}】`;
         banner.classList.remove('hidden');
       } else {
         banner.classList.add('hidden');
@@ -2116,44 +2161,47 @@
 
     function applyRouteWeatherAction(actionType) {
       const routeKey = document.getElementById('weather-route-select')?.value || 'juguang';
-      const targetVoyages = routeKey === 'all'
-        ? dailyVoyagesData
-        : dailyVoyagesData.filter(v => v.route === routeKey);
+      const targetVoyages = dailyVoyagesData.filter(v =>
+        (!v.date || v.date === currentScheduleDate) && (routeKey === 'all' || v.route === routeKey)
+      );
 
-      const nextStatus = actionType === 'suspend' ? 'weather_suspended' : 'scheduled';
-      targetVoyages.forEach(v => { v.status = nextStatus; });
+      const isSuspending = actionType === 'suspend';
+      targetVoyages.forEach(v => setVoyageSuspendedOnDate(v.id, isSuspending, currentScheduleDate));
 
       updateWeatherSuspendBanner();
       renderVoyageScheduleTable();
       renderPayrollTable();
 
       const label = routeDisplayNames[routeKey] || routeKey;
-      if (actionType === 'suspend') {
-        showToast(`已公告「${label}」海象停航`, `該航線指派船隻的當班船員已自動切換為「港內待命」，人事薪資端已即時套用待命津貼折算！`);
+      if (isSuspending) {
+        showToast(`已公告 ${currentScheduleDate}「${label}」海象停航`, `該航線指派船隻的當班船員已自動切換為「港內待命」，人事薪資端已即時套用待命津貼折算！`);
       } else {
-        showToast(`「${label}」已恢復正常開航`, `航班狀態與人事薪資端的出航津貼已恢復正常計算。`);
+        showToast(`${currentScheduleDate}「${label}」已恢復正常開航`, `航班狀態與人事薪資端的出航津貼已恢復正常計算。`);
       }
     }
 
     function restoreAllWeatherRoutes() {
       dailyVoyagesData.forEach(v => {
-        if (v.status === 'weather_suspended') v.status = 'scheduled';
+        if (isVoyageSuspendedOnDate(v.id, currentScheduleDate)) {
+          setVoyageSuspendedOnDate(v.id, false, currentScheduleDate);
+        }
       });
       updateWeatherSuspendBanner();
       renderVoyageScheduleTable();
       renderPayrollTable();
-      showToast('全航線已恢復正常開航', '所有海象停航標記已解除，船員出勤恢復為正常航行執勤。');
+      showToast(`${currentScheduleDate} 全航線已恢復正常開航`, '該日所有海象停航標記已解除，船員出勤恢復為正常航行執勤。');
     }
 
     function toggleSingleVoyageStatus(voyId) {
       const voy = dailyVoyagesData.find(v => v.id === voyId);
       if (!voy) return;
-      voy.status = voy.status === 'weather_suspended' ? 'scheduled' : 'weather_suspended';
+      const nextSuspended = !isVoyageSuspendedOnDate(voyId, currentScheduleDate);
+      setVoyageSuspendedOnDate(voyId, nextSuspended, currentScheduleDate);
       updateWeatherSuspendBanner();
       renderVoyageScheduleTable();
       renderPayrollTable();
       showToast(
-        voy.status === 'weather_suspended' ? '單一航班已標記天候停航' : '航班已恢復開航',
+        nextSuspended ? `${currentScheduleDate} 單一航班已標記天候停航` : `${currentScheduleDate} 航班已恢復開航`,
         `${voy.id} (${voy.routeLabel}) 狀態已更新並同步至人事薪資端。`
       );
     }
@@ -2182,9 +2230,13 @@
       const tbody = document.getElementById('voyage-schedule-tbody');
       if (!tbody) return;
 
+      updateWeatherSuspendBanner();
+
+      // 篩選出「每日固定表定航班」+「符合目前所選調度日期的機動加開專船」
+      const dateMatchedVoyages = dailyVoyagesData.filter(v => !v.date || v.date === currentScheduleDate);
       const list = currentVoyageRouteFilter === 'all'
-        ? dailyVoyagesData
-        : dailyVoyagesData.filter(v => v.route === currentVoyageRouteFilter);
+        ? dateMatchedVoyages
+        : dateMatchedVoyages.filter(v => v.route === currentVoyageRouteFilter);
 
       tbody.innerHTML = list.map(voy => {
         const vessel = vesselsData[voy.vesselId];
@@ -2196,7 +2248,7 @@
         const isOverCap = cap > 0 && voy.bookedPax > cap;
 
         const isExtraVoyage = voy.id.startsWith('VOY-EX-');
-        const voyDate = voy.date || '2026-12-14';
+        const voyDate = voy.date || currentScheduleDate;
         const dateSlotsObj = vessel ? getSlotsForVesselOnDate(vessel.id, voyDate) : null;
         let targetSlots = [];
         if (vessel && dateSlotsObj) {
@@ -2211,6 +2263,7 @@
         const filledCrew = targetSlots.filter(s => s.assignedId).length;
         const reqCrew = targetSlots.length;
         const isVesselBlocked = vessel && (!vessel.certValid && blockVesselOnExpiry);
+        const isSuspended = isVoyageSuspendedOnDate(voy.id, currentScheduleDate);
 
         let crewStatusHtml = '';
         if (isVesselBlocked) {
@@ -2222,7 +2275,7 @@
         }
 
         let statusBadge = '';
-        if (voy.status === 'weather_suspended') {
+        if (isSuspended) {
           statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">🌊 海象停航 (船員港內待命)</span>`;
         } else if (isVesselBlocked || isOverCap) {
           statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">✕ 禁止開航 (${isOverCap ? '超載' : '證照逾期'})</span>`;
@@ -2268,8 +2321,8 @@
                 <button onclick="openPortClearanceManifest('${voy.id}')" class="px-2.5 py-1.5 rounded-lg bg-navy-50 hover:bg-navy-100 text-navy-800 border border-navy-200 text-xs font-bold">
                   進出港名單
                 </button>
-                <button onclick="toggleSingleVoyageStatus('${voy.id}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${voy.status === 'weather_suspended' ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-amber-300 bg-amber-50 text-amber-800'}">
-                  ${voy.status === 'weather_suspended' ? '復航' : '停航'}
+                <button onclick="toggleSingleVoyageStatus('${voy.id}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${isSuspended ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-amber-300 bg-amber-50 text-amber-800'}">
+                  ${isSuspended ? '復航' : '停航'}
                 </button>
                 ${deleteBtnHtml}
               </div>
@@ -2285,7 +2338,8 @@
       const vessel = vesselsData[voy.vesselId];
       const vName = vessel ? vessel.name : '未指派';
       const isExtraVoyage = voy.id.startsWith('VOY-EX-');
-      const voyDate = voy.date || '2026-12-14';
+      const voyDate = voy.date || currentScheduleDate;
+      const isSuspended = isVoyageSuspendedOnDate(voy.id, currentScheduleDate);
       const dateSlotsObj = vessel ? getSlotsForVesselOnDate(vessel.id, voyDate) : null;
       const isEvening = voy.shiftTarget === 'evening' && vessel?.shiftMode === 'split' && dateSlotsObj?.eveningSlots;
       const targetSlots = !vessel
@@ -2311,7 +2365,7 @@
           <td class="p-2 border-b font-mono font-bold text-navy-900">${s.depart}</td>
           <td class="p-2 border-b font-mono text-slate-600">${s.arrive}</td>
           <td class="p-2 border-b">
-            ${voy.status === 'weather_suspended'
+            ${isSuspended
               ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">海象停航</span>'
               : '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">準點表定</span>'}
           </td>
@@ -2465,8 +2519,14 @@
     }
 
     function openAddVoyageModal() {
-      const dateInput = document.getElementById('new-voyage-date');
-      if (dateInput) dateInput.value = currentScheduleDate || '2026-12-14';
+      const startInput = document.getElementById('new-voyage-start-date');
+      const endInput = document.getElementById('new-voyage-end-date');
+      const defaultDate = currentScheduleDate || '2026-12-14';
+      if (startInput) startInput.value = defaultDate;
+      if (endInput) {
+        endInput.min = defaultDate;
+        endInput.value = defaultDate;
+      }
       const vSel = document.getElementById('new-voyage-vessel');
       if (vSel) {
         const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
@@ -2480,6 +2540,32 @@
       document.getElementById('add-voyage-modal').classList.remove('hidden');
     }
 
+    function syncExtraVoyageEndDateMin(startVal) {
+      const endInput = document.getElementById('new-voyage-end-date');
+      if (!endInput || !startVal) return;
+      endInput.min = startVal;
+      if (!endInput.value || endInput.value < startVal) {
+        endInput.value = startVal;
+      }
+    }
+
+    function expandDateRangeList(startStr, endStr) {
+      const dates = [];
+      const cur = new Date(startStr + 'T00:00:00');
+      const end = new Date(endStr + 'T00:00:00');
+      if (isNaN(cur.getTime()) || isNaN(end.getTime()) || cur > end) return [startStr];
+      let safety = 0;
+      while (cur <= end && safety < 62) {
+        const y = cur.getFullYear();
+        const m = String(cur.getMonth() + 1).padStart(2, '0');
+        const d = String(cur.getDate()).padStart(2, '0');
+        dates.push(`${y}-${m}-${d}`);
+        cur.setDate(cur.getDate() + 1);
+        safety++;
+      }
+      return dates;
+    }
+
     function closeAddVoyageModal() {
       document.getElementById('add-voyage-modal').classList.add('hidden');
     }
@@ -2489,11 +2575,21 @@
       const routeSel = document.getElementById('new-voyage-route');
       const route = routeSel.value;
       const routeLabel = routeSel.options[routeSel.selectedIndex].text;
-      const voyDate = document.getElementById('new-voyage-date')?.value || currentScheduleDate || '2026-12-14';
+      const startDate = document.getElementById('new-voyage-start-date')?.value || currentScheduleDate || '2026-12-14';
+      const endDate = document.getElementById('new-voyage-end-date')?.value || startDate;
       const time = document.getElementById('new-voyage-time').value;
       const bookedPax = Number(document.getElementById('new-voyage-pax').value);
       const vesselId = document.getElementById('new-voyage-vessel').value;
       const vessel = vesselsData[vesselId];
+
+      if (endDate < startDate) {
+        showComplianceAlert(
+          '【日期區間錯誤】',
+          `結束執行日期 (${endDate}) 不可早於起始執行日期 (${startDate})，請重新選擇！`,
+          { type: 'error' }
+        );
+        return;
+      }
 
       closeAddVoyageModal();
 
@@ -2515,33 +2611,38 @@
         return;
       }
 
-      const newVoyId = 'VOY-EX-' + Math.floor(10 + Math.random() * 89);
-      dailyVoyagesData.push({
-        id: newVoyId,
-        date: voyDate,
-        route,
-        routeLabel,
-        time,
-        vesselId,
-        bookedPax,
-        status: 'scheduled',
-        note: `機動加開 / 包船專線 (${voyDate})`
-      });
-
-      // 同步在該船指定日期的排班表中長出專屬職務配置列 (extraSlots)
-      const dateSlotsObj = getSlotsForVesselOnDate(vesselId, voyDate);
-      if (!Array.isArray(dateSlotsObj.extraSlots)) {
-        dateSlotsObj.extraSlots = [];
-      }
+      const dateList = expandDateRangeList(startDate, endDate);
+      const rangeLabel = dateList.length > 1 ? `${startDate} ~ ${endDate} (共 ${dateList.length} 天)` : startDate;
       const cleanRouteShort = routeLabel.replace(/\s*\(.*?\)\s*/g, '').trim();
-      vessel.slots.forEach(s => {
-        dateSlotsObj.extraSlots.push({
-          voyageId: newVoyId,
-          voyageLabel: `✨ ${cleanRouteShort} (${time})`,
-          dept: s.dept,
-          role: s.role,
-          requiredLevel: s.requiredLevel,
-          assignedId: null
+
+      dateList.forEach(dStr => {
+        const newVoyId = 'VOY-EX-' + Math.floor(10 + Math.random() * 89) + '-' + dStr.slice(8);
+        dailyVoyagesData.push({
+          id: newVoyId,
+          date: dStr,
+          route,
+          routeLabel,
+          time,
+          vesselId,
+          bookedPax,
+          status: 'scheduled',
+          note: `機動加開 / 包船專線 (${rangeLabel})`
+        });
+
+        // 同步在該船區間內每一天的排班表中長出專屬職務配置列 (extraSlots)
+        const dateSlotsObj = getSlotsForVesselOnDate(vesselId, dStr);
+        if (!Array.isArray(dateSlotsObj.extraSlots)) {
+          dateSlotsObj.extraSlots = [];
+        }
+        vessel.slots.forEach(s => {
+          dateSlotsObj.extraSlots.push({
+            voyageId: newVoyId,
+            voyageLabel: `✨ ${cleanRouteShort} (${time})`,
+            dept: s.dept,
+            role: s.role,
+            requiredLevel: s.requiredLevel,
+            assignedId: null
+          });
         });
       });
 
@@ -2549,18 +2650,18 @@
       renderRosterTable();
 
       showComplianceAlert(
-        `已成功加開「${routeLabel}」並同步建立排班表！`,
-        `系統已在「${vessel.name.split(' ')[0]}」(${voyDate}) 的安全配置排班表中自動新增 ${vessel.slots.length} 個專船職務列（預設留空待派）。您可以立即前往指派專船船員，或執行一鍵自動推薦排班！`,
+        `已成功加開「${routeLabel}」區間航班並同步建立排班表！`,
+        `系統已在「${vessel.name.split(' ')[0]}」於【${rangeLabel}】每日的安全配置排班表中自動新增 ${vessel.slots.length} 個專船職務列（預設留空待派）。您可以立即前往逐日指定專船船員，或執行一鍵自動推薦排班！`,
         {
           type: 'warning',
           extraActionHtml: `
-            <button onclick="dismissComplianceAlert(); jumpToVesselRoster('${vesselId}', '${voyDate}')" class="px-3.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shadow-2xs transition-colors">
-              立即前往「${vessel.name.split(' ')[0]}」排班配置表指定船員 →
+            <button onclick="dismissComplianceAlert(); jumpToVesselRoster('${vesselId}', '${startDate}')" class="px-3.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shadow-2xs transition-colors">
+              立即前往「${vessel.name.split(' ')[0]}」(${startDate}) 排班配置表 →
             </button>
           `
         }
       );
-      showToast('已成功加開機動航班', `已排入 ${voyDate}「${routeLabel}」，並於排班表新增專屬配置列！`);
+      showToast('已成功加開區間機動航班', `已排入【${rangeLabel}】「${routeLabel}」，每日排班表皆已同步新增專屬配置列！`);
     }
 
     // =====================================================================
@@ -2632,15 +2733,31 @@
       currentScheduleDate = dateStr;
       const picker = document.getElementById('schedule-date-picker');
       if (picker && picker.value !== dateStr) picker.value = dateStr;
+      const vPicker = document.getElementById('voyage-date-picker');
+      if (vPicker && vPicker.value !== dateStr) vPicker.value = dateStr;
 
-      // 更新快速日期按鈕樣式
+      // 同步更新兩個看板的快速日期按鈕樣式
       ['2026-12-14', '2026-12-15', '2026-12-18', '2026-12-20'].forEach(d => {
         const btn = document.getElementById(`qdate-${d}`);
-        if (!btn) return;
-        btn.className = d === dateStr
-          ? 'px-2.5 py-1.5 rounded-lg font-bold bg-navy-900 text-white transition-colors'
-          : 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+        if (btn) {
+          btn.className = d === dateStr
+            ? 'px-2.5 py-1.5 rounded-lg font-bold bg-navy-900 text-white transition-colors'
+            : 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+        }
+        const vBtn = document.getElementById(`vqdate-${d}`);
+        if (vBtn) {
+          vBtn.className = d === dateStr
+            ? 'px-2.5 py-1 rounded-lg font-bold bg-navy-900 text-white transition-colors'
+            : 'px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors';
+        }
       });
+
+      const vDateBadge = document.getElementById('voyage-date-badge');
+      if (vDateBadge) {
+        vDateBadge.textContent = dateStr === '2026-12-14'
+          ? '檢視中：2026-12-14 (當日基準航班與配員狀態)'
+          : `提前調度模式：${dateStr} 航班與當日配員狀態`;
+      }
 
       const statusPill = document.getElementById('schedule-date-status-pill');
       const copyBtn = document.getElementById('btn-copy-baseline');
@@ -2668,8 +2785,9 @@
 
       lastViolationCheckNum = null;
       dismissComplianceAlert();
+      renderVoyageScheduleTable();
       renderRosterTable();
-      appendAuditLog(`[切換排班日期] 已切換至 ${dateStr} 班表檢視與預排作業。`, 'text-sky-300');
+      appendAuditLog(`[切換調度日期] 已切換至 ${dateStr} 航班與班表檢視與預排作業。`, 'text-sky-300');
     }
 
     function copyBaselineToSelectedDate() {
