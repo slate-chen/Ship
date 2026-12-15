@@ -1085,6 +1085,17 @@
             </div>
           </form>
 
+          <!-- 三級到期預警期程篩選列 -->
+          <div id="admin-cert-filter-bar" class="flex flex-wrap items-center gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <span class="text-xs font-bold text-slate-600 mr-1">三級預警篩選：</span>
+            <button onclick="filterAdminCerts('all')" class="admin-cert-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-navy-900 text-white" data-filter="all">全部證照</button>
+            <button onclick="filterAdminCerts('expired')" class="admin-cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100" data-filter="expired">已過期 (禁排鎖定)</button>
+            <button onclick="filterAdminCerts('30')" class="admin-cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100" data-filter="30">30天內到期</button>
+            <button onclick="filterAdminCerts('60')" class="admin-cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-yellow-50 text-yellow-800 border border-yellow-200 hover:bg-yellow-100" data-filter="60">60天內到期</button>
+            <button onclick="filterAdminCerts('90')" class="admin-cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100" data-filter="90">90天內到期</button>
+            <button onclick="filterAdminCerts('valid')" class="admin-cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100" data-filter="valid">正常有效</button>
+          </div>
+
           <div class="overflow-x-auto max-h-[540px] overflow-y-auto">
             <table class="w-full text-left text-sm border-collapse">
               <thead class="sticky top-0 z-10">
@@ -2124,6 +2135,7 @@
     let pendingDeleteVesselId = null;
     let adminCrewFilter = 'all';
     let adminCertCategory = 'crew';
+    let adminCertFilter = 'all';
 
     const scheduledRostersByDate = {};
     const voyageCrewOverridesByDate = {}; // Key: `${dateStr}_${voyageId}` -> Array of slot objects for independent per-sailing crew changes
@@ -5918,17 +5930,85 @@
       renderAdminCertsTable();
     }
 
+    function filterAdminCerts(filterKey) {
+      adminCertFilter = filterKey;
+      renderAdminCertsTable();
+    }
+
+    function updateAdminCertFilterBadges(rawList) {
+      const counts = {
+        all: rawList.length,
+        expired: rawList.filter(i => i.status === 'expired').length,
+        '30': rawList.filter(i => i.status === '30').length,
+        '60': rawList.filter(i => i.status === '60').length,
+        '90': rawList.filter(i => i.status === '90').length,
+        valid: rawList.filter(i => i.status === 'valid').length
+      };
+      const labels = {
+        all: `全部證照 (${counts.all})`,
+        expired: `已過期 (${counts.expired})`,
+        '30': `30天內到期 (${counts['30']})`,
+        '60': `60天內到期 (${counts['60']})`,
+        '90': `90天內到期 (${counts['90']})`,
+        valid: `正常有效 (${counts.valid})`
+      };
+      const baseStyles = {
+        all: 'bg-slate-200/80 text-slate-700 hover:bg-slate-300/80',
+        expired: 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100',
+        '30': 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100',
+        '60': 'bg-yellow-50 text-yellow-800 border border-yellow-200 hover:bg-yellow-100',
+        '90': 'bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100',
+        valid: 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+      };
+      document.querySelectorAll('.admin-cert-filter-btn').forEach(btn => {
+        const key = btn.dataset.filter;
+        btn.textContent = labels[key] || btn.textContent;
+        btn.className = key === adminCertFilter
+          ? 'admin-cert-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-navy-900 text-white shadow-2xs transition-all'
+          : `admin-cert-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${baseStyles[key] || ''}`;
+      });
+    }
+
     function renderAdminCertsTable() {
       const tbody = document.getElementById('admin-certs-tbody');
       if (!tbody) return;
 
-      const list = adminCertCategory === 'crew'
+      const rawList = adminCertCategory === 'crew'
         ? crewCertificates.map((c, idx) => ({ ...c, refType: 'crew', idx }))
         : vesselCertificates.map((v, idx) => ({ ...v, refType: 'vessel', idx }));
 
+      updateAdminCertFilterBadges(rawList);
+
+      const list = adminCertFilter === 'all'
+        ? rawList
+        : rawList.filter(item => item.status === adminCertFilter);
+
+      if (list.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 px-4 text-center text-xs text-slate-400">
+              此預警篩選條件下目前無符合的證照資料。
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
       tbody.innerHTML = list.map(item => {
-        const isExpired = item.status === 'expired';
         const rowKey = `${item.refType}-${item.idx}`;
+        let statusBadgeHtml = '';
+        if (item.status === 'expired') {
+          statusBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">已過期 (逾期 ${Math.abs(item.daysLeft)} 天)</span>`;
+        } else if (item.status === '30') {
+          statusBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">30天內到期 (剩 ${item.daysLeft} 天)</span>`;
+        } else if (item.status === '60') {
+          statusBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-yellow-100 text-yellow-800">60天內到期 (剩 ${item.daysLeft} 天)</span>`;
+        } else if (item.status === '90') {
+          statusBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700">90天內到期 (剩 ${item.daysLeft} 天)</span>`;
+        } else {
+          statusBadgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">正常有效 (剩 ${item.daysLeft} 天)</span>`;
+        }
+
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-3 px-4 font-bold text-navy-900 whitespace-nowrap">${item.owner}</td>
@@ -5949,9 +6029,7 @@
               </div>
             </td>
             <td class="py-3 px-4 whitespace-nowrap">
-              ${isExpired
-                ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">已過期 (排班鎖定)</span>`
-                : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">有效 (剩 ${item.daysLeft} 天)</span>`}
+              ${statusBadgeHtml}
             </td>
             <td class="py-3 px-4 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
