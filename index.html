@@ -1397,6 +1397,10 @@
             </select>
           </div>
           <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">執行日期</label>
+            <input type="date" id="new-voyage-date" value="2026-12-14" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono" />
+          </div>
+          <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">開航 / 返航時段</label>
             <input type="text" id="new-voyage-time" value="19:30 ➔ 21:00" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono" />
           </div>
@@ -1404,7 +1408,7 @@
             <label class="block text-xs font-semibold text-slate-600 mb-1">預估乘載人數</label>
             <input type="number" id="new-voyage-pax" value="120" min="1" max="321" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-navy-900" />
           </div>
-          <div>
+          <div class="sm:col-span-2">
             <label class="block text-xs font-semibold text-slate-600 mb-1">指派執行船舶</label>
             <select id="new-voyage-vessel" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
               <option value="v4">吉順拾號 (可載客 145 人 · 總定額149扣配員4)</option>
@@ -2159,10 +2163,19 @@
       if (idx === -1) return;
       const removed = dailyVoyagesData[idx];
       dailyVoyagesData.splice(idx, 1);
+
+      // 同步移除該加開航班對應的排班職務列
+      const targetDate = removed.date || '2026-12-14';
+      const dateSlotsObj = getSlotsForVesselOnDate(removed.vesselId, targetDate);
+      if (dateSlotsObj && Array.isArray(dateSlotsObj.extraSlots)) {
+        dateSlotsObj.extraSlots = dateSlotsObj.extraSlots.filter(s => s.voyageId !== voyId);
+      }
+
       updateWeatherSuspendBanner();
       renderVoyageScheduleTable();
+      renderRosterTable();
       renderPayrollTable();
-      showToast('已刪除航班班次', `已將「${removed.id} · ${removed.routeLabel}」從每日航班表移除。`);
+      showToast('已刪除航班班次', `已將「${removed.id} · ${removed.routeLabel}」從每日航班表與排班配置表移除。`);
     }
 
     function renderVoyageScheduleTable() {
@@ -2182,9 +2195,19 @@
         const loadPct = cap > 0 ? Math.round((voy.bookedPax / cap) * 100) : 0;
         const isOverCap = cap > 0 && voy.bookedPax > cap;
 
-        const targetSlots = (voy.shiftTarget === 'evening' && vessel?.shiftMode === 'split' && vessel?.eveningSlots)
-          ? vessel.eveningSlots
-          : (vessel ? vessel.slots : []);
+        const isExtraVoyage = voy.id.startsWith('VOY-EX-');
+        const voyDate = voy.date || '2026-12-14';
+        const dateSlotsObj = vessel ? getSlotsForVesselOnDate(vessel.id, voyDate) : null;
+        let targetSlots = [];
+        if (vessel && dateSlotsObj) {
+          if (isExtraVoyage) {
+            targetSlots = (dateSlotsObj.extraSlots || []).filter(s => s.voyageId === voy.id);
+          } else if (voy.shiftTarget === 'evening' && vessel.shiftMode === 'split' && dateSlotsObj.eveningSlots) {
+            targetSlots = dateSlotsObj.eveningSlots;
+          } else {
+            targetSlots = dateSlotsObj.slots;
+          }
+        }
         const filledCrew = targetSlots.filter(s => s.assignedId).length;
         const reqCrew = targetSlots.length;
         const isVesselBlocked = vessel && (!vessel.certValid && blockVesselOnExpiry);
@@ -2207,16 +2230,19 @@
           statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">● 正常准予開航</span>`;
         }
 
-        const isExtraVoyage = voy.id.startsWith('VOY-EX-');
         const deleteBtnHtml = isExtraVoyage
           ? `<button onclick="deleteVoyage('${voy.id}')" class="px-2 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">刪除</button>`
+          : '';
+        const dateTagHtml = isExtraVoyage
+          ? `<span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-mono text-[11px] font-bold">${voyDate} 機動加開</span>`
           : '';
 
         return `
           <tr onclick="openVoyageDetailModal('${voy.id}')" class="hover:bg-sky-50/50 cursor-pointer transition-colors">
             <td class="py-3.5 px-4">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center flex-wrap gap-2">
                 <span class="px-2 py-0.5 rounded bg-navy-100 text-navy-800 font-mono text-[11px] font-bold">${voy.id}</span>
+                ${dateTagHtml}
                 <span class="font-bold text-navy-900">${voy.routeLabel}</span>
               </div>
               <p class="text-[11px] text-slate-400 mt-0.5">${voy.note} · 點擊檢視各班次時刻與船員名單</p>
@@ -2258,19 +2284,28 @@
       if (!voy) return;
       const vessel = vesselsData[voy.vesselId];
       const vName = vessel ? vessel.name : '未指派';
-      const isEvening = voy.shiftTarget === 'evening' && vessel?.shiftMode === 'split' && vessel?.eveningSlots;
-      const targetSlots = isEvening ? vessel.eveningSlots : (vessel ? vessel.slots : []);
-      const shiftBadgeText = vessel?.shiftMode === 'split'
-        ? (isEvening ? '午晚班配置組 (13:00–17:30)' : '早班配置組 (07:00–12:30)')
-        : '全日單班配置組';
+      const isExtraVoyage = voy.id.startsWith('VOY-EX-');
+      const voyDate = voy.date || '2026-12-14';
+      const dateSlotsObj = vessel ? getSlotsForVesselOnDate(vessel.id, voyDate) : null;
+      const isEvening = voy.shiftTarget === 'evening' && vessel?.shiftMode === 'split' && dateSlotsObj?.eveningSlots;
+      const targetSlots = !vessel
+        ? []
+        : (isExtraVoyage
+            ? (dateSlotsObj.extraSlots || []).filter(s => s.voyageId === voy.id)
+            : (isEvening ? dateSlotsObj.eveningSlots : dateSlotsObj.slots));
+      const shiftBadgeText = isExtraVoyage
+        ? `機動加開專船 (${voyDate} · ${voy.time})`
+        : (vessel?.shiftMode === 'split'
+            ? (isEvening ? '午晚班配置組 (13:00–17:30)' : '早班配置組 (07:00–12:30)')
+            : '全日單班配置組');
 
-      const sailingsList = (voy.sailings && voy.sailings.length > 0)
+      const sailingsList = Array.isArray(voy.sailings) && voy.sailings.length > 0
         ? voy.sailings
-        : [{ leg: '專船航次', from: '南竿福澳港', to: '指定目的港', depart: voy.time.split('➔')[0]?.trim() || '19:30', arrive: voy.time.split('➔')[1]?.trim() || '21:00' }];
+        : [{ leg: '機動專船航段', from: voy.routeLabel, to: '依包船/加班計畫航行', depart: voy.time.split('➔')[0]?.trim() || voy.time, arrive: voy.time.split('➔')[1]?.trim() || '返港' }];
 
       const sailingsHtml = sailingsList.map((s, idx) => `
         <tr class="hover:bg-slate-50">
-          <td class="p-2 border-b font-mono text-slate-500">${idx + 1}</td>
+          <td class="p-2 border-b font-mono">${idx + 1}</td>
           <td class="p-2 border-b font-bold text-navy-900">${s.leg}</td>
           <td class="p-2 border-b">${s.from} <span class="text-sky-600 font-bold">➔</span> ${s.to}</td>
           <td class="p-2 border-b font-mono font-bold text-navy-900">${s.depart}</td>
@@ -2316,7 +2351,7 @@
               </div>
               <p class="text-slate-300 mt-1">執行船舶：<strong>${vName}</strong>（${vessel?.type || ''} · 淨可載客 <strong>${effCap}</strong> 人 [總定額 ${vessel?.capacity || 0} 人 － 安全配員 ${vessel?.slots.length || 0} 員]）｜ 班別：<strong>${shiftBadgeText}</strong></p>
             </div>
-            <button onclick="jumpToVesselRoster('${voy.vesselId}')" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-navy-950 font-bold shrink-0 transition-colors">
+            <button onclick="jumpToVesselRoster('${voy.vesselId}', '${voyDate}')" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-navy-950 font-bold shrink-0 transition-colors">
               前往調整此船排班 →
             </button>
           </div>
@@ -2368,9 +2403,12 @@
       document.getElementById('preview-modal').classList.remove('hidden');
     }
 
-    function jumpToVesselRoster(vesselId) {
+    function jumpToVesselRoster(vesselId, targetDate = currentScheduleDate) {
       closePreviewModal();
       switchFleetTab('scheduling');
+      if (targetDate && targetDate !== currentScheduleDate) {
+        changeScheduleDate(targetDate);
+      }
       const sel = document.getElementById('vessel-selector');
       if (sel) sel.value = vesselId;
       selectVessel(vesselId);
@@ -2427,6 +2465,8 @@
     }
 
     function openAddVoyageModal() {
+      const dateInput = document.getElementById('new-voyage-date');
+      if (dateInput) dateInput.value = currentScheduleDate || '2026-12-14';
       const vSel = document.getElementById('new-voyage-vessel');
       if (vSel) {
         const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
@@ -2449,6 +2489,7 @@
       const routeSel = document.getElementById('new-voyage-route');
       const route = routeSel.value;
       const routeLabel = routeSel.options[routeSel.selectedIndex].text;
+      const voyDate = document.getElementById('new-voyage-date')?.value || currentScheduleDate || '2026-12-14';
       const time = document.getElementById('new-voyage-time').value;
       const bookedPax = Number(document.getElementById('new-voyage-pax').value);
       const vesselId = document.getElementById('new-voyage-vessel').value;
@@ -2457,28 +2498,69 @@
       closeAddVoyageModal();
 
       if (vessel && !vessel.certValid && blockVesselOnExpiry) {
-        showToast('派船檢核阻斷', `「${vessel.name}」法定證照已過期遭禁航鎖定，無法排入機動加班航次！`);
+        showComplianceAlert(
+          '【派船檢核阻斷】船舶法定證照逾期禁航鎖定',
+          `「${vessel.name}」法定證照已過期遭禁航鎖定，無法排入機動加班航次！`,
+          { type: 'error' }
+        );
         return;
       }
       const effCap = getEffectivePassengerCapacity(vessel);
       if (vessel && bookedPax > effCap) {
-        showToast('超過船舶實際可載客上限警告', `預估載客 ${bookedPax} 人超過「${vessel.name.split(' ')[0]}」淨可載客上限 (${effCap} 人，已扣除安全配員 ${vessel.slots.length} 員)，請改派大型客輪！`);
+        showComplianceAlert(
+          '【超過船舶淨可載客上限警告】',
+          `預估載客 ${bookedPax} 人超過「${vessel.name.split(' ')[0]}」淨可載客上限 (${effCap} 人，已扣除安全配員 ${vessel.slots.length} 員)，請改派大型客輪！`,
+          { type: 'error' }
+        );
         return;
       }
 
+      const newVoyId = 'VOY-EX-' + Math.floor(10 + Math.random() * 89);
       dailyVoyagesData.push({
-        id: 'VOY-EX-' + Math.floor(10 + Math.random() * 89),
+        id: newVoyId,
+        date: voyDate,
         route,
         routeLabel,
         time,
         vesselId,
         bookedPax,
         status: 'scheduled',
-        note: '機動加開 / 包船專線'
+        note: `機動加開 / 包船專線 (${voyDate})`
+      });
+
+      // 同步在該船指定日期的排班表中長出專屬職務配置列 (extraSlots)
+      const dateSlotsObj = getSlotsForVesselOnDate(vesselId, voyDate);
+      if (!Array.isArray(dateSlotsObj.extraSlots)) {
+        dateSlotsObj.extraSlots = [];
+      }
+      const cleanRouteShort = routeLabel.replace(/\s*\(.*?\)\s*/g, '').trim();
+      vessel.slots.forEach(s => {
+        dateSlotsObj.extraSlots.push({
+          voyageId: newVoyId,
+          voyageLabel: `✨ ${cleanRouteShort} (${time})`,
+          dept: s.dept,
+          role: s.role,
+          requiredLevel: s.requiredLevel,
+          assignedId: null
+        });
       });
 
       renderVoyageScheduleTable();
-      showToast('已成功加開機動航班', `已排入「${routeLabel}」，指派船舶「${vessel.name.split(' ')[0]}」且合規檢核全數通過！`);
+      renderRosterTable();
+
+      showComplianceAlert(
+        `已成功加開「${routeLabel}」並同步建立排班表！`,
+        `系統已在「${vessel.name.split(' ')[0]}」(${voyDate}) 的安全配置排班表中自動新增 ${vessel.slots.length} 個專船職務列（預設留空待派）。您可以立即前往指派專船船員，或執行一鍵自動推薦排班！`,
+        {
+          type: 'warning',
+          extraActionHtml: `
+            <button onclick="dismissComplianceAlert(); jumpToVesselRoster('${vesselId}', '${voyDate}')" class="px-3.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shadow-2xs transition-colors">
+              立即前往「${vessel.name.split(' ')[0]}」排班配置表指定船員 →
+            </button>
+          `
+        }
+      );
+      showToast('已成功加開機動航班', `已排入 ${voyDate}「${routeLabel}」，並於排班表新增專屬配置列！`);
     }
 
     // =====================================================================
@@ -2517,7 +2599,8 @@
             }),
             eveningSlots: baseV.eveningSlots
               ? baseV.eveningSlots.map(s => ({ ...s, assignedId: null }))
-              : []
+              : [],
+            extraSlots: []
           };
         });
       }
@@ -2525,16 +2608,21 @@
 
     function getSlotsForVesselOnDate(vesselId, dateStr = currentScheduleDate) {
       const baseV = vesselsData[vesselId];
-      if (!baseV) return { slots: [], eveningSlots: [] };
+      if (!baseV) return { slots: [], eveningSlots: [], extraSlots: [] };
       if (dateStr === '2026-12-14') {
-        return { slots: baseV.slots, eveningSlots: baseV.eveningSlots || [] };
+        if (!Array.isArray(baseV.extraSlots)) baseV.extraSlots = [];
+        return { slots: baseV.slots, eveningSlots: baseV.eveningSlots || [], extraSlots: baseV.extraSlots };
       }
       ensureDateScheduleInitialized(dateStr);
       if (!scheduledRostersByDate[dateStr][vesselId]) {
         scheduledRostersByDate[dateStr][vesselId] = {
           slots: baseV.slots.map(s => ({ ...s, assignedId: null })),
-          eveningSlots: (baseV.eveningSlots || []).map(s => ({ ...s, assignedId: null }))
+          eveningSlots: (baseV.eveningSlots || []).map(s => ({ ...s, assignedId: null })),
+          extraSlots: []
         };
+      }
+      if (!Array.isArray(scheduledRostersByDate[dateStr][vesselId].extraSlots)) {
+        scheduledRostersByDate[dateStr][vesselId].extraSlots = [];
       }
       return scheduledRostersByDate[dateStr][vesselId];
     }
@@ -2638,18 +2726,33 @@
         slotIndex: idx,
         shiftLabel: vessel.shiftMode === 'split' ? '早班 (07:00-12:30)' : '全日航次班'
       }));
-      if (vessel.shiftMode !== 'split') return daySlots;
 
-      if (!dateSlotsObj.eveningSlots || dateSlotsObj.eveningSlots.length === 0) {
-        dateSlotsObj.eveningSlots = dateSlotsObj.slots.map(s => ({ dept: s.dept, role: s.role, requiredLevel: s.requiredLevel, assignedId: null }));
+      let combined = [...daySlots];
+
+      if (vessel.shiftMode === 'split') {
+        if (!dateSlotsObj.eveningSlots || dateSlotsObj.eveningSlots.length === 0) {
+          dateSlotsObj.eveningSlots = dateSlotsObj.slots.map(s => ({ dept: s.dept, role: s.role, requiredLevel: s.requiredLevel, assignedId: null }));
+        }
+        const eveSlots = dateSlotsObj.eveningSlots.map((s, idx) => ({
+          ...s,
+          shiftType: 'evening',
+          slotIndex: idx,
+          shiftLabel: '午晚班 (13:00-17:30)'
+        }));
+        combined = combined.concat(eveSlots);
       }
-      const eveSlots = dateSlotsObj.eveningSlots.map((s, idx) => ({
-        ...s,
-        shiftType: 'evening',
-        slotIndex: idx,
-        shiftLabel: '午晚班 (13:00-17:30)'
-      }));
-      return [...daySlots, ...eveSlots];
+
+      if (Array.isArray(dateSlotsObj.extraSlots) && dateSlotsObj.extraSlots.length > 0) {
+        const extraDisplay = dateSlotsObj.extraSlots.map((s, idx) => ({
+          ...s,
+          shiftType: 'extra',
+          slotIndex: idx,
+          shiftLabel: s.voyageLabel || '✨ 機動加開專船'
+        }));
+        combined = combined.concat(extraDisplay);
+      }
+
+      return combined;
     }
 
     function findDoubleBookedVessel(crewId, excludeVesselId, dateStr = currentScheduleDate) {
@@ -2666,14 +2769,67 @@
             return { vessel: v, role: matchedEveSlot.role };
           }
         }
+        if (Array.isArray(dateSlotsObj.extraSlots)) {
+          const matchedExtraSlot = dateSlotsObj.extraSlots.find(s => s.assignedId === crewId);
+          if (matchedExtraSlot) {
+            return { vessel: v, role: `${matchedExtraSlot.role} (加開專船)` };
+          }
+        }
       }
       return null;
     }
 
-    function findSameVesselCrossShift(crewId, vessel, targetShiftType, dateStr = currentScheduleDate) {
-      if (!vessel || vessel.shiftMode !== 'split') return null;
+    function findSameVesselCrossShift(crewId, vessel, targetShiftType, dateStr = currentScheduleDate, targetSlotIndex = null) {
+      if (!vessel) return null;
       const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, dateStr);
-      if (!dateSlotsObj.eveningSlots) return null;
+
+      if (targetShiftType === 'extra') {
+        const inDay = dateSlotsObj.slots.find(s => s.assignedId === crewId);
+        if (inDay) {
+          return {
+            otherShiftType: 'day',
+            otherShiftLabel: vessel.shiftMode === 'split' ? '早班 (07:00-12:30)' : '日間定期航班',
+            role: inDay.role
+          };
+        }
+        if (vessel.shiftMode === 'split' && dateSlotsObj.eveningSlots) {
+          const inEve = dateSlotsObj.eveningSlots.find(s => s.assignedId === crewId);
+          if (inEve) {
+            return {
+              otherShiftType: 'evening',
+              otherShiftLabel: '午晚班 (13:00-17:30)',
+              role: inEve.role
+            };
+          }
+        }
+        if (Array.isArray(dateSlotsObj.extraSlots)) {
+          const targetSlot = targetSlotIndex !== null ? dateSlotsObj.extraSlots[targetSlotIndex] : null;
+          const inOtherExtra = dateSlotsObj.extraSlots.find((s, idx) =>
+            idx !== targetSlotIndex && (!targetSlot || s.voyageId !== targetSlot.voyageId) && s.assignedId === crewId
+          );
+          if (inOtherExtra) {
+            return {
+              otherShiftType: 'extra',
+              otherShiftLabel: inOtherExtra.voyageLabel || '其他加開專船',
+              role: inOtherExtra.role
+            };
+          }
+        }
+        return null;
+      }
+
+      if (Array.isArray(dateSlotsObj.extraSlots)) {
+        const inExtra = dateSlotsObj.extraSlots.find(s => s.assignedId === crewId);
+        if (inExtra) {
+          return {
+            otherShiftType: 'extra',
+            otherShiftLabel: inExtra.voyageLabel || '機動加開專船',
+            role: inExtra.role
+          };
+        }
+      }
+
+      if (vessel.shiftMode !== 'split' || !dateSlotsObj.eveningSlots) return null;
       const otherShiftType = targetShiftType === 'evening' ? 'day' : 'evening';
       const otherSlots = otherShiftType === 'evening' ? dateSlotsObj.eveningSlots : dateSlotsObj.slots;
       const matched = otherSlots.find(s => s.assignedId === crewId);
@@ -2791,15 +2947,17 @@
 
       const crossShift = findSameVesselCrossShift(crew.id, vessel, shiftType, dateStr);
       if (crossShift) {
-        const targetShiftLabel = shiftType === 'evening' ? '午晚班 (13:00-17:30)' : '早班 (07:00-12:30)';
+        const targetShiftLabel = shiftType === 'extra'
+          ? '機動加開 / 夜航專船'
+          : (shiftType === 'evening' ? '午晚班 (13:00-17:30)' : '早班 (07:00-12:30)');
         return {
           valid: true,
           warningOnly: true,
           warningType: 'cross_shift',
           checkNum: 5,
           otherShiftLabel: crossShift.otherShiftLabel,
-          title: `【兩班制連班支援提醒】${dateStr} 同一船員跨早／午晚兩班連續執勤`,
-          msg: `缺員代班支援：船員「${crew.name}」於 ${dateStr} 已排定於本船「${crossShift.otherShiftLabel}」，現同時兼任「${targetShiftLabel}」。系統已允許此次人工指派，但當日累計航行跨度將達 10.5 小時，請留意船員休息時間與加班時數申報！`
+          title: `【連班 / 夜航加開支援提醒】${dateStr} 同一船員跨班次連續執勤`,
+          msg: `缺員代班支援：船員「${crew.name}」於 ${dateStr} 已排定於本船「${crossShift.otherShiftLabel}」，現同時兼任「${targetShiftLabel}」。系統已允許此次人工指派，請留意當日累計航行工時與法定休息時間（24小時內至少休息10小時）！`
         };
       }
 
@@ -2924,6 +3082,7 @@
       }
 
       const displaySlots = getActiveDisplaySlots(vessel, currentScheduleDate);
+      const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, currentScheduleDate);
       let filledCount = 0;
       const tbody = document.getElementById('roster-table-body');
       tbody.innerHTML = displaySlots.map(slot => {
@@ -2931,15 +3090,18 @@
         if (crew) filledCount++;
 
         const doubleBooked = crew ? findDoubleBookedVessel(crew.id, vessel.id, currentScheduleDate) : null;
-        const crossShift = crew ? findSameVesselCrossShift(crew.id, vessel, slot.shiftType, currentScheduleDate) : null;
+        const crossShift = crew ? findSameVesselCrossShift(crew.id, vessel, slot.shiftType, currentScheduleDate, slot.slotIndex) : null;
         const deptBadge = slot.dept
           ? `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${slot.dept.includes('事務') ? 'bg-teal-100 text-teal-800' : (slot.dept.includes('輪機') ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700')} mr-1">${slot.dept}</span>`
           : '';
-        const shiftPill = vessel.shiftMode === 'split'
-          ? (slot.shiftType === 'day'
-              ? `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 mr-1.5">☀ ${slot.shiftLabel}</span>`
-              : `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 mr-1.5">🌙 ${slot.shiftLabel}</span>`)
-          : '';
+        let shiftPill = '';
+        if (slot.shiftType === 'extra') {
+          shiftPill = `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200 mr-1.5">${slot.shiftLabel}</span>`;
+        } else if (vessel.shiftMode === 'split') {
+          shiftPill = slot.shiftType === 'day'
+            ? `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 mr-1.5">☀ ${slot.shiftLabel}</span>`
+            : `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 mr-1.5">🌙 ${slot.shiftLabel}</span>`;
+        }
 
         let crewCell = `<span class="text-slate-400 italic text-xs">-- 尚未指派人員 --</span>`;
         let natCell = `<span class="text-xs text-slate-400">-</span>`;
@@ -2949,8 +3111,11 @@
           const doubleTag = doubleBooked
             ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">⚠ 同時排於 ${doubleBooked.vessel.name.split(' ')[0]}</span>`
             : '';
+          const otherShiftShort = crossShift
+            ? (crossShift.otherShiftType === 'extra' ? '加開專船' : (crossShift.otherShiftType === 'day' ? '早班' : '午晚班'))
+            : '';
           const crossShiftTag = crossShift
-            ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">⏰ 連班支援 (兼任${crossShift.otherShiftType === 'day' ? '早班' : '午晚班'})</span>`
+            ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">⏰ 連班支援 (兼任${otherShiftShort})</span>`
             : '';
           crewCell = `
             <div class="flex flex-wrap items-center gap-1">
@@ -2974,7 +3139,7 @@
         }
 
         return `
-          <tr class="hover:bg-slate-50/80 transition-colors ${slot.shiftType === 'evening' ? 'bg-indigo-50/20' : ''}">
+          <tr class="hover:bg-slate-50/80 transition-colors ${slot.shiftType === 'extra' ? 'bg-purple-50/30' : (slot.shiftType === 'evening' ? 'bg-indigo-50/20' : '')}">
             <td class="py-3.5 px-4">
               <div class="flex items-center flex-wrap gap-1">
                 ${deptBadge}
@@ -2995,8 +3160,9 @@
         `;
       }).join('');
 
+      const hasExtraSlots = Array.isArray(dateSlotsObj.extraSlots) && dateSlotsObj.extraSlots.length > 0;
       const badgeEl = document.getElementById('manning-completion-badge');
-      badgeEl.textContent = `${filledCount} / ${displaySlots.length} 員${vessel.shiftMode === 'split' ? ' (早晚2班)' : ''}`;
+      badgeEl.textContent = `${filledCount} / ${displaySlots.length} 員${vessel.shiftMode === 'split' ? ' (早晚2班)' : ''}${hasExtraSlots ? ' + 加開專船' : ''}`;
       badgeEl.className = filledCount === displaySlots.length
         ? 'text-sm font-bold text-emerald-600'
         : 'text-sm font-bold text-amber-600';
@@ -3123,8 +3289,14 @@
             dailyOnboardCounts[d]++;
             const cellStyle = isPendingLeave
               ? 'bg-sky-600 hover:bg-sky-700 text-white ring-2 ring-amber-400'
-              : (effectiveSlot.shiftType === 'evening' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-sky-600 hover:bg-sky-700 text-white');
-            const label = isPendingLeave ? '待審' : (vessel.shiftMode === 'split' ? (effectiveSlot.shiftType === 'day' ? '早' : '晚') : '船');
+              : (effectiveSlot.shiftType === 'extra'
+                  ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                  : (effectiveSlot.shiftType === 'evening' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-sky-600 hover:bg-sky-700 text-white'));
+            const label = isPendingLeave
+              ? '待審'
+              : (effectiveSlot.shiftType === 'extra'
+                  ? '加'
+                  : (vessel.shiftMode === 'split' ? (effectiveSlot.shiftType === 'day' ? '早' : '晚') : '船'));
             cellsHtml += `
               <td onclick="toggleMatrixCellState(${slotIdx}, ${d}, 'onboard')" class="p-0.5 text-center border-l border-slate-100 cursor-pointer" title="${crew.name} (${dateStr})：${effectiveSlot.shiftLabel} · 點擊切換">
                 <div class="h-6 rounded ${cellStyle} flex items-center justify-center text-[10px] font-bold transition-colors">${label}</div>
@@ -3145,9 +3317,11 @@
         }
 
         const currentCrew = crewDatabase.find(c => c.id === slot.assignedId);
-        const shiftTag = vessel.shiftMode === 'split'
-          ? (slot.shiftType === 'day' ? '<span class="text-sky-700 font-bold">[早]</span> ' : '<span class="text-indigo-700 font-bold">[晚]</span> ')
-          : '';
+        const shiftTag = slot.shiftType === 'extra'
+          ? '<span class="text-purple-700 font-bold">[加開]</span> '
+          : (vessel.shiftMode === 'split'
+              ? (slot.shiftType === 'day' ? '<span class="text-sky-700 font-bold">[早]</span> ' : '<span class="text-indigo-700 font-bold">[晚]</span> ')
+              : '');
 
         rowsHtml += `
           <tr class="hover:bg-slate-50">
@@ -3226,15 +3400,23 @@
       if (vessel.shiftMode === 'split' && dateSlotsObj.eveningSlots) {
         dateSlotsObj.eveningSlots.forEach(s => { if (s.assignedId) alreadyAssignedIds.add(s.assignedId); });
       }
+      if (Array.isArray(dateSlotsObj.extraSlots)) {
+        dateSlotsObj.extraSlots.forEach(s => { if (s.assignedId) alreadyAssignedIds.add(s.assignedId); });
+      }
 
       const targetSlotArrays = vessel.shiftMode === 'split' && dateSlotsObj.eveningSlots
         ? [dateSlotsObj.slots, dateSlotsObj.eveningSlots]
         : [dateSlotsObj.slots];
+      if (Array.isArray(dateSlotsObj.extraSlots) && dateSlotsObj.extraSlots.length > 0) {
+        targetSlotArrays.push(dateSlotsObj.extraSlots);
+      }
 
       // 蒐集所有留空職位及其合規候選人清單
       const slotProposals = [];
       targetSlotArrays.forEach(slotArr => {
-        const shiftType = slotArr === dateSlotsObj.eveningSlots ? 'evening' : 'day';
+        const shiftType = slotArr === dateSlotsObj.extraSlots
+          ? 'extra'
+          : (slotArr === dateSlotsObj.eveningSlots ? 'evening' : 'day');
         slotArr.forEach((slot, slotIdx) => {
           if (slot.assignedId) return;
           const candidates = crewDatabase.filter(c => {
@@ -3248,7 +3430,9 @@
             slot,
             slotIdx,
             shiftType,
-            shiftLabel: vessel.shiftMode === 'split' ? (shiftType === 'evening' ? '午晚班' : '早班') : '全日班',
+            shiftLabel: shiftType === 'extra'
+              ? (slot.voyageLabel || '✨ 機動加開專船')
+              : (vessel.shiftMode === 'split' ? (shiftType === 'evening' ? '午晚班' : '早班') : '全日班'),
             candidates
           });
         });
@@ -3283,8 +3467,8 @@
       const listEl = document.getElementById('auto-pick-list');
 
       listEl.innerHTML = slotProposals.map((p, idx) => {
-        const shiftTag = vessel.shiftMode === 'split'
-          ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${p.shiftType === 'evening' ? 'bg-indigo-100 text-indigo-800' : 'bg-sky-100 text-sky-800'} mr-1.5">${p.shiftLabel}</span>`
+        const shiftTag = (vessel.shiftMode === 'split' || p.shiftType === 'extra')
+          ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${p.shiftType === 'extra' ? 'bg-purple-100 text-purple-800' : (p.shiftType === 'evening' ? 'bg-indigo-100 text-indigo-800' : 'bg-sky-100 text-sky-800')} mr-1.5">${p.shiftLabel}</span>`
           : '';
 
         if (p.candidates.length === 0) {
@@ -3390,7 +3574,12 @@
       renderPayrollTable();
 
       if (unfilledSlots.length > 0) {
-        const missingLabels = unfilledSlots.map(s => `${vessel.shiftMode === 'split' ? (s.shiftType === 'evening' ? '午晚班-' : '早班-') : ''}${s.role}`).join('、');
+        const missingLabels = unfilledSlots.map(s => {
+          const prefix = s.shiftType === 'extra'
+            ? '加開專船-'
+            : (vessel.shiftMode === 'split' ? (s.shiftType === 'evening' ? '午晚班-' : '早班-') : '');
+          return `${prefix}${s.role}`;
+        }).join('、');
         lastViolationCheckNum = 1;
         renderFiveChecksDashboard();
         showComplianceAlert(
@@ -3427,6 +3616,11 @@
           if (!crew || !crew.fixedVessel) {
             s.assignedId = null;
           }
+        });
+      }
+      if (Array.isArray(dateSlotsObj.extraSlots)) {
+        dateSlotsObj.extraSlots.forEach(s => {
+          s.assignedId = null;
         });
       }
       lastViolationCheckNum = null;
@@ -3552,6 +3746,11 @@
             if (s.assignedId === crewId) s.assignedId = null;
           });
         }
+        if (Array.isArray(otherDateSlots.extraSlots)) {
+          otherDateSlots.extraSlots.forEach(s => {
+            if (s.assignedId === crewId) s.assignedId = null;
+          });
+        }
       }
       dismissComplianceAlert();
       renderRosterTable();
@@ -3565,9 +3764,13 @@
       activeSwapShiftType = shiftType;
       const vessel = vesselsData[currentVesselId];
       const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, currentScheduleDate);
-      const targetArr = (shiftType === 'evening' && dateSlotsObj.eveningSlots) ? dateSlotsObj.eveningSlots : dateSlotsObj.slots;
+      const targetArr = shiftType === 'extra'
+        ? (dateSlotsObj.extraSlots || [])
+        : ((shiftType === 'evening' && dateSlotsObj.eveningSlots) ? dateSlotsObj.eveningSlots : dateSlotsObj.slots);
       const slot = targetArr[slotIndex];
-      const shiftTag = vessel.shiftMode === 'split' ? (shiftType === 'evening' ? '【午晚班 13:00-17:30】' : '【早班 07:00-12:30】') : '';
+      const shiftTag = shiftType === 'extra'
+        ? `【${slot.voyageLabel || '機動加開專船'}】`
+        : (vessel.shiftMode === 'split' ? (shiftType === 'evening' ? '【午晚班 13:00-17:30】' : '【早班 07:00-12:30】') : '');
       document.getElementById('swap-modal-subtitle').textContent = `預排日期：${currentScheduleDate} ｜ 目標船舶：${vessel.name} ${shiftTag}｜ 職務：${slot.role}`;
 
       const candidates = crewDatabase.filter(c => c.rank === slot.role);
@@ -3617,7 +3820,9 @@
     function attemptAssignCrew(crewId) {
       const vessel = vesselsData[currentVesselId];
       const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, currentScheduleDate);
-      const targetArr = (activeSwapShiftType === 'evening' && dateSlotsObj.eveningSlots) ? dateSlotsObj.eveningSlots : dateSlotsObj.slots;
+      const targetArr = activeSwapShiftType === 'extra'
+        ? (dateSlotsObj.extraSlots || [])
+        : ((activeSwapShiftType === 'evening' && dateSlotsObj.eveningSlots) ? dateSlotsObj.eveningSlots : dateSlotsObj.slots);
       const slot = targetArr[activeSwapSlotIndex];
       const crew = crewDatabase.find(c => c.id === crewId);
       closeSwapModal();
