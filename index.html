@@ -12,6 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- SheetJS for Multi-Sheet Excel Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -393,6 +395,10 @@
                 <i data-lucide="calendar-range" class="w-4 h-4"></i>
                 全船隊整月排班 (31天)
               </button>
+              <button onclick="exportFleetMonthlyExcel()" id="btn-export-fleet-excel" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md hover:shadow-lg transition-all flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                匯出全船隊月排班 Excel (每船一分頁)
+              </button>
             </div>
           </div>
 
@@ -543,6 +549,10 @@
                 <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> 輪休</span>
                 <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-indigo-500 inline-block"></span> 核准休假</span>
                 <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-100 border border-rose-300 inline-block"></span> 缺員</span>
+                <button onclick="exportFleetMonthlyExcel()" class="ml-1 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-2xs flex items-center gap-1 transition-colors">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  匯出全船隊 Excel
+                </button>
               </div>
             </div>
           </div>
@@ -3535,6 +3545,143 @@
       showToast(
         `${scope === 'all' ? '全船隊' : '單船'} ${targetMonth} 整月智慧排班完成`,
         `已為 ${scopeTitle} 排定全月 1日～31日班表並自動檢核「每7日保底1休、月休滿8天」！`
+      );
+    }
+
+    function exportFleetMonthlyExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel 元件載入中', '請稍候一秒再點擊匯出按鈕。');
+        return;
+      }
+
+      const targetMonth = fleetMatrixMonth; // '2026-12' 或 '2027-01'
+      const daysInMonth = 31;
+      const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
+
+      if (activeVessels.length === 0) {
+        showToast('無可匯出船舶', '目前船隊中沒有營運中船舶可供匯出。');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const usedSheetNames = new Set();
+
+      activeVessels.forEach(vessel => {
+        const shortName = vessel.name.split(' ')[0];
+        // Excel 工作表名稱上限 31 字元且不可含 \ / ? * [ ] :
+        let sheetName = shortName.replace(/[\\/?*[\]:]/g, '').slice(0, 28) || vessel.id;
+        let suffix = 2;
+        while (usedSheetNames.has(sheetName)) {
+          sheetName = `${shortName.slice(0, 25)}_${suffix++}`;
+        }
+        usedSheetNames.add(sheetName);
+
+        const aoa = [];
+        const effCap = getEffectivePassengerCapacity(vessel);
+        const certStatusText = vessel.certValid ? '證照正常可開航' : '船舶證照已過期 (禁航鎖定)';
+
+        // 標題與船舶基本資訊列
+        aoa.push([`南北海運人事航班系統 — ${shortName}（${targetMonth} 整月船員排班表）`]);
+        aoa.push([
+          `船型規格：${vessel.type}`,
+          `乘客定額：${effCap} 人`,
+          `最低安全配員：${vessel.slots.length} 員`,
+          `船舶證照狀態：${certStatusText}`,
+          `排班月份：${targetMonth}`
+        ]);
+        aoa.push([]);
+
+        // 表頭列：部門 / 班別 / 配置職務 / 證書要求 + 1日~31日 + 在船總日數
+        const headerRow = ['所屬部門', '班別', '配置職務', '適任證書與訓練要求'];
+        for (let d = 1; d <= daysInMonth; d++) {
+          headerRow.push(`${d}日`);
+        }
+        headerRow.push('全月在船日數');
+        aoa.push(headerRow);
+
+        // 組合該船所有班別職務列（含早班/全日班 + 若為早晚兩班制則包含午晚班）
+        const rowTemplates = [];
+        vessel.slots.forEach((s, idx) => {
+          rowTemplates.push({
+            dept: s.dept || '艙面部門',
+            shiftLabel: vessel.shiftMode === 'split' ? '早班' : '全日班',
+            role: s.role,
+            requiredLevel: s.requiredLevel,
+            shiftType: 'day',
+            slotIndex: idx
+          });
+        });
+        if (vessel.shiftMode === 'split' && Array.isArray(vessel.eveningSlots)) {
+          vessel.eveningSlots.forEach((s, idx) => {
+            rowTemplates.push({
+              dept: s.dept || '艙面部門',
+              shiftLabel: '午晚班',
+              role: s.role,
+              requiredLevel: s.requiredLevel,
+              shiftType: 'evening',
+              slotIndex: idx
+            });
+          });
+        }
+
+        const dailyAssignedTotals = new Array(daysInMonth).fill(0);
+
+        rowTemplates.forEach(tmpl => {
+          const row = [tmpl.dept, tmpl.shiftLabel, tmpl.role, tmpl.requiredLevel];
+          let assignedDaysCount = 0;
+
+          for (let d = 1; d <= daysInMonth; d++) {
+            const dStr = `${targetMonth}-${String(d).padStart(2, '0')}`;
+            const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, dStr);
+            const targetArr = tmpl.shiftType === 'evening' && dateSlotsObj.eveningSlots
+              ? dateSlotsObj.eveningSlots
+              : dateSlotsObj.slots;
+            const slotObj = targetArr ? targetArr[tmpl.slotIndex] : null;
+            const crew = slotObj && slotObj.assignedId
+              ? crewDatabase.find(c => c.id === slotObj.assignedId)
+              : null;
+
+            if (crew) {
+              row.push(crew.name);
+              assignedDaysCount += 1;
+              dailyAssignedTotals[d - 1] += 1;
+            } else {
+              row.push('【缺員】');
+            }
+          }
+
+          row.push(`${assignedDaysCount} 日`);
+          aoa.push(row);
+        });
+
+        // 底部每日在船總人數檢核列
+        const summaryRow = ['每日實際到崗總人數檢核', '', '', `法定配置 ${rowTemplates.length} 員`];
+        dailyAssignedTotals.forEach(cnt => {
+          summaryRow.push(`${cnt}/${rowTemplates.length}`);
+        });
+        summaryRow.push('');
+        aoa.push(summaryRow);
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!cols'] = [
+          { wch: 12 },
+          { wch: 9 },
+          { wch: 11 },
+          { wch: 30 },
+          ...Array.from({ length: daysInMonth }, () => ({ wch: 10 })),
+          { wch: 13 }
+        ];
+
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      });
+
+      const fileName = `南北海運_${targetMonth}_全船隊月排班表(每船一分頁).xlsx`;
+      XLSX.writeFile(wb, fileName);
+
+      appendAuditLog(`[Excel 匯出] 已產出「${fileName}」（共 ${activeVessels.length} 個船舶獨立工作表分頁）。`, 'text-emerald-300');
+      showToast(
+        '全船隊月排班 Excel 已匯出',
+        `已下載「${fileName}」，內含全部 ${activeVessels.length} 艘船舶的獨立分頁與 1日～31日完整名單！`
       );
     }
 
