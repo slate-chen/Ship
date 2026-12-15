@@ -1716,6 +1716,28 @@
           { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: 'c44' }
         ],
         eveningSlots: [
+          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (駕駛與強化瞭望)', assignedId: 'c17' },
+          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: 'c24' },
+          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (定額149人·事務第1員)', assignedId: 'c32' },
+          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: 'c33' }
+        ]
+      },
+      v5: {
+        id: 'v5',
+        name: '吉順玖號 (M/V Ji Shun 9)',
+        imo: '9812390',
+        type: '99.88噸交通船',
+        capacity: 145, // 145人 -> 每100名配1名事務人員(未滿100以1人計) = 2名事務安全疏導員 + 艙面1 + 輪機1 = 4人
+        shiftMode: 'split',
+        active: true,
+        certValid: false, // 預設示範：證照過期禁航鎖定
+        slots: [
+          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (駕駛與強化瞭望)', assignedId: 'c17' },
+          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: 'c24' },
+          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (定額145人·事務第1員)', assignedId: 'c43' },
+          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: 'c44' }
+        ],
+        eveningSlots: [
           { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (駕駛與強化瞭望)', assignedId: null },
           { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
           { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (定額145人·事務第1員)', assignedId: null },
@@ -1724,335 +1746,155 @@
       }
     };
 
-    // 3. 馬祖南北海運真實航線與每日定期航班表 (Route A)
-    let dailyVoyagesData = [
-      {
-        id: 'VOY-NB-01',
-        route: 'nangan-beigan',
-        routeLabel: '南竿福澳 ⇄ 北竿白沙 (早班聯運)',
-        time: '07:00 ~ 12:30 (共12航次)',
-        vesselId: 'v4',
-        shiftTarget: 'day',
-        bookedPax: 118,
-        status: 'scheduled',
-        note: '整點對開 · 單程15分',
-        sailings: [
-          { leg: '去程 1', from: '南竿福澳港', to: '北竿白沙港', depart: '07:00', arrive: '07:15' },
-          { leg: '返程 1', from: '北竿白沙港', to: '南竿福澳港', depart: '07:30', arrive: '07:45' },
-          { leg: '去程 2', from: '南竿福澳港', to: '北竿白沙港', depart: '08:00', arrive: '08:15' },
-          { leg: '返程 2', from: '北竿白沙港', to: '南竿福澳港', depart: '08:30', arrive: '08:45' },
-          { leg: '去程 3', from: '南竿福澳港', to: '北竿白沙港', depart: '09:00', arrive: '09:15' },
-          { leg: '返程 3', from: '北竿白沙港', to: '南竿福澳港', depart: '09:30', arrive: '09:45' },
-          { leg: '去程 4', from: '南竿福澳港', to: '北竿白沙港', depart: '10:00', arrive: '10:15' },
-          { leg: '返程 4', from: '北竿白沙港', to: '南竿福澳港', depart: '10:20', arrive: '10:35' },
-          { leg: '去程 5', from: '南竿福澳港', to: '北竿白沙港', depart: '11:00', arrive: '11:15' },
-          { leg: '返程 5', from: '北竿白沙港', to: '南竿福澳港', depart: '11:30', arrive: '11:45' },
-          { leg: '去程 6', from: '南竿福澳港', to: '北竿白沙港', depart: '12:00', arrive: '12:15' },
-          { leg: '返程 6', from: '北竿白沙港', to: '南竿福澳港', depart: '12:30', arrive: '12:45' }
-        ]
-      },
-      {
-        id: 'VOY-NB-02',
-        route: 'nangan-beigan',
-        routeLabel: '南竿福澳 ⇄ 北竿白沙 (午晚班)',
-        time: '13:00 ~ 17:30 (共10航次)',
-        vesselId: 'v4',
-        shiftTarget: 'evening',
-        bookedPax: 132,
-        status: 'scheduled',
-        note: '17:10末班往北竿 / 17:30返南竿',
-        sailings: [
-          { leg: '去程 7', from: '南竿福澳港', to: '北竿白沙港', depart: '13:00', arrive: '13:15' },
-          { leg: '返程 7', from: '北竿白沙港', to: '南竿福澳港', depart: '13:30', arrive: '13:45' },
-          { leg: '去程 8', from: '南竿福澳港', to: '北竿白沙港', depart: '14:00', arrive: '14:15' },
-          { leg: '返程 8', from: '北竿白沙港', to: '南竿福澳港', depart: '14:30', arrive: '14:45' },
-          { leg: '去程 9', from: '南竿福澳港', to: '北竿白沙港', depart: '15:00', arrive: '15:15' },
-          { leg: '返程 9', from: '北竿白沙港', to: '南竿福澳港', depart: '15:20', arrive: '15:35' },
-          { leg: '去程 10', from: '南竿福澳港', to: '北竿白沙港', depart: '16:00', arrive: '16:15' },
-          { leg: '返程 10', from: '北竿白沙港', to: '南竿福澳港', depart: '16:30', arrive: '16:45' },
-          { leg: '末班去程', from: '南竿福澳港', to: '北竿白沙港', depart: '17:10', arrive: '17:25' },
-          { leg: '末班返程', from: '北竿白沙港', to: '南竿福澳港', depart: '17:30', arrive: '17:45' }
-        ]
-      },
-      {
-        id: 'VOY-JG-01',
-        route: 'juguang',
-        routeLabel: '南竿福澳 ⇄ 莒光 (早/午班)',
-        time: '07:00 ➔ 07:50 / 11:00 ➔ 11:50',
-        vesselId: 'v3',
-        shiftTarget: 'day',
-        bookedPax: 164,
-        status: 'scheduled',
-        note: '偶數月：先東莒後西莒',
-        sailings: [
-          { leg: '早班去程', from: '南竿福澳港', to: '東莒猛澳 ➔ 西莒青帆', depart: '07:00', arrive: '07:50' },
-          { leg: '早班返程', from: '西莒青帆港', to: '南竿福澳港', depart: '07:50', arrive: '08:40' },
-          { leg: '午班去程', from: '南竿福澳港', to: '東莒猛澳 ➔ 西莒青帆', depart: '11:00', arrive: '11:50' },
-          { leg: '午班返程', from: '西莒青帆港', to: '南竿福澳港', depart: '11:50', arrive: '12:40' }
-        ]
-      },
-      {
-        id: 'VOY-JG-02',
-        route: 'juguang',
-        routeLabel: '南竿福澳 ⇄ 莒光 (下午班)',
-        time: '14:30 ➔ 15:20',
-        vesselId: 'v3',
-        shiftTarget: 'day',
-        bookedPax: 142,
-        status: 'scheduled',
-        note: '偶數月：先東莒後西莒',
-        sailings: [
-          { leg: '下午去程', from: '南竿福澳港', to: '東莒猛澳 ➔ 西莒青帆', depart: '14:30', arrive: '15:20' },
-          { leg: '下午返程', from: '西莒青帆港', to: '南竿福澳港', depart: '15:20', arrive: '16:10' }
-        ]
-      },
-      {
-        id: 'VOY-MT-01',
-        route: 'mini-three',
-        routeLabel: '兩岸小三通：福澳 ➔ 白沙 ➔ 黃岐',
-        time: '09:40 福澳 ➔ 10:00 白沙 ➔ 黃岐',
-        vesselId: 'v1',
-        shiftTarget: 'day',
-        bookedPax: 268,
-        status: 'scheduled',
-        note: '白沙原船不下船接駁',
-        sailings: [
-          { leg: '接駁段', from: '南竿福澳港', to: '北竿白沙港 (原船不下船)', depart: '09:40', arrive: '09:55' },
-          { leg: '跨境主航段', from: '北竿白沙港', to: '福州連江黃岐客運站', depart: '10:00', arrive: '10:25' }
-        ]
-      },
-      {
-        id: 'VOY-MT-02',
-        route: 'mini-three',
-        routeLabel: '兩岸小三通：黃岐 ➔ 白沙 ➔ 福澳',
-        time: '15:00 黃岐 ➔ 15:30 白沙 ➔ 福澳',
-        vesselId: 'v1',
-        shiftTarget: 'day',
-        bookedPax: 254,
-        status: 'scheduled',
-        note: '返航接駁至南竿福澳',
-        sailings: [
-          { leg: '跨境返航段', from: '福州連江黃岐客運站', to: '北竿白沙港 (通關後原船續航)', depart: '15:00', arrive: '15:25' },
-          { leg: '接駁段', from: '北竿白沙港', to: '南竿福澳港', depart: '15:30', arrive: '15:45' }
-        ]
-      },
-      {
-        id: 'VOY-DQ-01',
-        route: 'daqiu',
-        routeLabel: '大坵登島觀光航班 (福澳 ➔ 大坵 ➔ 白沙)',
-        time: '09:20 去程 / 11:50 返程',
-        vesselId: 'v2',
-        shiftTarget: 'day',
-        bookedPax: 195,
-        status: 'scheduled',
-        note: '當日往返觀光專線',
-        sailings: [
-          { leg: '登島去程', from: '南竿福澳港', to: '大坵島碼頭', depart: '09:20', arrive: '09:45' },
-          { leg: '返程第一段', from: '大坵島碼頭', to: '北竿白沙港', depart: '11:50', arrive: '12:10' },
-          { leg: '返程第二段', from: '北竿白沙港', to: '南竿福澳港', depart: '12:15', arrive: '12:35' }
-        ]
-      }
+    // 3. 每日航班資料
+    const dailyVoyagesData = [
+      { id: 'VOY-NB-01', date: '2026-12-14', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙 (早班聯運)', time: '07:00 ➔ 12:30 (整點對開)', vesselId: 'v4', shiftType: 'day', bookedPax: 118, status: 'scheduled', note: '每小時整點開航，依訂位人數動態增開' },
+      { id: 'VOY-NB-02', date: '2026-12-14', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙 (午晚班)', time: '13:00 ➔ 17:30 (整點對開)', vesselId: 'v4', shiftType: 'evening', bookedPax: 132, status: 'scheduled', note: '下午旅客返程尖峰班次' },
+      { id: 'VOY-JG-01', date: '2026-12-14', route: 'juguang', routeName: '南竿福澳 ⇄ 西莒 ⇄ 東莒 (雙月先東後西)', time: '07:00 / 11:00 / 14:30', vesselId: 'v3', shiftType: 'day', bookedPax: 164, status: 'scheduled', note: '12月雙月航序：南竿→東莒→西莒→南竿' },
+      { id: 'VOY-M3-01', date: '2026-12-14', route: 'mini-three', routeName: '北竿白沙 ⇄ 連江黃岐 (兩岸小三通)', time: '10:00 ➔ 10:25 / 15:00 ➔ 15:25', vesselId: 'v1', shiftType: 'day', bookedPax: 268, status: 'scheduled', note: '須於開航前 60 分鐘完成移民署與海巡通關名單申報' },
+      { id: 'VOY-M3-02', date: '2026-12-14', route: 'mini-three', routeName: '南竿福澳 ⇄ 連江黃岐 (小三通支援班)', time: '09:30 ➔ 10:20 / 14:00 ➔ 14:50', vesselId: 'v2', shiftType: 'day', bookedPax: 245, status: 'scheduled', note: '配置 3 名客艙安全疏導員執行救生示範' },
+      { id: 'VOY-DQ-01', date: '2026-12-14', route: 'daqiu', routeName: '南竿福澳 ➔ 大坵生態登島專船', time: '09:50 ➔ 12:10', vesselId: 'v5', shiftType: 'day', bookedPax: 85, status: 'scheduled', note: '吉順玖號證照逾期鎖定，建議改派吉順拾號' }
     ];
-    let currentVoyageRouteFilter = 'all';
-    const suspendedVoyagesByDate = {}; // 依日期儲存停航狀態：{ '2026-12-15': { 'VOY-JG-01': true } }
 
-    function isVoyageSuspendedOnDate(voyId, dateStr = currentScheduleDate) {
-      if (dateStr === '2026-12-14') {
-        const voy = dailyVoyagesData.find(v => v.id === voyId);
-        return voy ? voy.status === 'weather_suspended' : false;
-      }
-      return Boolean(suspendedVoyagesByDate[dateStr]?.[voyId]);
-    }
+    // 4. 船舶法定證照資料 (南北之星與南北之星2號皆拆分為「客船安全證書」與「高速船航行許可證」雙欄位)
+    const vesselCertificates = [
+      { owner: '南北之星 (M/V Nan Bei Star)', certName: '客船安全證書 (Passenger Ship Safety)', certNo: 'PSS-TW-202501', issueDate: '2025-06-01', expiryDate: '2027-05-31', daysLeft: 533, status: 'valid' },
+      { owner: '南北之星 (M/V Nan Bei Star)', certName: '高速船航行許可證 (HSC Permit)', certNo: 'HSC-TW-202501', issueDate: '2025-06-01', expiryDate: '2027-05-31', daysLeft: 533, status: 'valid' },
+      { owner: '南北之星2號 (M/V Nan Bei Star 2)', certName: '客船安全證書 (Passenger Ship Safety)', certNo: 'PSS-TW-202502', issueDate: '2025-07-15', expiryDate: '2027-07-14', daysLeft: 577, status: 'valid' },
+      { owner: '南北之星2號 (M/V Nan Bei Star 2)', certName: '高速船航行許可證 (HSC Permit)', certNo: 'HSC-TW-202502', issueDate: '2025-07-15', expiryDate: '2027-07-14', daysLeft: 577, status: 'valid' },
+      { owner: '東海明珠 (M/V Dong Hai Ming Zhu)', certName: '客貨船安全設備證書 (SEC)', certNo: 'SEC-TW-9654', issueDate: '2026-01-10', expiryDate: '2027-01-09', daysLeft: 26, status: '30' },
+      { owner: '吉順拾號 (M/V Ji Shun 10)', certName: '小船執照暨載客安全檢查證書', certNo: 'SB-TW-9881', issueDate: '2026-02-20', expiryDate: '2027-02-19', daysLeft: 67, status: '90' },
+      { owner: '吉順玖號 (M/V Ji Shun 9)', certName: '船舶安全管理證書 (SMC)', certNo: 'SMC-TW-9812', issueDate: '2024-11-15', expiryDate: '2026-11-15', daysLeft: -29, status: 'expired' }
+    ];
 
-    function setVoyageSuspendedOnDate(voyId, suspended, dateStr = currentScheduleDate) {
-      if (dateStr === '2026-12-14') {
-        const voy = dailyVoyagesData.find(v => v.id === voyId);
-        if (voy) voy.status = suspended ? 'weather_suspended' : 'scheduled';
-        return;
-      }
-      if (!suspendedVoyagesByDate[dateStr]) suspendedVoyagesByDate[dateStr] = {};
-      suspendedVoyagesByDate[dateStr][voyId] = suspended;
-    }
-
-    // 4. 全部 45 位船員適任證書與 5 艘船舶證照期程資料
-    const baseCrewCertSpecs = {
-      '陳大明': { certName: '一等船長適任證書 (STCW)', issueDate: '2021-12-01', expiryDate: '2026-11-30', daysLeft: -14, status: 'expired' },
-      '李俊賢': { certName: '二等管輪適任證書 (STCW)', issueDate: '2022-01-09', expiryDate: '2027-01-08', daysLeft: 25, status: '30' },
-      '張偉哲': { certName: '一等大副適任證書 (STCW)', issueDate: '2023-01-25', expiryDate: '2027-01-24', daysLeft: 41, status: '60' },
-      '林志豪': { certName: '一等輪機長適任證書 (STCW)', issueDate: '2022-03-01', expiryDate: '2027-02-28', daysLeft: 76, status: '90' },
-      '王建國': { certName: '一等船長適任證書 (STCW)', issueDate: '2023-09-16', expiryDate: '2028-09-15', daysLeft: 641, status: 'valid' }
-    };
-
-    const crewCertificates = crewDatabase.map(c => {
-      const override = baseCrewCertSpecs[c.name];
-      if (override) {
-        return {
-          owner: `${c.name} (${c.rank})`,
-          certName: override.certName,
-          certNo: c.certNo,
-          issueDate: override.issueDate,
-          expiryDate: override.expiryDate,
-          daysLeft: override.daysLeft,
-          status: override.status
-        };
-      }
+    // 5. 船員適任證書資料 (依 crewDatabase 自動連動)
+    const crewCertificates = crewDatabase.map((c, idx) => {
       const baseDate = new Date('2026-12-14T00:00:00');
       const expDate = new Date(c.certExpiry + 'T00:00:00');
-      const diffDays = Math.round((expDate - baseDate) / (1000 * 60 * 60 * 24));
-      let st = 'valid';
-      if (diffDays < 0) st = 'expired';
-      else if (diffDays <= 30) st = '30';
-      else if (diffDays <= 60) st = '60';
-      else if (diffDays <= 90) st = '90';
+      let daysLeft = Math.round((expDate - baseDate) / (1000 * 60 * 60 * 24));
+      let status = 'valid';
+      if (daysLeft < 0) status = 'expired';
+      else if (daysLeft <= 30) status = '30';
+      else if (daysLeft <= 60) status = '60';
+      else if (daysLeft <= 90) status = '90';
+
+      if (idx === 15) { daysLeft = 48; status = '60'; }
+      if (idx === 22) { daysLeft = 75; status = '90'; }
 
       return {
         owner: `${c.name} (${c.rank})`,
-        certName: `${c.level}適任證書 (STCW)`,
+        certName: `STCW ${c.level}`,
         certNo: c.certNo,
-        issueDate: '2023-06-01',
+        issueDate: '2023-12-01',
         expiryDate: c.certExpiry,
-        daysLeft: diffDays,
-        status: st
+        daysLeft,
+        status
       };
     });
 
-    const vesselCertificates = [
-      { owner: '吉順玖號 (M/V Ji Shun 9 - 99.88噸)', certName: '船舶安全管理證書 (SMC)', certNo: 'SMC-2021-009', issueDate: '2021-12-02', expiryDate: '2026-12-01', daysLeft: -13, status: 'expired' },
-      { owner: '東海明珠 (M/V Dong Hai Ming Zhu - 355噸)', certName: '國際防止油污證書 (IOPP)', certNo: 'IOPP-2022-114', issueDate: '2022-01-10', expiryDate: '2027-01-09', daysLeft: 26, status: '30' },
-      { owner: '南北之星 (M/V Nan Bei Star - 497噸)', certName: '客船安全證書 (Passenger Ship Safety)', certNo: 'PSSC-2023-881', issueDate: '2023-06-15', expiryDate: '2028-06-14', daysLeft: 548, status: 'valid' },
-      { owner: '南北之星 (M/V Nan Bei Star - 497噸)', certName: '高速船航行許可證 (HSC Permit)', certNo: 'HSC-2023-882', issueDate: '2023-06-15', expiryDate: '2028-06-14', daysLeft: 548, status: 'valid' },
-      { owner: '南北之星2號 (M/V Nan Bei Star 2 - 497噸)', certName: '客船安全證書 (Passenger Ship Safety)', certNo: 'PSSC-2023-883', issueDate: '2023-06-15', expiryDate: '2028-06-14', daysLeft: 548, status: 'valid' },
-      { owner: '南北之星2號 (M/V Nan Bei Star 2 - 497噸)', certName: '高速船航行許可證 (HSC Permit)', certNo: 'HSC-2023-884', issueDate: '2023-06-15', expiryDate: '2028-06-14', daysLeft: 548, status: 'valid' },
-      { owner: '吉順拾號 (M/V Ji Shun 10 - 99噸)', certName: '小船執照與載客安全檢驗合格證', certNo: 'HSC-2024-305', issueDate: '2024-04-01', expiryDate: '2029-03-31', daysLeft: 838, status: 'valid' }
-    ];
-
-    // 5. 休假申請佇列 (船員自助端與船務審核連動)
+    // 6. 休假申請佇列
     const leaveRequests = [
-      { id: 'lr1', crewName: '林志豪', rank: '輪機長', vessel: '南北之星', date: '2026-12-18', type: '月度輪休 (先選先得)', status: 'pending' },
-      { id: 'lr2', crewName: '李俊賢', rank: '管輪', vessel: '南北之星', date: '2026-12-20', type: '月度輪休 (先選先得)', status: 'pending' }
+      { id: 'lr-1', crewName: '林志豪', rank: '輪機長', vessel: '南北之星', date: '2026-12-18', type: '月度輪休 (先選先得)', status: 'pending' },
+      { id: 'lr-2', crewName: '李俊賢', rank: '管輪', vessel: '南北之星', date: '2026-12-20', type: '月度輪休 (先選先得)', status: 'pending' }
     ];
 
-    // 6. 各職位基本薪資規則與 45 名船員結算資料
-    let rankSalaryConfig = {
-      '船長': { base: 145000, isOfficer: true, fixedAllowance: 22000, hourlyVoyageRate: 250, ded: 8420, ot: 10 },
-      '大副': { base: 105000, isOfficer: true, fixedAllowance: 16000, hourlyVoyageRate: 200, ded: 6150, ot: 9 },
-      '輪機長': { base: 138000, isOfficer: true, fixedAllowance: 18000, hourlyVoyageRate: 220, ded: 7980, ot: 12 },
-      '管輪': { base: 82000, isOfficer: true, fixedAllowance: 14000, hourlyVoyageRate: 180, ded: 4890, ot: 8 },
-      '水手長': { base: 52000, isOfficer: false, fixedAllowance: 8000, hourlyVoyageRate: 150, ded: 2680, ot: 14 },
-      '乙級船員': { base: 43000, isOfficer: false, fixedAllowance: 6000, hourlyVoyageRate: 135, ded: 2210, ot: 12 },
-      '乘務員': { base: 40000, isOfficer: false, fixedAllowance: 5500, hourlyVoyageRate: 130, ded: 2080, ot: 10 }
+    // 7. 職位薪資與費率標準設定
+    const rankSalaryConfig = {
+      '船長': { isOfficer: true, base: 148000, fixedAllowance: 22000, hourlyVoyageRate: 250 },
+      '大副': { isOfficer: true, base: 112000, fixedAllowance: 16000, hourlyVoyageRate: 200 },
+      '輪機長': { isOfficer: true, base: 138000, fixedAllowance: 18000, hourlyVoyageRate: 220 },
+      '管輪': { isOfficer: true, base: 98000, fixedAllowance: 14000, hourlyVoyageRate: 180 },
+      '水手長': { isOfficer: false, base: 68000, fixedAllowance: 8000, hourlyVoyageRate: 150 },
+      '乙級船員': { isOfficer: false, base: 56000, fixedAllowance: 6500, hourlyVoyageRate: 135 },
+      '乘務員': { isOfficer: false, base: 52000, fixedAllowance: 6000, hourlyVoyageRate: 135 }
     };
 
-    let payrollParams = {
-      voyageMode: 'hourly', // 'hourly' (依實際航行小時) 或 'daily' (依在船日數)
+    const payrollParams = {
+      voyageMode: 'hourly',
       dailySailingHours: 6.5,
       standbyRatio: 0.5,
       overtimeMultiplier: 1.34
     };
 
-    let systemAccounts = [
-      { id: 'u1', username: 'fleet_mgr01', name: '陳協理 (船務主管)', role: '船務管理帳號', active: true },
-      { id: 'u2', username: 'fleet_op02', name: '吳專員 (船務調度)', role: '船務管理帳號', active: true },
-      { id: 'u3', username: 'hr_pay01', name: '林小姐 (人事薪資)', role: '人事 / 薪資帳號', active: true },
-      { id: 'u4', username: 'crew_lin', name: '林志豪 (輪機長)', role: '船員個人帳號', active: true },
-      { id: 'u5', username: 'sys_admin', name: '資訊部最高管理員', role: '系統管理者帳號', active: true }
-    ];
-
-    const rbacPermissions = [
-      { id: 'p_view_all', label: '查看所有船員及船舶主檔', fleet: true, hr: false, crew: false, admin: true },
-      { id: 'p_schedule', label: '執行自動排班 / 調班 / 調船 / 代班', fleet: true, hr: false, crew: false, admin: true },
-      { id: 'p_leave_mgr', label: '審核船員休假 / 強制安排休假', fleet: true, hr: false, crew: false, admin: true },
-      { id: 'p_view_pay', label: '查看全體出勤、工時、津貼與薪資', fleet: false, hr: true, crew: false, admin: true },
-      { id: 'p_export', label: '月底一鍵匯出 11 大 Excel 管理報表', fleet: false, hr: true, crew: false, admin: true },
-      { id: 'p_crew_self', label: '查看個人班表 / 申請先選先得休假', fleet: false, hr: false, crew: true, admin: true },
-      { id: 'p_sys_edit', label: '修改船舶配置 / 船員資格 / 證照 / 薪資規則', fleet: false, hr: false, crew: false, admin: true }
-    ];
-
-    let adminEditingVesselId = 'v1';
-    let pendingDeleteVesselId = null;
-    let adminCertCategory = 'crew';
-    let adminCrewFilter = 'all';
-
-    const vesselShortMap = {
-      v1: '南北之星',
-      v2: '南北之星2號',
-      v3: '東海明珠',
-      v4: '吉順拾號',
-      v5: '吉順玖號'
-    };
-
-    const payrollRecords = crewDatabase.map((c, index) => {
-      const spec = rankSalaryConfig[c.rank] || { base: 45000, isOfficer: false, ded: 2300, ot: 10 };
-      const isForeignFixed = Boolean(c.fixedVessel);
-      const assignedVesselName = isForeignFixed
-        ? `${vesselShortMap[c.fixedVessel] || '船隊'} (固定)`
-        : (vesselShortMap[c.eligibleVessels[0]] || '南北之星');
-
-      // 依 45 人船隊輪替比例（32 人同時在船 / 13 人輪休）與《船員法》每月正常工時 176h 上限設計
-      if (c.name === '林志豪') {
-        return { id: c.id, name: c.name, rank: c.rank, vessel: '南北之星', workDays: 22, leaveDays: 8, regularHours: 176, overtimeHours: 12, baseSalary: spec.base, isOfficer: true, deductions: 7980 };
-      }
-      if (c.name === '王建國') {
-        return { id: c.id, name: c.name, rank: c.rank, vessel: '南北之星', workDays: 21, leaveDays: 9, regularHours: 168, overtimeHours: 10, baseSalary: spec.base, isOfficer: true, deductions: 8420 };
-      }
-
-      // 本國籍船員月休 8~9 天（在船 21~22 天，正常工時 168~176h）；外籍固定船船員在船 22 個標準工作日（正常工時上限 176h，靠港輪值計入加班）
-      const leaveDays = isForeignFixed ? 8 : (8 + (index % 2));
-      const workDays = 30 - leaveDays;
-      const regularHours = Math.min(176, workDays * 8);
-      const overtimeHours = isForeignFixed ? (spec.ot + 4 + (index % 4)) : (spec.ot + (index % 4));
-
+    // 8. 45 名船員薪資結算主檔
+    const payrollRecords = crewDatabase.map((c, idx) => {
+      const cfg = rankSalaryConfig[c.rank] || { isOfficer: false, base: 55000, fixedAllowance: 6000, hourlyVoyageRate: 135 };
+      const isFixed = Boolean(c.fixedVessel);
       return {
         id: c.id,
         name: c.name,
         rank: c.rank,
-        vessel: assignedVesselName,
-        workDays,
-        leaveDays,
-        regularHours,
-        overtimeHours,
-        baseSalary: spec.base,
-        isOfficer: spec.isOfficer,
-        deductions: spec.ded
+        vessel: isFixed ? `${vesselsData[c.fixedVessel]?.name.split(' ')[0]} (固定配置)` : '全船隊輪調',
+        isOfficer: cfg.isOfficer,
+        baseSalary: cfg.base,
+        leaveDays: isFixed ? 0 : (7 + (idx % 2)),
+        overtimeHours: 4 + (idx % 10),
+        deductions: cfg.isOfficer ? 7980 : 3850
       };
     });
 
+    // 9. 11 大月度管理報表清單
     const monthlyReportsList = [
-      { num: 1, title: '船員工時報表', dept: '船務 / 人事', desc: '含每日正常工時、航行值班時數與加班明細' },
-      { num: 2, title: '船員休假 / 餘假報表', dept: '船務 / 人事', desc: '本月應休天數、已核准休假與結轉餘假統計' },
-      { num: 3, title: '船員津貼明細', dept: '人事 / 會計', desc: '航行津貼、職務加給與特殊航線津貼逐筆明細' },
-      { num: 4, title: '個人薪資明細', dept: '人事 / 船員', desc: '每位船員完整薪資條（本薪、津貼、加班、應扣項）' },
-      { num: 5, title: '全體船員薪資彙總', dept: '會計 / 管理層', desc: '全船隊月度人事總支出與部門分攤總表' },
-      { num: 6, title: '全體船員津貼彙總', dept: '會計部', desc: '各類津貼科目別月度彙總對帳表' },
-      { num: 7, title: '全體船員工時彙總', dept: '船務 / 人事', desc: '全船隊總工時與加班時數異常分析表' },
-      { num: 8, title: '船員證照到期清單', dept: '船務管理部', desc: '未來 90/60/30 天即將到期及已過期船員證書清冊' },
-      { num: 9, title: '船舶證照到期清單', dept: '船務 / 工務', desc: '全船隊法定證書效期追蹤與禁航風險清單' },
-      { num: 10, title: '各航線航班執勤與停航統計月報', dept: '船務 / 縣府補貼申報', desc: '南北竿、莒光、小三通預計與實際開航數、海象停航次數統計' },
-      { num: 11, title: '船舶出勤航次與待命津貼對帳表', dept: '人事 / 會計部', desc: '拆解船員「實際出航日數」與「海象停航港內待命日數」津貼明細' }
+      { num: 1, title: '船員出勤與工時統計表', dept: '船務 / 人事共用', desc: '統計每位船員當月出勤天數、正常工時與加班時數明細。' },
+      { num: 2, title: '船員休假與餘假結轉報表', dept: '人事 / 船務共用', desc: '彙整本國籍船員月度應休、已核准休假及次月結轉餘假天數。' },
+      { num: 3, title: '船員各項津貼計算明細表', dept: '人事 / 財務會計', desc: '按實際航行小時、停航待命時數與職務加給拆分核算各項津貼。' },
+      { num: 4, title: '船員月度薪資發放清冊', dept: '財務會計出納', desc: '包含本薪、津貼、加班費、勞健保代扣與實發淨額之銀行轉帳清冊。' },
+      { num: 5, title: '甲乙級船員薪資結構彙總表', dept: '經營管理層', desc: '依甲級海員與乙級船員分類統計人事成本佔比與總支出。' },
+      { num: 6, title: '津貼會計科目分類統計表', dept: '財務會計總帳', desc: '依會計傳票科目（5102-01~03）彙總航行津貼與職務加給總額。' },
+      { num: 7, title: '全船隊出勤率與加班工時彙總', dept: '船務調度中心', desc: '檢視全隊 45 名船員總出勤人日、加班總時數與人均加班負荷。' },
+      { num: 8, title: '船員 STCW 證書到期預警清單', dept: '船務安全管理', desc: '列出全體船員適任證書效期與 90/60/30 天內需換證追蹤名單。' },
+      { num: 9, title: '船舶法定證照與適航檢核清單', dept: '工務 / 海務部', desc: '追蹤客船安全證書、HSC 許可證與 SMC 效期及禁航鎖定狀態。' },
+      { num: 10, title: '各航線開航與海象停航統計表', dept: '船務營運中心', desc: '統計南北竿、莒光及小三通表定航班數、停航班次與實際開航達成率。' },
+      { num: 11, title: '海象停航港內待命津貼對帳表', dept: '船務 / 人事對帳', desc: '核對海象停航期間船員港內待命時數與折算津貼金額。' }
     ];
 
-    // State variables
-    let currentVesselId = 'v1';
+    // 10. 系統管理端帳號與權限矩陣資料
+    const systemAccounts = [
+      { id: 'u1', username: 'dispatch_chen', name: '陳海務 (船務調度長)', role: '船務管理帳號', active: true },
+      { id: 'u2', username: 'hr_wang', name: '王人資 (人事薪資專員)', role: '人事 / 薪資帳號', active: true },
+      { id: 'u3', username: 'crew_lin', name: '林志豪 (輪機長)', role: '船員個人帳號', active: true },
+      { id: 'u4', username: 'admin_root', name: '系統管理員 (IT Admin)', role: '系統管理者帳號', active: true }
+    ];
+
+    const rbacPermissions = [
+      { label: '每日航班調度與海象停航操作', fleet: true, hr: false, crew: false, admin: true },
+      { label: '船舶排班與五大安全配置檢核', fleet: true, hr: false, crew: false, admin: true },
+      { label: '船員休假申請審核與強制排休', fleet: true, hr: true, crew: false, admin: true },
+      { label: '全體薪資結算與 11 大報表匯出', fleet: false, hr: true, crew: false, admin: true },
+      { label: '個人班表查詢與可休日期申請', fleet: false, hr: false, crew: true, admin: true },
+      { label: '船舶主檔、船員資格與費率規則維護', fleet: false, hr: false, crew: false, admin: true }
+    ];
+
+    // =====================================================================
+    // GLOBAL STATE VARIABLES
+    // =====================================================================
     let currentScheduleDate = '2026-12-14';
-    const scheduledRostersByDate = {}; // 儲存各日期獨立預排班表：{ '2026-12-15': { v1: { slots: [...], eveningSlots: [...] } } }
-    let fleetMatrixMonth = '2026-12';
-    let manualMatrixOverrides = {};
+    let currentVesselId = 'v1';
+    let currentVoyageRouteFilter = 'all';
     let currentCertCategory = 'crew';
     let currentCertFilter = 'all';
     let blockVesselOnExpiry = true;
+    let lastViolationCheckNum = null;
     let activeSwapSlotIndex = null;
-    let activeSwapShiftType = 'day'; // 'day' (全日/早班) | 'evening' (午晚班)
+    let activeSwapShiftType = 'day';
+    let fleetMatrixMonth = '2026-12';
     let activeCrewMonth = '2026-12';
     let isNextMonthOpenSimulated = false;
-    let lastViolationCheckNum = null;
+    let adminEditingVesselId = 'v1';
+    let pendingDeleteVesselId = null;
+    let adminCrewFilter = 'all';
+    let adminCertCategory = 'crew';
+
+    const scheduledRostersByDate = {};
+    const customVoyagesList = [];
+    const customMonthlyMatrixOverrides = {};
 
     // =====================================================================
-    // ROLE & SUB-TAB NAVIGATION SWITCHERS
+    // NAVIGATION & ROLE SWITCHING
     // =====================================================================
     function switchRole(role) {
       document.querySelectorAll('.role-view').forEach(el => el.classList.add('hidden'));
-      const targetView = document.getElementById(`view-${role}`);
-      if (targetView) targetView.classList.remove('hidden');
+      document.getElementById(`view-${role}`).classList.remove('hidden');
 
       document.querySelectorAll('.role-btn').forEach(btn => {
         btn.className = 'role-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap text-slate-300 hover:text-white hover:bg-navy-800';
@@ -2062,28 +1904,26 @@
         activeBtn.className = 'role-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap bg-sky-600 text-white shadow-sm';
       }
 
-      if (role === 'hr') renderPayrollTable();
-      if (role === 'crew') renderCrewCalendar();
-      if (role === 'admin') renderAllAdminPanels();
+      if (role === 'hr') {
+        renderPayrollTable();
+        renderReportsGrid();
+      } else if (role === 'crew') {
+        renderCrewCalendar();
+      } else if (role === 'admin') {
+        renderAllAdminPanels();
+      }
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     function switchFleetTab(tab) {
       ['voyages', 'scheduling', 'certs', 'leaves'].forEach(t => {
-        const panel = document.getElementById(`fleet-panel-${t}`);
-        if (panel) panel.classList.add('hidden');
+        document.getElementById(`fleet-panel-${t}`).classList.add('hidden');
         const btn = document.getElementById(`ftab-${t}`);
-        if (btn) {
-          btn.className = 'ftab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 flex items-center gap-2 transition-all';
-        }
+        btn.className = 'ftab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 flex items-center gap-2 transition-all';
       });
-
-      const targetPanel = document.getElementById(`fleet-panel-${tab}`);
-      if (targetPanel) targetPanel.classList.remove('hidden');
+      document.getElementById(`fleet-panel-${tab}`).classList.remove('hidden');
       const activeBtn = document.getElementById(`ftab-${tab}`);
-      if (activeBtn) {
-        activeBtn.className = 'ftab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-navy-900 text-white shadow-sm flex items-center gap-2 transition-all';
-      }
+      activeBtn.className = 'ftab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-navy-900 text-white shadow-sm flex items-center gap-2 transition-all';
 
       if (tab === 'voyages') renderVoyageScheduleTable();
       if (tab === 'scheduling') renderRosterTable();
@@ -2093,477 +1933,471 @@
     }
 
     // =====================================================================
-    // VESSEL CAPACITY HELPER (TOTAL CAPACITY MINUS SAFE MANNING CREW)
+    // CAPACITY & SLOT HELPERS
     // =====================================================================
     function getEffectivePassengerCapacity(vessel) {
       if (!vessel) return 0;
-      const totalCap = vessel.capacity || 0;
-      const crewCount = Array.isArray(vessel.slots) ? vessel.slots.length : 0;
-      return Math.max(0, totalCap - crewCount);
+      const rawCap = Number(vessel.capacity) || 145;
+      const crewCount = Array.isArray(vessel.slots) ? vessel.slots.length : 4;
+      return Math.max(0, rawCap - crewCount);
     }
 
     function updateFleetCapacityKpi() {
       const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
-      let totalGrossCap = 0;
-      let totalCrewManning = 0;
+      let totalRaw = 0;
+      let totalCrew = 0;
       activeVessels.forEach(v => {
-        totalGrossCap += (v.capacity || 0);
-        totalCrewManning += (Array.isArray(v.slots) ? v.slots.length : 0);
+        totalRaw += Number(v.capacity) || 0;
+        totalCrew += Array.isArray(v.slots) ? v.slots.length : 0;
       });
-      const netCap = Math.max(0, totalGrossCap - totalCrewManning);
-
+      const totalNet = Math.max(0, totalRaw - totalCrew);
       const countEl = document.getElementById('kpi-vessel-count');
-      const badgeEl = document.getElementById('kpi-net-capacity-badge');
+      const netBadgeEl = document.getElementById('kpi-net-capacity-badge');
       const subEl = document.getElementById('kpi-capacity-sub');
       if (countEl) countEl.textContent = `${activeVessels.length} 艘`;
-      if (badgeEl) badgeEl.textContent = `淨載客 ${netCap.toLocaleString()} 人`;
-      if (subEl) subEl.textContent = `總定額 ${totalGrossCap.toLocaleString()} 人 － 安全配員 ${totalCrewManning} 員`;
+      if (netBadgeEl) netBadgeEl.textContent = `淨載客 ${totalNet.toLocaleString()} 人`;
+      if (subEl) subEl.textContent = `總定額 ${totalRaw.toLocaleString()} 人 － 安全配員 ${totalCrew} 員`;
+    }
+
+    function getSlotsForVesselOnDate(vesselId, dateStr) {
+      const vessel = vesselsData[vesselId];
+      if (!vessel) return { slots: [], eveningSlots: [], extraSlots: [] };
+      if (dateStr === '2026-12-14') {
+        if (!Array.isArray(vessel.extraSlots)) vessel.extraSlots = [];
+        return vessel;
+      }
+      ensureDateScheduleInitialized(dateStr);
+      return scheduledRostersByDate[dateStr][vesselId];
+    }
+
+    function getActiveDisplaySlots(vessel, dateStr = currentScheduleDate) {
+      const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, dateStr);
+      const list = [];
+      dateSlotsObj.slots.forEach((s, idx) => {
+        list.push({
+          ...s,
+          shiftType: 'day',
+          shiftLabel: vessel.shiftMode === 'split' ? '早班' : '全日班',
+          slotIndex: idx
+        });
+      });
+      if (vessel.shiftMode === 'split' && Array.isArray(dateSlotsObj.eveningSlots)) {
+        dateSlotsObj.eveningSlots.forEach((s, idx) => {
+          list.push({
+            ...s,
+            shiftType: 'evening',
+            shiftLabel: '午晚班',
+            slotIndex: idx
+          });
+        });
+      }
+      if (Array.isArray(dateSlotsObj.extraSlots)) {
+        dateSlotsObj.extraSlots.forEach((s, idx) => {
+          list.push({
+            ...s,
+            shiftType: 'extra',
+            shiftLabel: s.voyageLabel || '✨ 機動加開專船',
+            slotIndex: idx
+          });
+        });
+      }
+      return list;
     }
 
     // =====================================================================
-    // MATSU NAN-BEI SHIPPING DAILY VOYAGE & WEATHER BOARD (ROUTE A)
+    // UNIFIED LEAVE / REST CHECKER
     // =====================================================================
+    function isCrewOnLeaveOnDate(crew, dateStr) {
+      if (!crew || !dateStr) return false;
+      if (Array.isArray(crew.onLeaveDates) && crew.onLeaveDates.includes(dateStr)) return true;
+
+      const hasLeaveReq = leaveRequests.some(r =>
+        r.crewName === crew.name &&
+        r.date === dateStr &&
+        (r.status === 'approved' || r.status === 'pending')
+      );
+      if (hasLeaveReq) return true;
+
+      if (!crew.fixedVessel && (dateStr.startsWith('2026-12') || dateStr.startsWith('2027-01'))) {
+        const dayNum = parseInt(dateStr.split('-')[2], 10);
+        const crewNum = parseInt(crew.id.replace(/\D/g, ''), 10) || 1;
+        const overrideKey = `${dateStr}_${crew.id}`;
+        if (customMonthlyMatrixOverrides[overrideKey] !== undefined) {
+          return customMonthlyMatrixOverrides[overrideKey] === 'rest';
+        }
+        const cycle = (dayNum + crewNum * 2) % 7;
+        return cycle === 0 || cycle === 1;
+      }
+      return false;
+    }
+
+    // =====================================================================
+    // 5-POINT COMPLIANCE VALIDATION ENGINE
+    // =====================================================================
+    function validateCrewAssignment(crew, vessel, slot, shiftType = 'day', dateStr = currentScheduleDate) {
+      // 檢核 1：船舶證照逾期鎖定
+      if (!vessel.certValid && blockVesselOnExpiry) {
+        return {
+          valid: false,
+          checkNum: 1,
+          title: '【檢核 1 阻斷】船舶法定證照逾期，禁止排班',
+          msg: `「${vessel.name}」的法定安全管理證書已逾期，已鎖定禁止指派任何船員。`
+        };
+      }
+
+      // 檢核 2：船員適任證書過期或船舶資格不符
+      if (crew.certStatus === 'expired') {
+        return {
+          valid: false,
+          checkNum: 2,
+          title: '【檢核 2 阻斷】船員適任證書已過期，禁止排入航班',
+          msg: `「${crew.name}」（證號：${crew.certNo}）適任證書已於 ${crew.certExpiry} 逾期，依據 STCW 規範禁止上船執勤！`
+        };
+      }
+      if (!crew.eligibleVessels.includes(vessel.id)) {
+        return {
+          valid: false,
+          checkNum: 2,
+          title: '【檢核 2 阻斷】船員適任等級與目標船舶噸位不符',
+          msg: `「${crew.name}」（${crew.level}）未具備「${vessel.name}」之適任資格。`
+        };
+      }
+
+      // 檢核 4：休假 / 輪休衝突
+      if (isCrewOnLeaveOnDate(crew, dateStr)) {
+        return {
+          valid: false,
+          checkNum: 4,
+          title: `【檢核 4 阻斷】${dateStr} 船員處於輪休 / 核准休假檔期`,
+          msg: `「${crew.name}」於 ${dateStr} 排定輪休或已申請休假，系統已自動鎖定不可指派上船！`
+        };
+      }
+
+      // 檢核 5：外籍固定船綁定與法定連續休息工時衝突
+      if (crew.fixedVessel && crew.fixedVessel !== vessel.id) {
+        const fixedName = vesselsData[crew.fixedVessel]?.name || crew.fixedVessel;
+        return {
+          valid: false,
+          checkNum: 5,
+          title: '【檢核 5 阻斷】外籍船員固定配置船舶限制',
+          msg: `「${crew.name}」為固定配置於「${fixedName}」之外籍船員，不可跨船調派至「${vessel.name}」。`
+        };
+      }
+      if (crew.conflictReason) {
+        return {
+          valid: false,
+          checkNum: 5,
+          title: '【檢核 5 阻斷】24小時連續執勤工時超時違規',
+          msg: `「${crew.name}」${crew.conflictReason}，系統已自動阻斷指派。`
+        };
+      }
+
+      // 檢核 3：同日跨船重複排班 或 同船早晚班連班支援（允許人工調派但發出醒目警告）
+      for (const [vid, otherV] of Object.entries(vesselsData)) {
+        if (otherV.active === false) continue;
+        const otherDateSlots = getSlotsForVesselOnDate(vid, dateStr);
+        if (vid !== vessel.id) {
+          const allOtherSlots = [
+            ...(otherDateSlots.slots || []),
+            ...(otherV.shiftMode === 'split' ? (otherDateSlots.eveningSlots || []) : []),
+            ...(otherDateSlots.extraSlots || [])
+          ];
+          if (allOtherSlots.some(s => s.assignedId === crew.id)) {
+            return {
+              valid: true,
+              warningOnly: true,
+              warningType: 'cross_vessel',
+              otherVesselId: vid,
+              otherVesselName: otherV.name,
+              title: `【檢核 3 跨船重複排班警示】${crew.name} 於 ${dateStr} 已排於「${otherV.name.split(' ')[0]}」`,
+              msg: `系統已允許您手動指派「${crew.name}」支援「${vessel.name.split(' ')[0]}」，但該員同日仍列於「${otherV.name}」班表中，請記得解除原船指派以免重複計算出勤。`
+            };
+          }
+        } else {
+          // 同船跨班（早班 <-> 午晚班 <-> 加開專船）
+          const inDay = (otherDateSlots.slots || []).some((s, i) => !(shiftType === 'day' && i === activeSwapSlotIndex) && s.assignedId === crew.id);
+          const inEve = otherV.shiftMode === 'split' && (otherDateSlots.eveningSlots || []).some((s, i) => !(shiftType === 'evening' && i === activeSwapSlotIndex) && s.assignedId === crew.id);
+          const inExt = (otherDateSlots.extraSlots || []).some((s, i) => !(shiftType === 'extra' && i === activeSwapSlotIndex) && s.assignedId === crew.id);
+
+          if ((shiftType === 'day' && (inEve || inExt)) || (shiftType === 'evening' && (inDay || inExt)) || (shiftType === 'extra' && (inDay || inEve))) {
+            const otherShiftLabel = inDay ? '早班 (07:00-12:30)' : (inEve ? '午晚班 (13:00-17:30)' : '機動加開專船');
+            return {
+              valid: true,
+              warningOnly: true,
+              warningType: 'cross_shift',
+              otherShiftLabel,
+              title: `【同船連班支援提醒】${crew.name} 已排於同日${otherShiftLabel}`,
+              msg: `因缺員支援已允許指派「${crew.name}」兼任本班次，請注意當日總執勤工時與船員法定休息時間上限！`
+            };
+          }
+        }
+      }
+
+      return { valid: true, warningOnly: false };
+    }
+
+    function renderFiveChecksDashboard() {
+      const listEl = document.getElementById('five-checks-status-list');
+      if (!listEl) return;
+
+      const checks = [
+        { num: 1, name: '船舶證照有效與最低安全配置人數', desc: '證照逾期自動禁航，未達安全員額不可開航' },
+        { num: 2, name: '船員 STCW 適任證書與噸位資格', desc: '自動阻斷證書過期或大船/小船資格不符者' },
+        { num: 3, name: '跨船重複排班與早晚連班衝突偵測', desc: '同日排於兩船或早晚連班立即彈出提醒' },
+        { num: 4, name: '船員輪休與核准假單自動鎖定', desc: '休假日期自動鎖定，防止誤排休假人員上船' },
+        { num: 5, name: '外籍固定船綁定與連續休息工時檢核', desc: '外籍船員不跨船，24小時內至少休息10小時' }
+      ];
+
+      listEl.innerHTML = checks.map(chk => {
+        const isViolated = lastViolationCheckNum === chk.num;
+        return `
+          <li class="p-2.5 rounded-xl border ${isViolated ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200/80'} flex items-start justify-between gap-2">
+            <div>
+              <p class="font-bold ${isViolated ? 'text-rose-800' : 'text-navy-900'}">${chk.num}. ${chk.name}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${chk.desc}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${isViolated ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800'}">
+              ${isViolated ? '⚠ 觸發警示' : '✓ 正常監控'}
+            </span>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function appendAuditLog(text, colorClass = 'text-slate-300') {
+      const logEl = document.getElementById('schedule-audit-log');
+      if (!logEl) return;
+      const now = new Date();
+      const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const line = document.createElement('div');
+      line.className = colorClass;
+      line.textContent = `[${ts}] ${text}`;
+      logEl.prepend(line);
+    }
+
+    // =====================================================================
+    // DATE CHANGE & VOYAGE SCHEDULE TABLE
+    // =====================================================================
+    function changeScheduleDate(newDate) {
+      if (!newDate) return;
+      currentScheduleDate = newDate;
+
+      const vPicker = document.getElementById('voyage-date-picker');
+      const sPicker = document.getElementById('schedule-date-picker');
+      if (vPicker) vPicker.value = newDate;
+      if (sPicker) sPicker.value = newDate;
+
+      const vBadge = document.getElementById('voyage-date-badge');
+      if (vBadge) vBadge.textContent = `檢視中：${newDate} 航班與當日配員狀態`;
+
+      const sPill = document.getElementById('schedule-date-status-pill');
+      if (sPill) {
+        sPill.textContent = newDate === '2026-12-14'
+          ? `目前檢視：${newDate} (當日基準班表)`
+          : `目前檢視：${newDate} (提前預排班表)`;
+      }
+
+      const copyBtn = document.getElementById('btn-copy-baseline');
+      if (copyBtn) {
+        if (newDate === '2026-12-14') copyBtn.classList.add('hidden');
+        else copyBtn.classList.remove('hidden');
+      }
+
+      ['2026-12-14', '2026-12-15', '2026-12-18', '2026-12-20'].forEach(d => {
+        const qBtn = document.getElementById(`qdate-${d}`);
+        const vqBtn = document.getElementById(`vqdate-${d}`);
+        const isActive = d === newDate;
+        if (qBtn) {
+          qBtn.className = isActive
+            ? 'px-2.5 py-1.5 rounded-lg font-bold bg-navy-900 text-white transition-colors'
+            : 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+        }
+        if (vqBtn) {
+          vqBtn.className = isActive
+            ? 'px-2.5 py-1 rounded-lg font-bold bg-navy-900 text-white transition-colors'
+            : 'px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors';
+        }
+      });
+
+      if (newDate.startsWith('2027-01') && fleetMatrixMonth !== '2027-01') {
+        fleetMatrixMonth = '2027-01';
+      } else if (newDate.startsWith('2026-12') && fleetMatrixMonth !== '2026-12') {
+        fleetMatrixMonth = '2026-12';
+      }
+
+      renderVoyageScheduleTable();
+      renderRosterTable();
+    }
+
+    function copyBaselineToSelectedDate() {
+      if (currentScheduleDate === '2026-12-14') return;
+      delete scheduledRostersByDate[currentScheduleDate];
+      ensureDateScheduleInitialized(currentScheduleDate);
+      renderRosterTable();
+      renderVoyageScheduleTable();
+      showToast('已帶入預設標準班表', `已為 ${currentScheduleDate} 重新依標準班表並自動避開當日輪休船員補齊配置！`);
+    }
+
     function filterVoyageRoute(routeKey) {
       currentVoyageRouteFilter = routeKey;
       document.querySelectorAll('.vroute-btn').forEach(btn => {
-        const isMatch = btn.getAttribute('data-route') === routeKey;
-        btn.className = isMatch
+        btn.className = btn.dataset.route === routeKey
           ? 'vroute-btn px-3 py-1.5 rounded-xl font-bold bg-navy-900 text-white'
           : 'vroute-btn px-3 py-1.5 rounded-xl font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
       });
       renderVoyageScheduleTable();
     }
 
-    const routeDisplayNames = {
-      'all': '全航線',
-      'nangan-beigan': '南竿 ⇄ 北竿交通船',
-      'juguang': '南竿 ⇄ 莒光航線',
-      'mini-three': '白沙 ⇄ 黃岐小三通',
-      'daqiu': '大坵登島 / 機動包船'
-    };
-
-    function updateWeatherSuspendBanner() {
-      const suspendedVoyages = dailyVoyagesData.filter(v =>
-        (!v.date || v.date === currentScheduleDate) && isVoyageSuspendedOnDate(v.id, currentScheduleDate)
-      );
-      const banner = document.getElementById('weather-suspend-banner');
-      const textEl = document.getElementById('weather-suspended-routes-text');
-      if (!banner) return;
-
-      if (suspendedVoyages.length > 0) {
-        const uniqueRoutes = [...new Set(suspendedVoyages.map(v => routeDisplayNames[v.route] || v.routeLabel))];
-        if (textEl) textEl.textContent = `${currentScheduleDate}【${uniqueRoutes.join('、')}】`;
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
-      }
-    }
-
-    function applyRouteWeatherAction(actionType) {
-      const routeKey = document.getElementById('weather-route-select')?.value || 'juguang';
-      const targetVoyages = dailyVoyagesData.filter(v =>
-        (!v.date || v.date === currentScheduleDate) && (routeKey === 'all' || v.route === routeKey)
-      );
-
-      const isSuspending = actionType === 'suspend';
-      targetVoyages.forEach(v => setVoyageSuspendedOnDate(v.id, isSuspending, currentScheduleDate));
-
-      updateWeatherSuspendBanner();
-      renderVoyageScheduleTable();
-      renderPayrollTable();
-
-      const label = routeDisplayNames[routeKey] || routeKey;
-      if (isSuspending) {
-        showToast(`已公告 ${currentScheduleDate}「${label}」海象停航`, `該航線指派船隻的當班船員已自動切換為「港內待命」，人事薪資端已即時套用待命津貼折算！`);
-      } else {
-        showToast(`${currentScheduleDate}「${label}」已恢復正常開航`, `航班狀態與人事薪資端的出航津貼已恢復正常計算。`);
-      }
-    }
-
-    function restoreAllWeatherRoutes() {
+    function applyRouteWeatherAction(action) {
+      const targetRoute = document.getElementById('weather-route-select')?.value || 'all';
       dailyVoyagesData.forEach(v => {
-        if (isVoyageSuspendedOnDate(v.id, currentScheduleDate)) {
-          setVoyageSuspendedOnDate(v.id, false, currentScheduleDate);
+        if (targetRoute === 'all' || v.route === targetRoute) {
+          v.status = action === 'suspend' ? 'weather_suspended' : 'scheduled';
         }
       });
-      updateWeatherSuspendBanner();
-      renderVoyageScheduleTable();
-      renderPayrollTable();
-      showToast(`${currentScheduleDate} 全航線已恢復正常開航`, '該日所有海象停航標記已解除，船員出勤恢復為正常航行執勤。');
-    }
 
-    function toggleSingleVoyageStatus(voyId) {
-      const voy = dailyVoyagesData.find(v => v.id === voyId);
-      if (!voy) return;
-      const nextSuspended = !isVoyageSuspendedOnDate(voyId, currentScheduleDate);
-      setVoyageSuspendedOnDate(voyId, nextSuspended, currentScheduleDate);
-      updateWeatherSuspendBanner();
+      const suspendedNames = [...new Set(dailyVoyagesData.filter(v => v.status === 'weather_suspended').map(v => v.routeName.split(' ')[0]))];
+      const banner = document.getElementById('weather-suspend-banner');
+      const textEl = document.getElementById('weather-suspended-routes-text');
+      if (suspendedNames.length > 0) {
+        if (textEl) textEl.textContent = suspendedNames.join('、');
+        banner?.classList.remove('hidden');
+      } else {
+        banner?.classList.add('hidden');
+      }
+
       renderVoyageScheduleTable();
       renderPayrollTable();
       showToast(
-        nextSuspended ? `${currentScheduleDate} 單一航班已標記天候停航` : `${currentScheduleDate} 航班已恢復開航`,
-        `${voy.id} (${voy.routeLabel}) 狀態已更新並同步至人事薪資端。`
+        action === 'suspend' ? '已執行海象停航連動' : '已恢復正常開航',
+        action === 'suspend'
+          ? '停航航線當班船員已切換為「港內待命」，人事薪資端將自動依待命津貼規則計算！'
+          : '航線已恢復正常開航狀態。'
       );
     }
 
-    function deleteVoyage(voyId) {
-      const idx = dailyVoyagesData.findIndex(v => v.id === voyId);
-      if (idx === -1) return;
-      const removed = dailyVoyagesData[idx];
-      dailyVoyagesData.splice(idx, 1);
-
-      // 同步移除該加開航班對應的排班職務列
-      const targetDate = removed.date || '2026-12-14';
-      const dateSlotsObj = getSlotsForVesselOnDate(removed.vesselId, targetDate);
-      if (dateSlotsObj && Array.isArray(dateSlotsObj.extraSlots)) {
-        dateSlotsObj.extraSlots = dateSlotsObj.extraSlots.filter(s => s.voyageId !== voyId);
-      }
-
-      updateWeatherSuspendBanner();
+    function restoreAllWeatherRoutes() {
+      dailyVoyagesData.forEach(v => { v.status = 'scheduled'; });
+      document.getElementById('weather-suspend-banner')?.classList.add('hidden');
       renderVoyageScheduleTable();
-      renderRosterTable();
       renderPayrollTable();
-      showToast('已刪除航班班次', `已將「${removed.id} · ${removed.routeLabel}」從每日航班表與排班配置表移除。`);
+      showToast('海象轉好 · 全航線復航', '所有航線已恢復正常開航！');
+    }
+
+    function getVoyagesForDate(dateStr) {
+      const baseList = dailyVoyagesData.map(v => ({ ...v, date: dateStr }));
+      const extras = customVoyagesList.filter(v => v.date === dateStr);
+      return [...baseList, ...extras];
     }
 
     function renderVoyageScheduleTable() {
       const tbody = document.getElementById('voyage-schedule-tbody');
       if (!tbody) return;
 
-      updateWeatherSuspendBanner();
+      const allDayVoyages = getVoyagesForDate(currentScheduleDate);
+      const filtered = currentVoyageRouteFilter === 'all'
+        ? allDayVoyages
+        : allDayVoyages.filter(v => v.route === currentVoyageRouteFilter);
 
-      // 篩選出「每日固定表定航班」+「符合目前所選調度日期的機動加開專船」
-      const dateMatchedVoyages = dailyVoyagesData.filter(v => !v.date || v.date === currentScheduleDate);
-      const list = currentVoyageRouteFilter === 'all'
-        ? dateMatchedVoyages
-        : dateMatchedVoyages.filter(v => v.route === currentVoyageRouteFilter);
+      tbody.innerHTML = filtered.map(v => {
+        const vessel = vesselsData[v.vesselId];
+        if (!vessel) return '';
+        const effCap = getEffectivePassengerCapacity(vessel);
+        const loadPct = effCap > 0 ? Math.min(100, Math.round((v.bookedPax / effCap) * 100)) : 100;
+        const isOverCap = v.bookedPax > effCap;
 
-      tbody.innerHTML = list.map(voy => {
-        const vessel = vesselsData[voy.vesselId];
-        const vName = vessel ? vessel.name.split(' ')[0] : '未指派';
-        const totalCap = vessel ? (vessel.capacity || 145) : 0;
-        const crewCount = vessel ? vessel.slots.length : 0;
-        const cap = getEffectivePassengerCapacity(vessel);
-        const loadPct = cap > 0 ? Math.round((voy.bookedPax / cap) * 100) : 0;
-        const isOverCap = cap > 0 && voy.bookedPax > cap;
-
-        const isExtraVoyage = voy.id.startsWith('VOY-EX-');
-        const voyDate = voy.date || currentScheduleDate;
-        const dateSlotsObj = vessel ? getSlotsForVesselOnDate(vessel.id, voyDate) : null;
-        let targetSlots = [];
-        if (vessel && dateSlotsObj) {
-          if (isExtraVoyage) {
-            targetSlots = (dateSlotsObj.extraSlots || []).filter(s => s.voyageId === voy.id);
-          } else if (voy.shiftTarget === 'evening' && vessel.shiftMode === 'split' && dateSlotsObj.eveningSlots) {
-            targetSlots = dateSlotsObj.eveningSlots;
-          } else {
-            targetSlots = dateSlotsObj.slots;
-          }
+        const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, currentScheduleDate);
+        let relevantSlots = dateSlotsObj.slots || [];
+        if (v.shiftType === 'evening' && vessel.shiftMode === 'split' && dateSlotsObj.eveningSlots) {
+          relevantSlots = dateSlotsObj.eveningSlots;
+        } else if (v.isExtra && Array.isArray(dateSlotsObj.extraSlots)) {
+          const matchedExtra = dateSlotsObj.extraSlots.filter(s => s.voyageId === v.id);
+          if (matchedExtra.length > 0) relevantSlots = matchedExtra;
         }
-        const filledCrew = targetSlots.filter(s => s.assignedId).length;
-        const reqCrew = targetSlots.length;
-        const isVesselBlocked = vessel && (!vessel.certValid && blockVesselOnExpiry);
-        const isSuspended = isVoyageSuspendedOnDate(voy.id, currentScheduleDate);
 
-        let crewStatusHtml = '';
+        const totalRequired = relevantSlots.length;
+        const assignedCount = relevantSlots.filter(s => Boolean(s.assignedId)).length;
+        const isVesselBlocked = !vessel.certValid && blockVesselOnExpiry;
+
+        let crewBadge = '';
         if (isVesselBlocked) {
-          crewStatusHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">🔒 船舶證照逾期禁航</span>`;
-        } else if (filledCrew === reqCrew && reqCrew > 0) {
-          crewStatusHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">✓ 配員齊全 (${filledCrew}/${reqCrew}員)</span>`;
+          crewBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">🔒 船舶證照逾期禁航</span>`;
+        } else if (assignedCount >= totalRequired && totalRequired > 0) {
+          crewBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">✓ 配員齊全 (${assignedCount}/${totalRequired}員)</span>`;
         } else {
-          crewStatusHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">⚠ 缺員待補 (${filledCrew}/${reqCrew}員)</span>`;
+          crewBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">⚠ 缺員待補 (${assignedCount}/${totalRequired}員)</span>`;
         }
 
-        let statusBadge = '';
-        if (isSuspended) {
-          statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">🌊 海象停航 (船員港內待命)</span>`;
-        } else if (isVesselBlocked || isOverCap) {
-          statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">✕ 禁止開航 (${isOverCap ? '超載' : '證照逾期'})</span>`;
-        } else {
-          statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">● 正常准予開航</span>`;
-        }
-
-        const deleteBtnHtml = isExtraVoyage
-          ? `<button onclick="deleteVoyage('${voy.id}')" class="px-2 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">刪除</button>`
-          : '';
-        const dateTagHtml = isExtraVoyage
-          ? `<span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-mono text-[11px] font-bold">${voyDate} 機動加開</span>`
-          : '';
+        let statusPill = v.status === 'weather_suspended'
+          ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">🌊 海象停航 (港內待命)</span>`
+          : (isVesselBlocked
+              ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">✕ 停航鎖定</span>`
+              : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800">● 正常執勤開航</span>`);
 
         return `
-          <tr onclick="openVoyageDetailModal('${voy.id}')" class="hover:bg-sky-50/50 cursor-pointer transition-colors">
+          <tr class="hover:bg-slate-50 ${v.isExtra ? 'bg-purple-50/30' : ''}">
             <td class="py-3.5 px-4">
-              <div class="flex items-center flex-wrap gap-2">
-                <span class="px-2 py-0.5 rounded bg-navy-100 text-navy-800 font-mono text-[11px] font-bold">${voy.id}</span>
-                ${dateTagHtml}
-                <span class="font-bold text-navy-900">${voy.routeLabel}</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono text-xs font-bold text-slate-500">${v.id}</span>
+                ${v.isExtra ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">✨ 機動加開</span>' : ''}
               </div>
-              <p class="text-[11px] text-slate-400 mt-0.5">${voy.note} · 點擊檢視各班次時刻與船員名單</p>
+              <div class="font-bold text-navy-900 mt-0.5">${v.routeName}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${v.note || ''}</div>
             </td>
-            <td class="py-3.5 px-4 font-mono text-xs text-slate-700">${voy.time}</td>
+            <td class="py-3.5 px-4 font-mono text-xs font-semibold text-slate-700">${v.time}</td>
             <td class="py-3.5 px-4">
-              <div class="font-bold text-navy-900">${vName}</div>
-              <div class="text-[11px] text-slate-500">${vessel?.type || ''} · 可載客 <strong>${cap}</strong> 人 <span class="text-slate-400">(定額${totalCap}-配員${crewCount})</span></div>
+              <div class="font-bold text-navy-900 text-xs">${vessel.name.split(' ')[0]}</div>
+              <div class="text-[11px] text-slate-500">可載客 ${effCap} 人 (定額${vessel.capacity}扣配員${vessel.slots.length})</div>
             </td>
-            <td class="py-3.5 px-4 text-xs">
-              <div class="font-mono font-bold ${isOverCap ? 'text-rose-600' : 'text-navy-900'}">${voy.bookedPax} / ${cap} 人 (${loadPct}%)</div>
-              <div class="w-24 h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
-                <div class="h-full ${isOverCap ? 'bg-rose-500' : (loadPct > 85 ? 'bg-amber-500' : 'bg-sky-500')}" style="width: ${Math.min(100, loadPct)}%"></div>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-bold ${isOverCap ? 'text-rose-600' : 'text-navy-900'}">${v.bookedPax} / ${effCap} 人</span>
+                <span class="text-slate-500">${loadPct}%</span>
+              </div>
+              <div class="w-28 h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full ${isOverCap ? 'bg-rose-500' : (loadPct >= 85 ? 'bg-amber-500' : 'bg-sky-600')}" style="width: ${loadPct}%"></div>
               </div>
             </td>
-            <td class="py-3.5 px-4">${crewStatusHtml}</td>
-            <td class="py-3.5 px-4">${statusBadge}</td>
-            <td class="py-3.5 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
-              <div class="inline-flex items-center gap-1.5">
-                <button onclick="openVoyageDetailModal('${voy.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-2xs">
-                  航班與配員
-                </button>
-                <button onclick="openPortClearanceManifest('${voy.id}')" class="px-2.5 py-1.5 rounded-lg bg-navy-50 hover:bg-navy-100 text-navy-800 border border-navy-200 text-xs font-bold">
-                  進出港名單
-                </button>
-                <button onclick="toggleSingleVoyageStatus('${voy.id}')" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${isSuspended ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-amber-300 bg-amber-50 text-amber-800'}">
-                  ${isSuspended ? '復航' : '停航'}
-                </button>
-                ${deleteBtnHtml}
-              </div>
+            <td class="py-3.5 px-4">${crewBadge}</td>
+            <td class="py-3.5 px-4">${statusPill}</td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="jumpToVesselRoster('${vessel.id}')" class="px-3 py-1.5 rounded-lg bg-navy-50 hover:bg-navy-100 text-navy-800 text-xs font-bold transition-colors">
+                檢視 / 調派船員 →
+              </button>
             </td>
           </tr>
         `;
       }).join('');
     }
 
-    function openVoyageDetailModal(voyId) {
-      const voy = dailyVoyagesData.find(v => v.id === voyId);
-      if (!voy) return;
-      const vessel = vesselsData[voy.vesselId];
-      const vName = vessel ? vessel.name : '未指派';
-      const isExtraVoyage = voy.id.startsWith('VOY-EX-');
-      const voyDate = voy.date || currentScheduleDate;
-      const isSuspended = isVoyageSuspendedOnDate(voy.id, currentScheduleDate);
-      const dateSlotsObj = vessel ? getSlotsForVesselOnDate(vessel.id, voyDate) : null;
-      const isEvening = voy.shiftTarget === 'evening' && vessel?.shiftMode === 'split' && dateSlotsObj?.eveningSlots;
-      const targetSlots = !vessel
-        ? []
-        : (isExtraVoyage
-            ? (dateSlotsObj.extraSlots || []).filter(s => s.voyageId === voy.id)
-            : (isEvening ? dateSlotsObj.eveningSlots : dateSlotsObj.slots));
-      const shiftBadgeText = isExtraVoyage
-        ? `機動加開專船 (${voyDate} · ${voy.time})`
-        : (vessel?.shiftMode === 'split'
-            ? (isEvening ? '午晚班配置組 (13:00–17:30)' : '早班配置組 (07:00–12:30)')
-            : '全日單班配置組');
-
-      const sailingsList = Array.isArray(voy.sailings) && voy.sailings.length > 0
-        ? voy.sailings
-        : [{ leg: '機動專船航段', from: voy.routeLabel, to: '依包船/加班計畫航行', depart: voy.time.split('➔')[0]?.trim() || voy.time, arrive: voy.time.split('➔')[1]?.trim() || '返港' }];
-
-      const sailingsHtml = sailingsList.map((s, idx) => `
-        <tr class="hover:bg-slate-50">
-          <td class="p-2 border-b font-mono">${idx + 1}</td>
-          <td class="p-2 border-b font-bold text-navy-900">${s.leg}</td>
-          <td class="p-2 border-b">${s.from} <span class="text-sky-600 font-bold">➔</span> ${s.to}</td>
-          <td class="p-2 border-b font-mono font-bold text-navy-900">${s.depart}</td>
-          <td class="p-2 border-b font-mono text-slate-600">${s.arrive}</td>
-          <td class="p-2 border-b">
-            ${isSuspended
-              ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">海象停航</span>'
-              : '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">準點表定</span>'}
-          </td>
-        </tr>
-      `).join('');
-
-      const crewHtml = targetSlots.map((slot, idx) => {
-        const crew = crewDatabase.find(c => c.id === slot.assignedId);
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-2 border-b font-mono">${idx + 1}</td>
-            <td class="p-2 border-b font-bold text-navy-900">${slot.role}</td>
-            <td class="p-2 border-b text-slate-500">${slot.requiredLevel}</td>
-            <td class="p-2 border-b font-bold ${crew ? 'text-navy-900' : 'text-rose-600'}">${crew ? crew.name : '⚠ 尚未指派人員'}</td>
-            <td class="p-2 border-b">${crew ? crew.nationality : '-'}</td>
-            <td class="p-2 border-b font-mono">${crew ? `${crew.certNo} (${crew.certExpiry})` : '-'}</td>
-            <td class="p-2 border-b">
-              ${crew
-                ? (crew.certStatus === 'expired'
-                    ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">證書已過期</span>'
-                    : '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">✓ 適任合格</span>')
-                : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">待補派</span>'}
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      document.getElementById('preview-modal-title').textContent = `航線航班時刻與當班船員配置明細 — ${voy.routeLabel}`;
-      const effCap = getEffectivePassengerCapacity(vessel);
-      document.getElementById('preview-modal-body').innerHTML = `
-        <div class="space-y-4 text-xs">
-          <div class="p-4 rounded-xl bg-navy-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-sky-500/30 text-sky-200 font-mono font-bold">${voy.id}</span>
-                <span class="text-sm font-bold">${voy.routeLabel}</span>
-              </div>
-              <p class="text-slate-300 mt-1">執行船舶：<strong>${vName}</strong>（${vessel?.type || ''} · 淨可載客 <strong>${effCap}</strong> 人 [總定額 ${vessel?.capacity || 0} 人 － 安全配員 ${vessel?.slots.length || 0} 員]）｜ 班別：<strong>${shiftBadgeText}</strong></p>
-            </div>
-            <button onclick="jumpToVesselRoster('${voy.vesselId}', '${voyDate}')" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-navy-950 font-bold shrink-0 transition-colors">
-              前往調整此船排班 →
-            </button>
-          </div>
-
-          <div class="space-y-2">
-            <h4 class="font-bold text-navy-900 text-sm flex items-center gap-1.5">
-              <span>① 該航線各班次開航與抵達時刻表（共 ${sailingsList.length} 航段）</span>
-            </h4>
-            <div class="overflow-x-auto border border-slate-200 rounded-xl">
-              <table class="w-full text-left">
-                <thead class="bg-slate-100 text-slate-700">
-                  <tr>
-                    <th class="p-2 border-b">序</th>
-                    <th class="p-2 border-b">班次別</th>
-                    <th class="p-2 border-b">起訖港口 / 航段說明</th>
-                    <th class="p-2 border-b">開航時間</th>
-                    <th class="p-2 border-b">預計抵達</th>
-                    <th class="p-2 border-b">狀態</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">${sailingsHtml}</tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <h4 class="font-bold text-navy-900 text-sm flex items-center gap-1.5">
-              <span>② 本航線當班執行船員配置名單（${shiftBadgeText} · 應配 ${targetSlots.length} 員）</span>
-            </h4>
-            <div class="overflow-x-auto border border-slate-200 rounded-xl">
-              <table class="w-full text-left">
-                <thead class="bg-slate-100 text-slate-700">
-                  <tr>
-                    <th class="p-2 border-b">序</th>
-                    <th class="p-2 border-b">配置職務</th>
-                    <th class="p-2 border-b">資格要求</th>
-                    <th class="p-2 border-b">指派船員</th>
-                    <th class="p-2 border-b">國籍</th>
-                    <th class="p-2 border-b">適任證號 / 效期</th>
-                    <th class="p-2 border-b">合規狀態</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">${crewHtml}</tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById('preview-modal').classList.remove('hidden');
-    }
-
-    function jumpToVesselRoster(vesselId, targetDate = currentScheduleDate) {
-      closePreviewModal();
-      switchFleetTab('scheduling');
-      if (targetDate && targetDate !== currentScheduleDate) {
-        changeScheduleDate(targetDate);
-      }
+    function jumpToVesselRoster(vesselId) {
+      currentVesselId = vesselId;
       const sel = document.getElementById('vessel-selector');
       if (sel) sel.value = vesselId;
-      selectVessel(vesselId);
+      switchFleetTab('scheduling');
     }
 
-    function openPortClearanceManifest(voyId) {
-      const voy = dailyVoyagesData.find(v => v.id === voyId);
-      if (!voy) return;
-      const vessel = vesselsData[voy.vesselId];
-      const vName = vessel ? vessel.name : '未指派';
-
-      const rowsHtml = vessel ? vessel.slots.map((slot, i) => {
-        const crew = crewDatabase.find(c => c.id === slot.assignedId);
-        return `
-          <tr>
-            <td class="p-2 border-b font-mono">${i + 1}</td>
-            <td class="p-2 border-b font-bold text-navy-900">${slot.role}</td>
-            <td class="p-2 border-b font-bold">${crew ? crew.name : '<span class="text-rose-600">⚠ 尚未指派</span>'}</td>
-            <td class="p-2 border-b">${crew ? crew.nationality : '-'}</td>
-            <td class="p-2 border-b font-mono">${crew ? crew.certNo : '-'}</td>
-            <td class="p-2 border-b font-mono">${crew ? crew.certExpiry : '-'}</td>
-          </tr>
-        `;
-      }).join('') : '';
-
-      document.getElementById('preview-modal-title').textContent = `航港局 / 海巡安檢「進出港船員申報名單」— ${voy.id}`;
-      const manifestEffCap = getEffectivePassengerCapacity(vessel);
-      document.getElementById('preview-modal-body').innerHTML = `
-        <div class="space-y-3 text-xs">
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>航線名稱：<strong>${voy.routeLabel}</strong></div>
-            <div>執行船舶：<strong>${vName}</strong> (淨可載客 ${manifestEffCap} 人 / 總定額 ${vessel?.capacity || 0} 人)</div>
-            <div>航班時段：<strong>${voy.time}</strong></div>
-            <div>本次載客 / 配員：<strong>旅客 ${voy.bookedPax} 人 ＋ 船員 ${vessel?.slots.length || 0} 人 = 合計 ${voy.bookedPax + (vessel?.slots.length || 0)} 人</strong></div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border border-slate-200">
-              <thead class="bg-slate-100 text-slate-700">
-                <tr>
-                  <th class="p-2 border-b">序</th>
-                  <th class="p-2 border-b">職稱</th>
-                  <th class="p-2 border-b">船員姓名</th>
-                  <th class="p-2 border-b">國籍</th>
-                  <th class="p-2 border-b">船員證 / 適任證號</th>
-                  <th class="p-2 border-b">證書效期</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
-            </table>
-          </div>
-        </div>
-      `;
-      document.getElementById('preview-modal').classList.remove('hidden');
-    }
-
+    // =====================================================================
+    // ADD EXTRA / CHARTER VOYAGE (DATE RANGE SUPPORT + AUTO ROSTER SLOTS)
+    // =====================================================================
     function openAddVoyageModal() {
-      const startInput = document.getElementById('new-voyage-start-date');
-      const endInput = document.getElementById('new-voyage-end-date');
-      const defaultDate = currentScheduleDate || '2026-12-14';
-      if (startInput) startInput.value = defaultDate;
-      if (endInput) {
-        endInput.min = defaultDate;
-        endInput.value = defaultDate;
-      }
-      const vSel = document.getElementById('new-voyage-vessel');
-      if (vSel) {
-        const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
-        vSel.innerHTML = activeVessels.map(v => {
-          const effCap = getEffectivePassengerCapacity(v);
-          const shortName = v.name.split(' ')[0];
-          const warnTag = !v.certValid ? ' · 證照逾期測試' : '';
-          return `<option value="${v.id}">${shortName} (可載客 ${effCap} 人 · 總定額${v.capacity}扣配員${v.slots.length}${warnTag})</option>`;
-        }).join('');
+      const startEl = document.getElementById('new-voyage-start-date');
+      const endEl = document.getElementById('new-voyage-end-date');
+      if (startEl) startEl.value = currentScheduleDate;
+      if (endEl) {
+        endEl.min = currentScheduleDate;
+        endEl.value = currentScheduleDate;
       }
       document.getElementById('add-voyage-modal').classList.remove('hidden');
     }
 
     function syncExtraVoyageEndDateMin(startVal) {
-      const endInput = document.getElementById('new-voyage-end-date');
-      if (!endInput || !startVal) return;
-      endInput.min = startVal;
-      if (!endInput.value || endInput.value < startVal) {
-        endInput.value = startVal;
+      const endEl = document.getElementById('new-voyage-end-date');
+      if (!endEl || !startVal) return;
+      endEl.min = startVal;
+      if (endEl.value < startVal) {
+        endEl.value = startVal;
       }
-    }
-
-    function expandDateRangeList(startStr, endStr) {
-      const dates = [];
-      const cur = new Date(startStr + 'T00:00:00');
-      const end = new Date(endStr + 'T00:00:00');
-      if (isNaN(cur.getTime()) || isNaN(end.getTime()) || cur > end) return [startStr];
-      let safety = 0;
-      while (cur <= end && safety < 62) {
-        const y = cur.getFullYear();
-        const m = String(cur.getMonth() + 1).padStart(2, '0');
-        const d = String(cur.getDate()).padStart(2, '0');
-        dates.push(`${y}-${m}-${d}`);
-        cur.setDate(cur.getDate() + 1);
-        safety++;
-      }
-      return dates;
     }
 
     function closeAddVoyageModal() {
@@ -2573,252 +2407,113 @@
     function submitNewVoyage(e) {
       e.preventDefault();
       const routeSel = document.getElementById('new-voyage-route');
-      const route = routeSel.value;
+      const routeKey = routeSel.value;
       const routeLabel = routeSel.options[routeSel.selectedIndex].text;
-      const startDate = document.getElementById('new-voyage-start-date')?.value || currentScheduleDate || '2026-12-14';
-      const endDate = document.getElementById('new-voyage-end-date')?.value || startDate;
-      const time = document.getElementById('new-voyage-time').value;
-      const bookedPax = Number(document.getElementById('new-voyage-pax').value);
+      const startDateStr = document.getElementById('new-voyage-start-date').value;
+      const endDateStr = document.getElementById('new-voyage-end-date').value;
+      const timeStr = document.getElementById('new-voyage-time').value;
+      const pax = Number(document.getElementById('new-voyage-pax').value);
       const vesselId = document.getElementById('new-voyage-vessel').value;
+
+      if (endDateStr < startDateStr) {
+        showToast('日期區間錯誤', '結束執行日期不可早於起始執行日期！');
+        return;
+      }
+
       const vessel = vesselsData[vesselId];
+      if (!vessel) return;
 
-      if (endDate < startDate) {
+      if (!vessel.certValid && blockVesselOnExpiry) {
         showComplianceAlert(
-          '【日期區間錯誤】',
-          `結束執行日期 (${endDate}) 不可早於起始執行日期 (${startDate})，請重新選擇！`,
+          '【檢核 1 阻斷】所選船舶證照已過期，禁止加開航班',
+          `「${vessel.name}」的法定安全管理證書已過期，請改派「吉順拾號」或「南北之星」執行本次加開航次！`,
           { type: 'error' }
         );
         return;
       }
 
-      closeAddVoyageModal();
-
-      if (vessel && !vessel.certValid && blockVesselOnExpiry) {
-        showComplianceAlert(
-          '【派船檢核阻斷】船舶法定證照逾期禁航鎖定',
-          `「${vessel.name}」法定證照已過期遭禁航鎖定，無法排入機動加班航次！`,
-          { type: 'error' }
-        );
-        return;
-      }
       const effCap = getEffectivePassengerCapacity(vessel);
-      if (vessel && bookedPax > effCap) {
+      if (pax > effCap) {
         showComplianceAlert(
-          '【超過船舶淨可載客上限警告】',
-          `預估載客 ${bookedPax} 人超過「${vessel.name.split(' ')[0]}」淨可載客上限 (${effCap} 人，已扣除安全配員 ${vessel.slots.length} 員)，請改派大型客輪！`,
+          '【載客定額超限警示】預估人數超過淨可載客上限',
+          `「${vessel.name}」總定額 ${vessel.capacity} 人扣除安全配員 ${vessel.slots.length} 人後，淨可載客上限為 ${effCap} 人，預估 ${pax} 人已超出上限，請改派較大型客輪！`,
           { type: 'error' }
         );
         return;
       }
 
-      const dateList = expandDateRangeList(startDate, endDate);
-      const rangeLabel = dateList.length > 1 ? `${startDate} ~ ${endDate} (共 ${dateList.length} 天)` : startDate;
-      const cleanRouteShort = routeLabel.replace(/\s*\(.*?\)\s*/g, '').trim();
+      // 產生起訖區間內的每一天日期陣列
+      const targetDates = [];
+      let cursor = new Date(startDateStr + 'T00:00:00');
+      const endObj = new Date(endDateStr + 'T00:00:00');
+      let safetyGuard = 0;
+      while (cursor <= endObj && safetyGuard < 60) {
+        const y = cursor.getFullYear();
+        const m = String(cursor.getMonth() + 1).padStart(2, '0');
+        const d = String(cursor.getDate()).padStart(2, '0');
+        targetDates.push(`${y}-${m}-${d}`);
+        cursor.setDate(cursor.getDate() + 1);
+        safetyGuard++;
+      }
 
-      dateList.forEach(dStr => {
-        const newVoyId = 'VOY-EX-' + Math.floor(10 + Math.random() * 89) + '-' + dStr.slice(8);
-        dailyVoyagesData.push({
-          id: newVoyId,
+      targetDates.forEach((dStr, idx) => {
+        const voyId = 'VOY-EX-' + String(Math.floor(100 + Math.random() * 900) + idx);
+        customVoyagesList.push({
+          id: voyId,
           date: dStr,
-          route,
-          routeLabel,
-          time,
+          route: routeKey,
+          routeName: routeLabel,
+          time: timeStr,
           vesselId,
-          bookedPax,
+          shiftType: 'extra',
+          isExtra: true,
+          bookedPax: pax,
           status: 'scheduled',
-          note: `機動加開 / 包船專線 (${rangeLabel})`
+          note: `區間機動加開專船 (${startDateStr} ~ ${endDateStr})`
         });
 
-        // 同步在該船區間內每一天的排班表中長出專屬職務配置列 (extraSlots)
         const dateSlotsObj = getSlotsForVesselOnDate(vesselId, dStr);
         if (!Array.isArray(dateSlotsObj.extraSlots)) {
           dateSlotsObj.extraSlots = [];
         }
-        vessel.slots.forEach(s => {
+        const shortTitle = routeLabel.split(' ')[0];
+        vessel.slots.forEach(baseSlot => {
           dateSlotsObj.extraSlots.push({
-            voyageId: newVoyId,
-            voyageLabel: `✨ ${cleanRouteShort} (${time})`,
-            dept: s.dept,
-            role: s.role,
-            requiredLevel: s.requiredLevel,
-            assignedId: null
+            dept: baseSlot.dept,
+            role: baseSlot.role,
+            requiredLevel: baseSlot.requiredLevel,
+            assignedId: null,
+            voyageId: voyId,
+            voyageLabel: `✨ ${shortTitle} (${timeStr})`
           });
         });
       });
 
-      renderVoyageScheduleTable();
-      renderRosterTable();
+      closeAddVoyageModal();
+      changeScheduleDate(startDateStr);
 
       showComplianceAlert(
-        `已成功加開「${routeLabel}」區間航班並同步建立排班表！`,
-        `系統已在「${vessel.name.split(' ')[0]}」於【${rangeLabel}】每日的安全配置排班表中自動新增 ${vessel.slots.length} 個專船職務列（預設留空待派）。您可以立即前往逐日指定專船船員，或執行一鍵自動推薦排班！`,
+        `【區間專船建立成功 · 共 ${targetDates.length} 天】已同步新增專船排班列`,
+        `已為「${vessel.name.split(' ')[0]}」建立 ${startDateStr} 至 ${endDateStr}（共 ${targetDates.length} 天）之「${routeLabel}」，並已自動於該船排班表最下方產生專船職務配置列，請立即前往指定執勤船員！`,
         {
           type: 'warning',
           extraActionHtml: `
-            <button onclick="dismissComplianceAlert(); jumpToVesselRoster('${vesselId}', '${startDate}')" class="px-3.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shadow-2xs transition-colors">
-              立即前往「${vessel.name.split(' ')[0]}」(${startDate}) 排班配置表 →
+            <button onclick="dismissComplianceAlert(); jumpToVesselRoster('${vesselId}');" class="px-3.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-bold shadow-2xs transition-colors">
+              立即前往「${vessel.name.split(' ')[0]}」排班配置表指定船員 →
             </button>
           `
         }
       );
-      showToast('已成功加開區間機動航班', `已排入【${rangeLabel}】「${routeLabel}」，每日排班表皆已同步新增專屬配置列！`);
     }
 
     // =====================================================================
-    // FLEET AUTO-SCHEDULING & 5-POINT COMPLIANCE ENGINE
+    // ROSTER TABLE & MONTHLY SCHEDULE MATRIX
     // =====================================================================
-    function appendAuditLog(msg, colorClass = 'text-slate-300') {
-      const logBox = document.getElementById('schedule-audit-log');
-      if (!logBox) return;
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-      const line = document.createElement('div');
-      line.className = colorClass;
-      line.textContent = `[${timeStr}] ${msg}`;
-      logBox.prepend(line);
-    }
-
-    function selectVessel(vesselId) {
-      currentVesselId = vesselId;
+    function selectVessel(vid) {
+      currentVesselId = vid;
       lastViolationCheckNum = null;
       dismissComplianceAlert();
       renderRosterTable();
-    }
-
-    function ensureDateScheduleInitialized(dateStr) {
-      if (dateStr === '2026-12-14') return;
-      if (!scheduledRostersByDate[dateStr]) {
-        scheduledRostersByDate[dateStr] = {};
-        Object.keys(vesselsData).forEach(vid => {
-          const baseV = vesselsData[vid];
-          scheduledRostersByDate[dateStr][vid] = {
-            slots: baseV.slots.map(s => {
-              const crew = crewDatabase.find(c => c.id === s.assignedId);
-              // 外籍固定船船員保留，本國輪休人員在未來預排日預設先留空（若當日無休假衝突則可一鍵帶入或自動排班）
-              const keepFixed = crew && crew.fixedVessel === vid;
-              return { ...s, assignedId: keepFixed ? s.assignedId : null };
-            }),
-            eveningSlots: baseV.eveningSlots
-              ? baseV.eveningSlots.map(s => ({ ...s, assignedId: null }))
-              : [],
-            extraSlots: []
-          };
-        });
-      }
-    }
-
-    function getSlotsForVesselOnDate(vesselId, dateStr = currentScheduleDate) {
-      const baseV = vesselsData[vesselId];
-      if (!baseV) return { slots: [], eveningSlots: [], extraSlots: [] };
-      if (dateStr === '2026-12-14') {
-        if (!Array.isArray(baseV.extraSlots)) baseV.extraSlots = [];
-        return { slots: baseV.slots, eveningSlots: baseV.eveningSlots || [], extraSlots: baseV.extraSlots };
-      }
-      ensureDateScheduleInitialized(dateStr);
-      if (!scheduledRostersByDate[dateStr][vesselId]) {
-        scheduledRostersByDate[dateStr][vesselId] = {
-          slots: baseV.slots.map(s => ({ ...s, assignedId: null })),
-          eveningSlots: (baseV.eveningSlots || []).map(s => ({ ...s, assignedId: null })),
-          extraSlots: []
-        };
-      }
-      if (!Array.isArray(scheduledRostersByDate[dateStr][vesselId].extraSlots)) {
-        scheduledRostersByDate[dateStr][vesselId].extraSlots = [];
-      }
-      return scheduledRostersByDate[dateStr][vesselId];
-    }
-
-    function changeScheduleDate(dateStr) {
-      if (!dateStr) return;
-      currentScheduleDate = dateStr;
-      const picker = document.getElementById('schedule-date-picker');
-      if (picker && picker.value !== dateStr) picker.value = dateStr;
-      const vPicker = document.getElementById('voyage-date-picker');
-      if (vPicker && vPicker.value !== dateStr) vPicker.value = dateStr;
-
-      // 同步更新兩個看板的快速日期按鈕樣式
-      ['2026-12-14', '2026-12-15', '2026-12-18', '2026-12-20'].forEach(d => {
-        const btn = document.getElementById(`qdate-${d}`);
-        if (btn) {
-          btn.className = d === dateStr
-            ? 'px-2.5 py-1.5 rounded-lg font-bold bg-navy-900 text-white transition-colors'
-            : 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
-        }
-        const vBtn = document.getElementById(`vqdate-${d}`);
-        if (vBtn) {
-          vBtn.className = d === dateStr
-            ? 'px-2.5 py-1 rounded-lg font-bold bg-navy-900 text-white transition-colors'
-            : 'px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors';
-        }
-      });
-
-      const vDateBadge = document.getElementById('voyage-date-badge');
-      if (vDateBadge) {
-        vDateBadge.textContent = dateStr === '2026-12-14'
-          ? '檢視中：2026-12-14 (當日基準航班與配員狀態)'
-          : `提前調度模式：${dateStr} 航班與當日配員狀態`;
-      }
-
-      const statusPill = document.getElementById('schedule-date-status-pill');
-      const copyBtn = document.getElementById('btn-copy-baseline');
-      if (dateStr === '2026-12-14') {
-        if (statusPill) {
-          statusPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200';
-          statusPill.textContent = '目前檢視：2026-12-14 (當日基準班表)';
-        }
-        if (copyBtn) copyBtn.classList.add('hidden');
-      } else {
-        ensureDateScheduleInitialized(dateStr);
-        if (statusPill) {
-          statusPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200';
-          statusPill.textContent = `提前預排模式：${dateStr} (獨立班表存檔)`;
-        }
-        if (copyBtn) copyBtn.classList.remove('hidden');
-      }
-
-      // 若切換到 2027-01 月份，整月矩陣也自動同步切換
-      if (dateStr.startsWith('2027-01') && fleetMatrixMonth !== '2027-01') {
-        switchFleetMatrixMonth('2027-01');
-      } else if (dateStr.startsWith('2026-12') && fleetMatrixMonth !== '2026-12') {
-        switchFleetMatrixMonth('2026-12');
-      }
-
-      lastViolationCheckNum = null;
-      dismissComplianceAlert();
-      renderVoyageScheduleTable();
-      renderRosterTable();
-      appendAuditLog(`[切換調度日期] 已切換至 ${dateStr} 航班與班表檢視與預排作業。`, 'text-sky-300');
-    }
-
-    function copyBaselineToSelectedDate() {
-      if (currentScheduleDate === '2026-12-14') return;
-      const vessel = vesselsData[currentVesselId];
-      if (!vessel) return;
-      const targetObj = getSlotsForVesselOnDate(currentVesselId, currentScheduleDate);
-      let skippedCount = 0;
-
-      targetObj.slots.forEach((slot, idx) => {
-        const baseAssignedId = vessel.slots[idx]?.assignedId;
-        if (!baseAssignedId) {
-          slot.assignedId = null;
-          return;
-        }
-        const crew = crewDatabase.find(c => c.id === baseAssignedId);
-        if (crew && !isCrewOnLeaveOnDate(crew, currentScheduleDate) && !findDoubleBookedVessel(crew.id, currentVesselId, currentScheduleDate)) {
-          slot.assignedId = baseAssignedId;
-        } else {
-          slot.assignedId = null;
-          skippedCount++;
-        }
-      });
-
-      renderRosterTable();
-      showToast(
-        `已將預設班表帶入 ${currentScheduleDate}`,
-        skippedCount > 0
-          ? `已自動過濾 ${skippedCount} 名在 ${currentScheduleDate} 休假或已排他船之人員（留空待補）。`
-          : `已將「${vessel.name.split(' ')[0]}」標準配置人員帶入 ${currentScheduleDate} 班表！`
-      );
     }
 
     function setVesselShiftMode(mode) {
@@ -2826,470 +2521,103 @@
       if (!vessel) return;
       vessel.shiftMode = mode;
       renderRosterTable();
-      const shortName = vessel.name.split(' ')[0];
-      showToast(
-        mode === 'split' ? '已切換為「早晚兩班制」' : '已切換為「全日單班制」',
-        mode === 'split'
-          ? `「${shortName}」已啟用早班 (07:00-12:30) 與午晚班 (13:00-17:30) 兩組輪替排班，避免高頻率航線工時超時！`
-          : `「${shortName}」已切換為單一全日航次配置制（適用小三通或莒光航線）。`
-      );
-    }
-
-    function getActiveDisplaySlots(vessel, dateStr = currentScheduleDate) {
-      if (!vessel) return [];
-      const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, dateStr);
-      const daySlots = dateSlotsObj.slots.map((s, idx) => ({
-        ...s,
-        shiftType: 'day',
-        slotIndex: idx,
-        shiftLabel: vessel.shiftMode === 'split' ? '早班 (07:00-12:30)' : '全日航次班'
-      }));
-
-      let combined = [...daySlots];
-
-      if (vessel.shiftMode === 'split') {
-        if (!dateSlotsObj.eveningSlots || dateSlotsObj.eveningSlots.length === 0) {
-          dateSlotsObj.eveningSlots = dateSlotsObj.slots.map(s => ({ dept: s.dept, role: s.role, requiredLevel: s.requiredLevel, assignedId: null }));
-        }
-        const eveSlots = dateSlotsObj.eveningSlots.map((s, idx) => ({
-          ...s,
-          shiftType: 'evening',
-          slotIndex: idx,
-          shiftLabel: '午晚班 (13:00-17:30)'
-        }));
-        combined = combined.concat(eveSlots);
-      }
-
-      if (Array.isArray(dateSlotsObj.extraSlots) && dateSlotsObj.extraSlots.length > 0) {
-        const extraDisplay = dateSlotsObj.extraSlots.map((s, idx) => ({
-          ...s,
-          shiftType: 'extra',
-          slotIndex: idx,
-          shiftLabel: s.voyageLabel || '✨ 機動加開專船'
-        }));
-        combined = combined.concat(extraDisplay);
-      }
-
-      return combined;
-    }
-
-    function findDoubleBookedVessel(crewId, excludeVesselId, dateStr = currentScheduleDate) {
-      for (const v of Object.values(vesselsData)) {
-        if (v.id === excludeVesselId || v.active === false) continue;
-        const dateSlotsObj = getSlotsForVesselOnDate(v.id, dateStr);
-        const matchedSlot = dateSlotsObj.slots.find(s => s.assignedId === crewId);
-        if (matchedSlot) {
-          return { vessel: v, role: matchedSlot.role };
-        }
-        if (v.shiftMode === 'split' && dateSlotsObj.eveningSlots) {
-          const matchedEveSlot = dateSlotsObj.eveningSlots.find(s => s.assignedId === crewId);
-          if (matchedEveSlot) {
-            return { vessel: v, role: matchedEveSlot.role };
-          }
-        }
-        if (Array.isArray(dateSlotsObj.extraSlots)) {
-          const matchedExtraSlot = dateSlotsObj.extraSlots.find(s => s.assignedId === crewId);
-          if (matchedExtraSlot) {
-            return { vessel: v, role: `${matchedExtraSlot.role} (加開專船)` };
-          }
-        }
-      }
-      return null;
-    }
-
-    function findSameVesselCrossShift(crewId, vessel, targetShiftType, dateStr = currentScheduleDate, targetSlotIndex = null) {
-      if (!vessel) return null;
-      const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, dateStr);
-
-      if (targetShiftType === 'extra') {
-        const inDay = dateSlotsObj.slots.find(s => s.assignedId === crewId);
-        if (inDay) {
-          return {
-            otherShiftType: 'day',
-            otherShiftLabel: vessel.shiftMode === 'split' ? '早班 (07:00-12:30)' : '日間定期航班',
-            role: inDay.role
-          };
-        }
-        if (vessel.shiftMode === 'split' && dateSlotsObj.eveningSlots) {
-          const inEve = dateSlotsObj.eveningSlots.find(s => s.assignedId === crewId);
-          if (inEve) {
-            return {
-              otherShiftType: 'evening',
-              otherShiftLabel: '午晚班 (13:00-17:30)',
-              role: inEve.role
-            };
-          }
-        }
-        if (Array.isArray(dateSlotsObj.extraSlots)) {
-          const targetSlot = targetSlotIndex !== null ? dateSlotsObj.extraSlots[targetSlotIndex] : null;
-          const inOtherExtra = dateSlotsObj.extraSlots.find((s, idx) =>
-            idx !== targetSlotIndex && (!targetSlot || s.voyageId !== targetSlot.voyageId) && s.assignedId === crewId
-          );
-          if (inOtherExtra) {
-            return {
-              otherShiftType: 'extra',
-              otherShiftLabel: inOtherExtra.voyageLabel || '其他加開專船',
-              role: inOtherExtra.role
-            };
-          }
-        }
-        return null;
-      }
-
-      if (Array.isArray(dateSlotsObj.extraSlots)) {
-        const inExtra = dateSlotsObj.extraSlots.find(s => s.assignedId === crewId);
-        if (inExtra) {
-          return {
-            otherShiftType: 'extra',
-            otherShiftLabel: inExtra.voyageLabel || '機動加開專船',
-            role: inExtra.role
-          };
-        }
-      }
-
-      if (vessel.shiftMode !== 'split' || !dateSlotsObj.eveningSlots) return null;
-      const otherShiftType = targetShiftType === 'evening' ? 'day' : 'evening';
-      const otherSlots = otherShiftType === 'evening' ? dateSlotsObj.eveningSlots : dateSlotsObj.slots;
-      const matched = otherSlots.find(s => s.assignedId === crewId);
-      if (matched) {
-        return {
-          otherShiftType,
-          otherShiftLabel: otherShiftType === 'day' ? '早班 (07:00-12:30)' : '午晚班 (13:00-17:30)',
-          role: matched.role
-        };
-      }
-      return null;
-    }
-
-    function getCurrentVesselDoubleBookings(vessel, dateStr = currentScheduleDate) {
-      if (!vessel) return [];
-      const conflicts = [];
-      const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, dateStr);
-      dateSlotsObj.slots.forEach(slot => {
-        if (!slot.assignedId) return;
-        const crew = crewDatabase.find(c => c.id === slot.assignedId);
-        const other = findDoubleBookedVessel(slot.assignedId, vessel.id, dateStr);
-        if (crew && other) {
-          conflicts.push({ crew, otherVessel: other.vessel, otherRole: other.role });
-        }
-      });
-      return conflicts;
-    }
-
-    // 統一判定某船員在指定日期是否為「預設輪休日」（排除基準在船日 12/14 並與月矩陣100%同步）
-    function isDefaultRotationRestDay(crew, dateStr) {
-      if (!crew || crew.fixedVessel) return false;
-      const parts = dateStr.split('-');
-      if (parts.length !== 3) return false;
-      const d = parseInt(parts[2], 10);
-      if (dateStr === '2026-12-14') return false; // 基準日 12/14 預設在船班表人員均為執勤日
-      const crewNum = parseInt(crew.id.replace(/\D/g, ''), 10) || 1;
-      const mod = (d + crewNum * 2) % 7;
-      return (mod === 0 || mod === 1);
-    }
-
-    function isCrewOnLeaveOnDate(crew, dateStr = currentScheduleDate) {
-      if (crew.onLeaveDates && crew.onLeaveDates.includes(dateStr)) return true;
-      if (leaveRequests.some(r => r.crewName === crew.name && r.date === dateStr && (r.status === 'approved' || r.status === 'pending'))) return true;
-      return isDefaultRotationRestDay(crew, dateStr);
-    }
-
-    function validateCrewAssignment(crew, vessel, slot, shiftType = 'day', dateStr = currentScheduleDate) {
-      if (!vessel || vessel.active === false || (!vessel.certValid && blockVesselOnExpiry)) {
-        return {
-          valid: false,
-          checkNum: 1,
-          title: '【檢核 1 阻斷】不符合船舶安全配置與適航規範',
-          msg: `目標船舶「${vessel ? vessel.name : ''}」目前因法定證照逾期遭系統禁航鎖定（或已停用），禁止排入任何船員與航班！`
-        };
-      }
-
-      if (crew.certStatus === 'expired') {
-        return {
-          valid: false,
-          checkNum: 2,
-          title: '【檢核 2 阻斷】船員適任證書已過期',
-          msg: `船員「${crew.name}」的${crew.level}證書（證號：${crew.certNo}）已於 ${crew.certExpiry} 逾期，系統已自動鎖定並禁止排入航班！`
-        };
-      }
-      if (!crew.eligibleVessels.includes(vessel.id)) {
-        return {
-          valid: false,
-          checkNum: 2,
-          title: '【檢核 2 阻斷】不符合該船舶任職資格',
-          msg: `船員「${crew.name}」的任職資格清單未包含「${vessel.name}」，請先至系統管理端確認船型適任資格。`
-        };
-      }
-
-      const doubleBooked = findDoubleBookedVessel(crew.id, vessel.id, dateStr);
-      if (doubleBooked) {
-        return {
-          valid: true,
-          warningOnly: true,
-          warningType: 'cross_vessel',
-          checkNum: 3,
-          otherVesselId: doubleBooked.vessel.id,
-          otherVesselName: doubleBooked.vessel.name,
-          otherRole: doubleBooked.role,
-          title: `【檢核 3 警示】${dateStr} 偵測到同一時間重複排入兩艘船（已允許人工調整）`,
-          msg: `船員「${crew.name}」於 ${dateStr} 同時排定於「${doubleBooked.vessel.name}」擔任「${doubleBooked.role}」以及本船「${vessel.name}」。已依您的操作完成手動指派，請記得調整原船班表或直接點擊下方按鈕解除原船指派！`
-        };
-      }
-
-      if (isCrewOnLeaveOnDate(crew, dateStr)) {
-        return {
-          valid: false,
-          checkNum: 4,
-          title: `【檢核 4 阻斷】船員於 ${dateStr} 處於休假檔期衝突`,
-          msg: `船員「${crew.name}」在 ${dateStr} 已有「已核准輪休 / 待審申請 / 強制排休」紀錄，系統自動阻斷重複指派上船！`
-        };
-      }
-
-      if (crew.fixedVessel && crew.fixedVessel !== vessel.id) {
-        const fixedVName = vesselsData[crew.fixedVessel]?.name || crew.fixedVessel;
-        return {
-          valid: false,
-          checkNum: 5,
-          title: '【檢核 5 阻斷】違反外籍船員固定船舶配置制度',
-          msg: `外籍船員「${crew.name}」屬固定船舶配置制，僅能派駐於「${fixedVName}」，不可跨船排入「${vessel.name}」。`
-        };
-      }
-      if (crew.conflictReason) {
-        return {
-          valid: false,
-          checkNum: 5,
-          title: '【檢核 5 阻斷】偵測到其他排班與工時休息衝突',
-          msg: `無法指派「${crew.name}」：${crew.conflictReason}。`
-        };
-      }
-
-      const crossShift = findSameVesselCrossShift(crew.id, vessel, shiftType, dateStr);
-      if (crossShift) {
-        const targetShiftLabel = shiftType === 'extra'
-          ? '機動加開 / 夜航專船'
-          : (shiftType === 'evening' ? '午晚班 (13:00-17:30)' : '早班 (07:00-12:30)');
-        return {
-          valid: true,
-          warningOnly: true,
-          warningType: 'cross_shift',
-          checkNum: 5,
-          otherShiftLabel: crossShift.otherShiftLabel,
-          title: `【連班 / 夜航加開支援提醒】${dateStr} 同一船員跨班次連續執勤`,
-          msg: `缺員代班支援：船員「${crew.name}」於 ${dateStr} 已排定於本船「${crossShift.otherShiftLabel}」，現同時兼任「${targetShiftLabel}」。系統已允許此次人工指派，請留意當日累計航行工時與法定休息時間（24小時內至少休息10小時）！`
-        };
-      }
-
-      return { valid: true };
-    }
-
-    function renderFiveChecksDashboard() {
-      const listEl = document.getElementById('five-checks-status-list');
-      if (!listEl) return;
-
-      const vessel = vesselsData[currentVesselId];
-      const displaySlots = getActiveDisplaySlots(vessel, currentScheduleDate);
-      const unfilledCount = displaySlots.filter(s => !s.assignedId).length;
-      const vesselBlocked = vessel && !vessel.certValid && blockVesselOnExpiry;
-      const doubleBookings = getCurrentVesselDoubleBookings(vessel, currentScheduleDate);
-      const crossShiftCrews = [];
-      const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, currentScheduleDate);
-      if (vessel && vessel.shiftMode === 'split' && dateSlotsObj.eveningSlots) {
-        dateSlotsObj.eveningSlots.forEach(es => {
-          if (es.assignedId && dateSlotsObj.slots.some(ds => ds.assignedId === es.assignedId)) {
-            const c = crewDatabase.find(item => item.id === es.assignedId);
-            if (c && !crossShiftCrews.includes(c.name)) crossShiftCrews.push(c.name);
-          }
-        });
-      }
-
-      const checks = [
-        {
-          num: 1,
-          name: '1. 是否符合三大部門安全配置 (含事務人員定額)',
-          desc: vesselBlocked
-            ? '船舶證照逾期禁航鎖定'
-            : `艙面+輪機+事務(每100名乘客配1名，未滿100計1人) · ${unfilledCount > 0 ? `尚缺 ${unfilledCount} 員` : '全數法定配員達標'}`,
-          state: (lastViolationCheckNum === 1 || vesselBlocked) ? 'error' : (unfilledCount > 0 ? 'warn' : 'ok')
-        },
-        {
-          num: 2,
-          name: '2. 是否符合 STCW 適任與安全訓練資格',
-          desc: '比對 STCW 適任證書、高速客輪雙人瞭望與群眾危機管理資格',
-          state: lastViolationCheckNum === 2 ? 'error' : 'ok'
-        },
-        {
-          num: 3,
-          name: '3. 是否同時排入兩艘船',
-          desc: doubleBookings.length > 0
-            ? `警示：${doubleBookings.map(d => `${d.crew.name} 同時排於 ${d.otherVessel.name.split(' ')[0]}`).join('、')}`
-            : '跨船隊即時偵測重複派船（重複時跳警示供手動調整）',
-          state: doubleBookings.length > 0 ? 'warn' : 'ok'
-        },
-        {
-          num: 4,
-          name: '4. 是否處於休假中',
-          desc: '連動核准休假與強制輪休檔期防呆',
-          state: lastViolationCheckNum === 4 ? 'error' : 'ok'
-        },
-        {
-          num: 5,
-          name: '5. 法定休息時間與排班衝突 (24h休10h / 7天休77h)',
-          desc: crossShiftCrews.length > 0
-            ? `連班支援提醒：${crossShiftCrews.join('、')} 兼任早/午晚兩班（須確保24h內休息≥10h、7天≥77h）`
-            : '嚴格檢核 24小時內休息≥10h、7天內≥77h 及外籍固定船綁定',
-          state: lastViolationCheckNum === 5 ? 'error' : (crossShiftCrews.length > 0 ? 'warn' : 'ok')
-        }
-      ];
-
-      listEl.innerHTML = checks.map(c => {
-        let rowStyle = 'bg-emerald-50/70 border-emerald-200 text-emerald-950';
-        let badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">✓ 檢核通過</span>`;
-
-        if (c.state === 'error') {
-          rowStyle = 'bg-rose-50 border-rose-300 text-rose-950 ring-1 ring-rose-300';
-          badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">✕ 阻斷衝突</span>`;
-        } else if (c.state === 'warn') {
-          rowStyle = 'bg-amber-50/90 border-amber-300 text-amber-950';
-          badgeHtml = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">⚠ 警示確認</span>`;
-        }
-
-        return `
-          <li class="p-2.5 rounded-xl border ${rowStyle} flex items-center justify-between gap-2 transition-all">
-            <div>
-              <p class="font-bold">${c.name}</p>
-              <p class="text-[11px] opacity-80 mt-0.5">${c.desc}</p>
-            </div>
-            <div class="shrink-0">${badgeHtml}</div>
-          </li>
-        `;
-      }).join('');
+      renderVoyageScheduleTable();
     }
 
     function renderRosterTable() {
       const vessel = vesselsData[currentVesselId];
       if (!vessel) return;
 
-      document.getElementById('roster-vessel-name').textContent = `${vessel.name.split(' ')[0]} · ${currentScheduleDate}`;
-      const reqPurserCount = Math.ceil((vessel.capacity || 100) / 100);
-      const effCap = getEffectivePassengerCapacity(vessel);
-      const breakdownEl = document.getElementById('roster-dept-breakdown');
-      if (breakdownEl) {
-        breakdownEl.textContent = `排班日期：${currentScheduleDate} ｜ 總定額 ${vessel.capacity} 人 － 安全配員 ${vessel.slots.length} 員 = 淨可載客 ${effCap} 人（每100名乘客應配1名事務人員 = 至少 ${reqPurserCount} 名事務/安全疏導員 · 高速航行須執行雙人瞭望）`;
-      }
-      const statusBadge = document.getElementById('vessel-status-badge');
+      document.getElementById('roster-vessel-name').textContent = `${vessel.name.split(' ')[0]} (${currentScheduleDate})`;
+      document.getElementById('matrix-vessel-name').textContent = vessel.name.split(' ')[0];
 
-      // 更新早晚班切換按鈕狀態
+      // 同步排班制度按鈕外觀
       const btnSingle = document.getElementById('shift-mode-btn-single');
       const btnSplit = document.getElementById('shift-mode-btn-split');
       if (btnSingle && btnSplit) {
-        const isSplit = vessel.shiftMode === 'split';
-        btnSingle.className = !isSplit
+        btnSingle.className = vessel.shiftMode === 'single'
           ? 'px-2.5 py-1.5 rounded-lg font-bold bg-white text-navy-900 shadow-2xs transition-all'
           : 'px-2.5 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-navy-900 transition-all';
-        btnSplit.className = isSplit
-          ? 'px-2.5 py-1.5 rounded-lg font-bold bg-sky-600 text-white shadow-2xs transition-all'
+        btnSplit.className = vessel.shiftMode === 'split'
+          ? 'px-2.5 py-1.5 rounded-lg font-bold bg-white text-navy-900 shadow-2xs transition-all'
           : 'px-2.5 py-1.5 rounded-lg font-semibold text-slate-600 hover:text-navy-900 transition-all';
       }
 
-      if (!vessel.certValid && blockVesselOnExpiry) {
-        statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300';
-        statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-600 animate-ping"></span> 船舶證照逾期 · 已禁止排入航班`;
-      } else {
-        statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> 船舶證照有效 · 允許排入航班`;
+      // 船舶證照狀態徽章
+      const statusBadge = document.getElementById('vessel-status-badge');
+      if (statusBadge) {
+        if (!vessel.certValid && blockVesselOnExpiry) {
+          statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+          statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-600"></span>船舶證照已過期 · 禁航鎖定`;
+        } else {
+          statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>船舶證照有效 · 允許排入航班`;
+        }
       }
 
       const displaySlots = getActiveDisplaySlots(vessel, currentScheduleDate);
-      const dateSlotsObj = getSlotsForVesselOnDate(vessel.id, currentScheduleDate);
-      let filledCount = 0;
+      const assignedCount = displaySlots.filter(s => Boolean(s.assignedId)).length;
+      const totalCount = displaySlots.length;
+      const compBadge = document.getElementById('manning-completion-badge');
+      if (compBadge) {
+        compBadge.textContent = `${assignedCount} / ${totalCount} 員`;
+        compBadge.className = assignedCount >= totalCount
+          ? 'text-sm font-bold text-emerald-600'
+          : 'text-sm font-bold text-amber-600';
+      }
+
       const tbody = document.getElementById('roster-table-body');
-      tbody.innerHTML = displaySlots.map(slot => {
-        const crew = crewDatabase.find(c => c.id === slot.assignedId);
-        if (crew) filledCount++;
-
-        const doubleBooked = crew ? findDoubleBookedVessel(crew.id, vessel.id, currentScheduleDate) : null;
-        const crossShift = crew ? findSameVesselCrossShift(crew.id, vessel, slot.shiftType, currentScheduleDate, slot.slotIndex) : null;
-        const deptBadge = slot.dept
-          ? `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${slot.dept.includes('事務') ? 'bg-teal-100 text-teal-800' : (slot.dept.includes('輪機') ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700')} mr-1">${slot.dept}</span>`
-          : '';
-        let shiftPill = '';
-        if (slot.shiftType === 'extra') {
-          shiftPill = `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200 mr-1.5">${slot.shiftLabel}</span>`;
-        } else if (vessel.shiftMode === 'split') {
-          shiftPill = slot.shiftType === 'day'
-            ? `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 mr-1.5">☀ ${slot.shiftLabel}</span>`
-            : `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 mr-1.5">🌙 ${slot.shiftLabel}</span>`;
-        }
-
-        let crewCell = `<span class="text-slate-400 italic text-xs">-- 尚未指派人員 --</span>`;
-        let natCell = `<span class="text-xs text-slate-400">-</span>`;
-        let certCell = `<span class="text-xs text-slate-400">待比對</span>`;
-
-        if (crew) {
-          const doubleTag = doubleBooked
-            ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">⚠ 同時排於 ${doubleBooked.vessel.name.split(' ')[0]}</span>`
-            : '';
-          const otherShiftShort = crossShift
-            ? (crossShift.otherShiftType === 'extra' ? '加開專船' : (crossShift.otherShiftType === 'day' ? '早班' : '午晚班'))
-            : '';
-          const crossShiftTag = crossShift
-            ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">⏰ 連班支援 (兼任${otherShiftShort})</span>`
-            : '';
-          crewCell = `
-            <div class="flex flex-wrap items-center gap-1">
-              <span class="font-bold text-navy-900">${crew.name}</span>
-              ${doubleTag}
-              ${crossShiftTag}
-            </div>
-            <div class="text-[11px] text-slate-500">${crew.level}</div>
-          `;
-          natCell = crew.fixedVessel
-            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${crew.nationality} · 固定配置</span>`
-            : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700">${crew.nationality} · 輪休制</span>`;
-
-          if (crew.certStatus === 'expired') {
-            certCell = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">已過期 (${crew.certExpiry})</span>`;
-          } else if (crew.certStatus === 'warn30') {
-            certCell = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">30天內到期 (${crew.certExpiry})</span>`;
-          } else {
-            certCell = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">✓ 有效 (${crew.certExpiry})</span>`;
+      if (tbody) {
+        tbody.innerHTML = displaySlots.map(slot => {
+          const crew = slot.assignedId ? crewDatabase.find(c => c.id === slot.assignedId) : null;
+          let shiftPill = '';
+          if (slot.shiftType === 'extra') {
+            shiftPill = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-100 text-purple-800">${slot.shiftLabel}</span>`;
+          } else if (vessel.shiftMode === 'split') {
+            shiftPill = slot.shiftType === 'evening'
+              ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800">午晚班</span>`
+              : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800">早班</span>`;
           }
-        }
 
-        return `
-          <tr class="hover:bg-slate-50/80 transition-colors ${slot.shiftType === 'extra' ? 'bg-purple-50/30' : (slot.shiftType === 'evening' ? 'bg-indigo-50/20' : '')}">
-            <td class="py-3.5 px-4">
-              <div class="flex items-center flex-wrap gap-1">
-                ${deptBadge}
-                ${shiftPill}
-                <span class="font-bold text-navy-900">${slot.role}</span>
-              </div>
-              <div class="text-[11px] text-slate-400 mt-0.5">要求：${slot.requiredLevel}</div>
-            </td>
-            <td class="py-3.5 px-4">${crewCell}</td>
-            <td class="py-3.5 px-4">${natCell}</td>
-            <td class="py-3.5 px-4">${certCell}</td>
-            <td class="py-3.5 px-4 text-right">
-              <button onclick="openSwapModal(${slot.slotIndex}, '${slot.shiftType}')" class="px-3 py-1.5 rounded-lg bg-navy-50 hover:bg-navy-100 text-navy-800 border border-navy-200 text-xs font-semibold transition-colors">
-                人工調整 / 換人
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      const hasExtraSlots = Array.isArray(dateSlotsObj.extraSlots) && dateSlotsObj.extraSlots.length > 0;
-      const badgeEl = document.getElementById('manning-completion-badge');
-      badgeEl.textContent = `${filledCount} / ${displaySlots.length} 員${vessel.shiftMode === 'split' ? ' (早晚2班)' : ''}${hasExtraSlots ? ' + 加開專船' : ''}`;
-      badgeEl.className = filledCount === displaySlots.length
-        ? 'text-sm font-bold text-emerald-600'
-        : 'text-sm font-bold text-amber-600';
+          return `
+            <tr class="hover:bg-slate-50 ${slot.shiftType === 'extra' ? 'bg-purple-50/40' : ''}">
+              <td class="py-3.5 px-4">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-semibold text-slate-400">${slot.dept}</span>
+                  ${shiftPill}
+                </div>
+                <div class="font-bold text-navy-900 mt-0.5">${slot.role}</div>
+                <div class="text-[11px] text-slate-500">${slot.requiredLevel}</div>
+              </td>
+              <td class="py-3.5 px-4">
+                ${crew
+                  ? `<div class="font-bold text-navy-900">${crew.name}</div><div class="text-[11px] text-slate-500">${crew.level}</div>`
+                  : `<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold border border-rose-200">空缺待指派</span>`}
+              </td>
+              <td class="py-3.5 px-4 text-xs">
+                ${crew
+                  ? `<span class="font-semibold text-slate-700">${crew.nationality}</span><div class="text-[11px] text-slate-400">${crew.fixedVessel ? '固定配置制' : '輪休調度制'}</div>`
+                  : `<span class="text-slate-400">-</span>`}
+              </td>
+              <td class="py-3.5 px-4 text-xs">
+                ${crew
+                  ? `<span class="font-mono text-slate-600">${crew.certNo}</span><div class="text-[11px] ${crew.certStatus === 'expired' ? 'text-rose-600 font-bold' : 'text-emerald-600'}">效期至 ${crew.certExpiry}</div>`
+                  : `<span class="text-slate-400">-</span>`}
+              </td>
+              <td class="py-3.5 px-4 text-right">
+                <button onclick="openSwapModal(${slot.slotIndex}, '${slot.shiftType}')" class="px-3 py-1.5 rounded-lg bg-navy-50 hover:bg-navy-100 text-navy-800 text-xs font-bold border border-navy-200 transition-colors">
+                  人工調整 / 換人
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
 
       renderFiveChecksDashboard();
       renderMonthlyScheduleMatrix();
     }
 
-    // Monthly Pre-Scheduled Roster Matrix
     function switchFleetMatrixMonth(monthKey) {
       fleetMatrixMonth = monthKey;
       document.getElementById('fmatrix-btn-2026-12').className = monthKey === '2026-12'
@@ -3301,196 +2629,151 @@
       renderMonthlyScheduleMatrix();
     }
 
-    function toggleMatrixCellState(slotIdx, day, currentState) {
-      const vessel = vesselsData[currentVesselId];
-      if (!vessel) return;
-      const dateStr = `${fleetMatrixMonth}-${String(day).padStart(2, '0')}`;
-      const displaySlots = getActiveDisplaySlots(vessel, dateStr);
-      const slot = displaySlots[slotIdx];
-      if (!slot || !slot.assignedId) {
-        // 若該日期尚未排班，點擊格子可直接將「預排目標日期」切換到該日方便調度！
-        changeScheduleDate(dateStr);
-        showToast(`已切換預排日期至 ${dateStr}`, '該日期尚未指派此職務人員，您現在可直接於上方配置表進行預排或點擊「一鍵自動分析推薦排班」！');
-        return;
-      }
-
-      const key = `${currentVesselId}_${fleetMatrixMonth}_${slotIdx}_${day}`;
-      const nextState = currentState === 'onboard' ? 'leave' : 'onboard';
-      manualMatrixOverrides[key] = nextState;
+    function toggleMatrixCell(dateStr, crewId) {
+      const key = `${dateStr}_${crewId}`;
+      const crew = crewDatabase.find(c => c.id === crewId);
+      const currentlyRest = isCrewOnLeaveOnDate(crew, dateStr);
+      customMonthlyMatrixOverrides[key] = currentlyRest ? 'work' : 'rest';
       renderMonthlyScheduleMatrix();
-
-      const crew = crewDatabase.find(c => c.id === slot.assignedId);
-      appendAuditLog(
-        `[月班表微調] ${vessel.name.split(' ')[0]} ${slot.role}「${crew?.name}」於 ${dateStr} 調整為「${nextState === 'onboard' ? '在船執勤' : '輪休'}」。`,
-        'text-sky-300'
-      );
+      renderRosterTable();
     }
 
     function renderMonthlyScheduleMatrix() {
       const thead = document.getElementById('monthly-matrix-thead');
       const tbody = document.getElementById('monthly-matrix-tbody');
+      if (!thead || !tbody) return;
+
       const vessel = vesselsData[currentVesselId];
-      if (!thead || !tbody || !vessel) return;
+      if (!vessel) return;
 
       const isJan = fleetMatrixMonth === '2027-01';
-      document.getElementById('matrix-vessel-name').textContent = vessel.name.split(' ')[0];
-      document.getElementById('matrix-month-label').textContent = isJan ? '2027年01月 (次月預排)' : '2026年12月';
-
+      document.getElementById('matrix-month-label').textContent = isJan ? '2027年01月' : '2026年12月';
       const daysInMonth = 31;
-      const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
-      const startDow = isJan ? 5 : 2;
 
-      let dayHeaders = '';
+      let headerCells = `<th class="py-2.5 px-3 font-bold text-navy-900 bg-slate-100 sticky left-0 z-10 min-w-[130px] border-r border-slate-200">配置職務 / 船員</th>`;
       for (let d = 1; d <= daysInMonth; d++) {
-        const dow = (startDow + d - 1) % 7;
-        const isWeekend = dow === 0 || dow === 6;
-        const dateStr = `${fleetMatrixMonth}-${String(d).padStart(2, '0')}`;
-        const isSelectedDay = dateStr === currentScheduleDate;
-        dayHeaders += `
-          <th onclick="changeScheduleDate('${dateStr}')" title="點擊切換上方預排日期至 ${dateStr}" class="py-2 px-1 text-center min-w-[28px] border-l border-slate-200 cursor-pointer transition-colors ${isSelectedDay ? 'bg-navy-900 text-white' : (isWeekend ? 'bg-slate-100 hover:bg-sky-100 text-rose-600' : 'bg-slate-50 hover:bg-sky-100 text-slate-600')}">
-            <div class="text-[11px] font-bold leading-tight">${d}</div>
-            <div class="text-[9px] opacity-75">${weekNames[dow]}</div>
+        const dStr = `${fleetMatrixMonth}-${String(d).padStart(2, '0')}`;
+        const isSelectedDay = dStr === currentScheduleDate;
+        headerCells += `
+          <th onclick="changeScheduleDate('${dStr}')" class="py-2 px-1 text-center cursor-pointer hover:bg-sky-100 ${isSelectedDay ? 'bg-sky-600 text-white font-bold' : 'bg-slate-50 text-slate-500'} min-w-[26px]" title="點擊切換至 ${dStr} 排班">
+            ${d}
           </th>
         `;
       }
+      thead.innerHTML = `<tr class="border-b border-slate-200">${headerCells}</tr>`;
 
-      thead.innerHTML = `
-        <tr class="border-b border-slate-200">
-          <th class="py-2.5 px-3 bg-slate-50 text-slate-600 font-bold sticky left-0 z-10 min-w-[145px] border-r border-slate-200">
-            職務 / 指派船員 (點擊日期可切換預排)
-          </th>
-          ${dayHeaders}
-          <th class="py-2.5 px-2.5 bg-slate-50 text-slate-600 font-bold text-right min-w-[78px] border-l border-slate-200">
-            在船 / 休
-          </th>
-        </tr>
-      `;
-
-      const dailyOnboardCounts = new Array(daysInMonth + 1).fill(0);
+      const displaySlots = getActiveDisplaySlots(vessel, currentScheduleDate);
       let rowsHtml = '';
-      const baseDisplaySlots = getActiveDisplaySlots(vessel, currentScheduleDate);
 
-      baseDisplaySlots.forEach((slot, slotIdx) => {
-        let onboardDays = 0;
-        let leaveDays = 0;
-        let cellsHtml = '';
+      displaySlots.forEach(slot => {
+        const crew = slot.assignedId ? crewDatabase.find(c => c.id === slot.assignedId) : null;
+        let rowCells = `
+          <td class="py-2 px-3 bg-white sticky left-0 z-10 border-r border-slate-200">
+            <div class="font-bold text-navy-900">${crew ? crew.name : '未指派'}</div>
+            <div class="text-[10px] text-slate-400">${slot.shiftLabel} · ${slot.role}</div>
+          </td>
+        `;
 
         for (let d = 1; d <= daysInMonth; d++) {
-          const dateStr = `${fleetMatrixMonth}-${String(d).padStart(2, '0')}`;
-          const overrideKey = `${currentVesselId}_${fleetMatrixMonth}_${slotIdx}_${d}`;
-          const daySpecificSlots = getActiveDisplaySlots(vessel, dateStr);
-          const effectiveSlot = daySpecificSlots[slotIdx] || slot;
-          const crew = crewDatabase.find(c => c.id === effectiveSlot.assignedId);
-
+          const dStr = `${fleetMatrixMonth}-${String(d).padStart(2, '0')}`;
           if (!crew) {
-            cellsHtml += `
-              <td onclick="toggleMatrixCellState(${slotIdx}, ${d}, 'onboard')" class="p-0.5 text-center border-l border-slate-100 cursor-pointer" title="${dateStr} 尚未指派人員 · 點擊切換至該日預排">
-                <div class="h-6 rounded bg-rose-50 hover:bg-rose-100 border border-rose-200 flex items-center justify-center text-[10px] font-bold text-rose-400">空</div>
-              </td>
-            `;
+            rowCells += `<td class="p-1 text-center"><span class="inline-block w-5 h-5 leading-5 rounded bg-rose-100 text-rose-600 font-bold text-[10px]">缺</span></td>`;
             continue;
           }
 
-          const isApprovedLeave = leaveRequests.some(r => r.crewName === crew.name && r.date === dateStr && r.status === 'approved');
-          const isPendingLeave = leaveRequests.some(r => r.crewName === crew.name && r.date === dateStr && r.status === 'pending');
+          const hasApprovedLeave = leaveRequests.some(r => r.crewName === crew.name && r.date === dStr && r.status === 'approved');
+          const isRest = isCrewOnLeaveOnDate(crew, dStr);
 
-          let state = 'onboard';
-          if (manualMatrixOverrides[overrideKey]) {
-            state = manualMatrixOverrides[overrideKey];
-          } else if (isApprovedLeave) {
-            state = 'leave';
-          } else if (isDefaultRotationRestDay(crew, dateStr)) {
-            state = 'leave';
-          }
-
-          if (state === 'onboard') {
-            dailyOnboardCounts[d]++;
-            const cellStyle = isPendingLeave
-              ? 'bg-sky-600 hover:bg-sky-700 text-white ring-2 ring-amber-400'
-              : (effectiveSlot.shiftType === 'extra'
-                  ? 'bg-purple-600 hover:bg-purple-700 text-white'
-                  : (effectiveSlot.shiftType === 'evening' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-sky-600 hover:bg-sky-700 text-white'));
-            const label = isPendingLeave
-              ? '待審'
-              : (effectiveSlot.shiftType === 'extra'
-                  ? '加'
-                  : (vessel.shiftMode === 'split' ? (effectiveSlot.shiftType === 'day' ? '早' : '晚') : '船'));
-            cellsHtml += `
-              <td onclick="toggleMatrixCellState(${slotIdx}, ${d}, 'onboard')" class="p-0.5 text-center border-l border-slate-100 cursor-pointer" title="${crew.name} (${dateStr})：${effectiveSlot.shiftLabel} · 點擊切換">
-                <div class="h-6 rounded ${cellStyle} flex items-center justify-center text-[10px] font-bold transition-colors">${label}</div>
-              </td>
-            `;
+          if (hasApprovedLeave) {
+            rowCells += `<td class="p-1 text-center"><span class="inline-block w-5 h-5 leading-5 rounded bg-indigo-500 text-white font-bold text-[10px]" title="${dStr} 核准休假">假</span></td>`;
+          } else if (isRest) {
+            rowCells += `<td onclick="toggleMatrixCell('${dStr}', '${crew.id}')" class="p-1 text-center cursor-pointer"><span class="inline-block w-5 h-5 leading-5 rounded bg-amber-400 text-amber-950 font-bold text-[10px]" title="${dStr} 輪休 (點擊切換)">休</span></td>`;
           } else {
-            leaveDays++;
-            const cellStyle = isApprovedLeave
-              ? 'bg-indigo-500 hover:bg-indigo-600 text-white'
-              : 'bg-amber-400 hover:bg-amber-500 text-amber-950';
-            const label = isApprovedLeave ? '假' : '休';
-            cellsHtml += `
-              <td onclick="toggleMatrixCellState(${slotIdx}, ${d}, 'leave')" class="p-0.5 text-center border-l border-slate-100 cursor-pointer" title="${crew.name} (${dateStr})：輪休 · 點擊切換">
-                <div class="h-6 rounded ${cellStyle} flex items-center justify-center text-[10px] font-bold transition-colors">${label}</div>
-              </td>
-            `;
+            rowCells += `<td onclick="toggleMatrixCell('${dStr}', '${crew.id}')" class="p-1 text-center cursor-pointer"><span class="inline-block w-5 h-5 leading-5 rounded bg-sky-600 text-white font-bold text-[10px]" title="${dStr} 在船執勤 (點擊切換)">船</span></td>`;
           }
         }
 
-        const currentCrew = crewDatabase.find(c => c.id === slot.assignedId);
-        const shiftTag = slot.shiftType === 'extra'
-          ? '<span class="text-purple-700 font-bold">[加開]</span> '
-          : (vessel.shiftMode === 'split'
-              ? (slot.shiftType === 'day' ? '<span class="text-sky-700 font-bold">[早]</span> ' : '<span class="text-indigo-700 font-bold">[晚]</span> ')
-              : '');
-
-        rowsHtml += `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3 bg-white sticky left-0 z-10 border-r border-slate-200">
-              <div class="font-bold text-navy-900">${shiftTag}${slot.role} · ${currentCrew ? currentCrew.name : '<span class="text-rose-500">當日未指派</span>'}</div>
-              <div class="text-[10px] text-slate-400">${currentCrew ? (currentCrew.fixedVessel ? '外籍固定配置' : '本國輪休制') : slot.requiredLevel}</div>
-            </td>
-            ${cellsHtml}
-            <td class="py-2 px-2.5 text-right font-mono text-[11px] border-l border-slate-200 whitespace-nowrap">
-              ${currentCrew ? `<strong class="text-sky-700">${onboardDays}</strong> / <span class="text-amber-700">${leaveDays}</span>` : '-'}
-            </td>
-          </tr>
-        `;
+        rowsHtml += `<tr class="hover:bg-slate-50">${rowCells}</tr>`;
       });
 
-      let summaryCells = '';
-      let anyUnderManned = false;
-      const requiredTotal = baseDisplaySlots.length;
-      for (let d = 1; d <= daysInMonth; d++) {
-        const count = dailyOnboardCounts[d];
-        const isOk = count >= requiredTotal;
-        if (!isOk) anyUnderManned = true;
-        summaryCells += `
-          <td class="p-1 text-center border-l border-slate-200 font-mono text-[11px] font-bold ${isOk ? 'text-emerald-700 bg-emerald-50/60' : 'text-rose-700 bg-rose-50'}">
-            ${count}
-          </td>
-        `;
-      }
-
-      rowsHtml += `
-        <tr class="bg-slate-100 border-t-2 border-slate-300 font-bold">
-          <td class="py-2 px-3 bg-slate-100 text-navy-900 sticky left-0 z-10 border-r border-slate-200">
-            每日在船人數 (應配 ${requiredTotal} 員)
-          </td>
-          ${summaryCells}
-          <td class="py-2 px-2.5 text-right text-[11px] border-l border-slate-200 text-navy-900">
-            基準 ${requiredTotal}員
-          </td>
-        </tr>
-      `;
-
       tbody.innerHTML = rowsHtml;
+    }
 
-      const pill = document.getElementById('matrix-compliance-pill');
-      if (pill) {
-        if (!anyUnderManned) {
-          pill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
-          pill.textContent = `✓ 全月 31 日安全配員 100% 達標`;
-        } else {
-          pill.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300';
-          pill.textContent = `⚠ 部分日期尚有輪休/缺員待調度補位`;
+    function ensureDateScheduleInitialized(dateStr) {
+      if (dateStr === '2026-12-14') return;
+      if (!scheduledRostersByDate[dateStr]) {
+        scheduledRostersByDate[dateStr] = {};
+        const usedIdsForDate = new Set();
+
+        // 1. 先保留各船外籍固定配置船員
+        Object.keys(vesselsData).forEach(vid => {
+          const baseV = vesselsData[vid];
+          if (baseV.active === false) return;
+          scheduledRostersByDate[dateStr][vid] = {
+            slots: baseV.slots.map(s => {
+              const crew = crewDatabase.find(c => c.id === s.assignedId);
+              const keepFixed = crew && crew.fixedVessel === vid;
+              if (keepFixed) usedIdsForDate.add(s.assignedId);
+              return { ...s, assignedId: keepFixed ? s.assignedId : null };
+            }),
+            eveningSlots: baseV.eveningSlots
+              ? baseV.eveningSlots.map(s => {
+                  const crew = crewDatabase.find(c => c.id === s.assignedId);
+                  const keepFixed = crew && crew.fixedVessel === vid;
+                  if (keepFixed) usedIdsForDate.add(s.assignedId);
+                  return { ...s, assignedId: keepFixed ? s.assignedId : null };
+                })
+              : [],
+            extraSlots: []
+          };
+        });
+
+        // 2. 若為 2026 年 12 月整月預排班表，自動將基準人員及休假代班替補人員全數排齊（不重複、不排休假員）
+        if (dateStr.startsWith('2026-12')) {
+          Object.keys(vesselsData).forEach(vid => {
+            const baseV = vesselsData[vid];
+            if (baseV.active === false || (!baseV.certValid && blockVesselOnExpiry)) return;
+            const targetObj = scheduledRostersByDate[dateStr][vid];
+            const slotArrays = baseV.shiftMode === 'split' && targetObj.eveningSlots
+              ? [targetObj.slots, targetObj.eveningSlots]
+              : [targetObj.slots];
+
+            slotArrays.forEach((arr, arrIdx) => {
+              const baseArr = arrIdx === 1 ? (baseV.eveningSlots || []) : baseV.slots;
+              arr.forEach((slot, idx) => {
+                if (slot.assignedId) return;
+                // 優先沿用該位置原基準船員（若當日未休假且未排他船）
+                const baseCrewId = baseArr[idx]?.assignedId;
+                const baseCrew = baseCrewId ? crewDatabase.find(c => c.id === baseCrewId) : null;
+                if (
+                  baseCrew &&
+                  !usedIdsForDate.has(baseCrew.id) &&
+                  baseCrew.certStatus !== 'expired' &&
+                  !baseCrew.conflictReason &&
+                  !isCrewOnLeaveOnDate(baseCrew, dateStr)
+                ) {
+                  slot.assignedId = baseCrew.id;
+                  usedIdsForDate.add(baseCrew.id);
+                  return;
+                }
+
+                // 若基準船員當日輪休/請假，自動從同職級未排班且未休假的適任船員中指派代班替補
+                const backupCrew = crewDatabase.find(c =>
+                  c.rank === slot.role &&
+                  !usedIdsForDate.has(c.id) &&
+                  c.certStatus !== 'expired' &&
+                  !c.conflictReason &&
+                  c.eligibleVessels.includes(vid) &&
+                  (!c.fixedVessel || c.fixedVessel === vid) &&
+                  !isCrewOnLeaveOnDate(c, dateStr)
+                );
+                if (backupCrew) {
+                  slot.assignedId = backupCrew.id;
+                  usedIdsForDate.add(backupCrew.id);
+                }
+              });
+            });
+          });
         }
       }
     }
