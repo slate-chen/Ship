@@ -5587,6 +5587,139 @@
     // HR PAYROLL TABLE & 11 MANAGEMENT REPORTS
     // =====================================================================
     let currentPreviewReportNum = 1;
+    let currentPreviewPayslipCrewId = null;
+
+    function openCrewPayslipModal(crewId) {
+      const rec = payrollRecords.find(r => r.id === crewId);
+      if (!rec) return;
+      currentPreviewPayslipCrewId = crewId;
+      currentPreviewReportNum = 'payslip';
+
+      const targetMonth = hrPayrollMonth || (currentScheduleDate ? currentScheduleDate.slice(0, 7) : '2026-12');
+      const monthLabel = formatPayrollMonthLabel(targetMonth);
+      const crew = crewDatabase.find(c => c.id === rec.id);
+      const calc = calculateCrewPay(rec, targetMonth);
+      const standbyPay = Math.round(calc.standbyHours * calc.hourlyRate * (payrollParams.standbyRatio ?? 0.5));
+      const sailingPay = Math.max(0, calc.voyageAllowance - standbyPay);
+      const ratioPct = Math.round((payrollParams.standbyRatio ?? 0.5) * 100);
+
+      const titleEl = document.getElementById('preview-modal-title');
+      const bodyEl = document.getElementById('preview-modal-body');
+      if (titleEl) titleEl.textContent = `${monthLabel} 船員個人薪資明細單 — ${rec.name} (${calc.activeRank})`;
+
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div class="space-y-4 text-xs sm:text-sm">
+            <!-- 個人基本資料與出勤摘要表頭 -->
+            <div class="p-4 rounded-2xl bg-navy-900 text-white grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <span class="text-[11px] text-sky-300 block">員工編號 / 姓名</span>
+                <strong class="text-sm sm:text-base">${rec.id} · ${rec.name}</strong>
+              </div>
+              <div>
+                <span class="text-[11px] text-sky-300 block">任職職務 / 制度</span>
+                <strong class="text-sm">${calc.activeRank} · ${crew?.fixedVessel ? '外籍固定船' : '本國籍輪調'}</strong>
+              </div>
+              <div>
+                <span class="text-[11px] text-sky-300 block">結算月份</span>
+                <strong class="text-sm font-mono">${targetMonth}</strong>
+              </div>
+              <div>
+                <span class="text-[11px] text-sky-300 block">執勤船舶</span>
+                <strong class="text-xs sm:text-sm">${calc.activeVesselNames}</strong>
+              </div>
+            </div>
+
+            <!-- 出勤天數與工時明細 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-[11px] text-slate-500 block">在船 / 執勤天數</span>
+                <strong class="text-base font-extrabold text-navy-900">${calc.workDays} 天</strong>
+                <span class="text-[11px] text-slate-400">休假 ${calc.leaveDays} 天</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-[11px] text-slate-500 block">正常 / 加班工時</span>
+                <strong class="text-base font-extrabold text-indigo-700">${calc.regularHours}h / ${calc.effectiveOtHours}h</strong>
+                <span class="text-[11px] text-slate-400">加班倍率 ${payrollParams.overtimeMultiplier || 1.34}x</span>
+              </div>
+              <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200">
+                <span class="text-[11px] text-sky-700 block">實際出航時數</span>
+                <strong class="text-base font-extrabold text-sky-800">${calc.sailingHours} h</strong>
+                <span class="text-[11px] text-sky-600">時薪 $${calc.hourlyRate}/h</span>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+                <span class="text-[11px] text-amber-800 block">港內 / 岸上待機</span>
+                <strong class="text-base font-extrabold text-amber-700">${calc.standbyHours} h</strong>
+                <span class="text-[11px] text-amber-700">折算比例 ${ratioPct}%</span>
+              </div>
+            </div>
+
+            <!-- 應發與應扣項目明細表 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-4 py-2.5 bg-emerald-50 border-b border-emerald-200 font-bold text-emerald-900 text-xs flex justify-between">
+                  <span>應發薪資與津貼項目</span>
+                  <span>金額 (NTD)</span>
+                </div>
+                <div class="divide-y divide-slate-100 text-xs">
+                  <div class="px-4 py-2.5 flex justify-between">
+                    <span class="text-slate-700">月基本薪資</span>
+                    <span class="font-mono font-bold text-navy-900">$${rec.baseSalary.toLocaleString()}</span>
+                  </div>
+                  <div class="px-4 py-2.5 flex justify-between">
+                    <span class="text-slate-700">實際航行津貼 (${calc.sailingHours}h × $${calc.hourlyRate})</span>
+                    <span class="font-mono font-bold text-sky-700">+$${sailingPay.toLocaleString()}</span>
+                  </div>
+                  <div class="px-4 py-2.5 flex justify-between">
+                    <span class="text-slate-700">港內/岸上待機津貼 (${calc.standbyHours}h × $${calc.hourlyRate} × ${ratioPct}%)</span>
+                    <span class="font-mono font-bold text-amber-700">+$${standbyPay.toLocaleString()}</span>
+                  </div>
+                  <div class="px-4 py-2.5 flex justify-between">
+                    <span class="text-slate-700">職務海勤加給</span>
+                    <span class="font-mono font-bold text-navy-900">+$${calc.positionAllowance.toLocaleString()}</span>
+                  </div>
+                  <div class="px-4 py-2.5 flex justify-between">
+                    <span class="text-slate-700">延長工時加班費 (${calc.effectiveOtHours} 小時)</span>
+                    <span class="font-mono font-bold text-indigo-700">+$${calc.overtimePay.toLocaleString()}</span>
+                  </div>
+                  <div class="px-4 py-2.5 bg-emerald-50/60 flex justify-between font-bold text-emerald-900">
+                    <span>應發總額小計</span>
+                    <span class="font-mono">$${calc.grossPay.toLocaleString()}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div class="px-4 py-2.5 bg-rose-50 border-b border-rose-200 font-bold text-rose-900 text-xs flex justify-between">
+                    <span>法定代扣項目</span>
+                    <span>金額 (NTD)</span>
+                  </div>
+                  <div class="divide-y divide-slate-100 text-xs">
+                    <div class="px-4 py-2.5 flex justify-between">
+                      <span class="text-slate-700">勞保、健保與船員保險自付額</span>
+                      <span class="font-mono font-bold text-rose-600">-$${(rec.deductions || 0).toLocaleString()}</span>
+                    </div>
+                    <div class="px-4 py-2.5 flex justify-between text-slate-400">
+                      <span>所得稅代扣 / 其他扣款</span>
+                      <span class="font-mono">$0</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+                  <div>
+                    <span class="text-[11px] text-slate-300 block">本月實發薪資淨額 (匯入薪轉帳戶)</span>
+                    <span class="text-[11px] text-emerald-400">STCW 證號：${crew?.certNo || '-'}</span>
+                  </div>
+                  <span class="text-xl font-extrabold font-mono text-emerald-400">$${calc.netPay.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      document.getElementById('preview-modal')?.classList.remove('hidden');
+    }
 
     function buildReportDataset(reportNum) {
       const targetMonth = hrPayrollMonth || (currentScheduleDate ? currentScheduleDate.slice(0, 7) : '2026-12');
@@ -5875,6 +6008,34 @@
 
     function triggerSimulatedDownload() {
       if (typeof XLSX === 'undefined') return;
+      if (currentPreviewReportNum === 'payslip' && currentPreviewPayslipCrewId) {
+        const rec = payrollRecords.find(r => r.id === currentPreviewPayslipCrewId);
+        if (!rec) return;
+        const targetMonth = hrPayrollMonth || '2026-12';
+        const calc = calculateCrewPay(rec, targetMonth);
+        const standbyPay = Math.round(calc.standbyHours * calc.hourlyRate * (payrollParams.standbyRatio ?? 0.5));
+        const sailingPay = Math.max(0, calc.voyageAllowance - standbyPay);
+        const rows = [
+          ['南北海運股份有限公司 — 船員個人月度薪資明細單'],
+          ['結算月份', targetMonth, '員工編號', rec.id, '姓名', rec.name, '職務', calc.activeRank],
+          ['在船執勤天數', `${calc.workDays} 天`, '休假天數', `${calc.leaveDays} 天`, '實際航行時數', `${calc.sailingHours} h`, '待機時數', `${calc.standbyHours} h`],
+          [],
+          ['薪資項目類別', '明細說明', '金額 (NTD)'],
+          ['應發項目', '月基本薪資', rec.baseSalary],
+          ['應發項目', `實際航行津貼 (${calc.sailingHours}h × $${calc.hourlyRate})`, sailingPay],
+          ['應發項目', `港內/岸上待機津貼 (${calc.standbyHours}h)`, standbyPay],
+          ['應發項目', '職務海勤加給', calc.positionAllowance],
+          ['應發項目', `延長工時加班費 (${calc.effectiveOtHours}h)`, calc.overtimePay],
+          ['小計', '應發薪資總額', calc.grossPay],
+          ['應扣項目', '勞健保自付代扣', -(rec.deductions || 0)],
+          ['實發淨額', '本月實發匯款金額', calc.netPay]
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), `${rec.name}_薪資單`);
+        XLSX.writeFile(wb, `南北海運_個人薪資單_${rec.name}_${targetMonth}.xlsx`);
+        showToast('個人薪資單匯出成功', `已下載「${rec.name} (${targetMonth})」個人薪資明細單 Excel。`);
+        return;
+      }
       const { rep, targetMonth, headers, rows } = buildReportDataset(currentPreviewReportNum);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([headers, ...rows]), rep.title.slice(0, 28));
@@ -5942,7 +6103,7 @@
             <td class="py-3 px-4 text-right font-mono text-xs text-rose-600">-$${rec.deductions.toLocaleString()}</td>
             <td class="py-3 px-4 text-right font-mono font-bold text-emerald-700">$${calc.netPay.toLocaleString()}</td>
             <td class="py-3 px-4 text-right">
-              <button onclick="openReportPreview(4)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-navy-900 hover:text-white text-xs font-semibold">薪資單</button>
+              <button onclick="openCrewPayslipModal('${rec.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-navy-900 text-sky-700 hover:text-white border border-sky-200 text-xs font-bold transition-colors">個人薪資單</button>
             </td>
           </tr>
         `;
