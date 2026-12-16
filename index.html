@@ -3841,20 +3841,71 @@
         return;
       }
 
-      // 追蹤每位船員當月累計執勤天數與連勤天數，確保每人預留至少 8 天應休（最多執勤 23 天、連勤不超過 6 天）
+      // 計算上個月年月字串，跨月繼承月底連勤天數（例如 2026-12 底連勤延續至 2027-01 初）
+      const [tYear, tMonthNum] = targetMonth.split('-').map(Number);
+      const prevYear = tMonthNum === 1 ? tYear - 1 : tYear;
+      const prevMonth = tMonthNum === 1 ? 12 : tMonthNum - 1;
+      const prevMonthStr = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
+      const prevMonthDays = getDaysInPayrollMonth(prevMonthStr);
+
+      // 追蹤每位船員當月累計執勤天數與跨月連勤天數，並為每位船員錯開輪休起算偏移量 (crewIdx % 7)
       const monthDutyCount = {};
       const streakCount = {};
-      crewDatabase.forEach(c => {
+      const restOffsetByCrew = {};
+
+      crewDatabase.forEach((c, idx) => {
         monthDutyCount[c.id] = 0;
-        streakCount[c.id] = 0;
+        restOffsetByCrew[c.id] = idx % 7;
+
+        // 回溯上個月最後 6 天實際執勤紀錄，跨月連動連勤天數（避免 12/29~12/31 連勤接 1/1~1/4 超標）
+        let carryStreak = 0;
+        for (let back = 0; back < 6; back++) {
+          const checkDay = prevMonthDays - back;
+          if (checkDay < 1) break;
+          const prevDs = `${prevMonthStr}-${String(checkDay).padStart(2, '0')}`;
+          const prevMap = schedulesByDate[prevDs];
+          let workedPrevDay = false;
+          if (prevMap) {
+            Object.values(prevMap).forEach(vSched => {
+              if ((vSched.slots || []).some(sl => sl.assignedId === c.id)) workedPrevDay = true;
+            });
+          } else if (prevMonthStr === '2026-12') {
+            // 若上月尚未手動覆蓋，依基準班表與核准休假判定該員上月底是否在船
+            const inBase = Object.values(vesselsData).some(v =>
+              v.active !== false && (v.slots || []).some(sl => sl.assignedId === c.id)
+            );
+            if (inBase && !isCrewRestingAnyTypeOnDate(c, prevDs)) workedPrevDay = true;
+          }
+          if (workedPrevDay) carryStreak++;
+          else break;
+        }
+        streakCount[c.id] = carryStreak;
       });
 
+      const daysInTargetMonth = getDaysInPayrollMonth(targetMonth);
       let totalAssigned = 0;
       let totalShortfall = 0;
 
-      for (let d = 1; d <= 31; d++) {
+      for (let d = 1; d <= daysInTargetMonth; d++) {
         const dateStr = `${targetMonth}-${String(d).padStart(2, '0')}`;
-        const usedOnDay = new Set();
+        // 紀錄當日每位船員已排入之航次物件陣列（依航次時段 doVoyageTimesOverlap 判別衝突，而非整天鎖死）
+        const crewDayVoyagesMap = {};
+        const addCrewVoyagesOnDay = (crewId, voyList) => {
+          if (!crewId) return;
+          if (!crewDayVoyagesMap[crewId]) crewDayVoyagesMap[crewId] = [];
+          crewDayVoyagesMap[crewId].push(...voyList);
+        };
+        const hasOverlapWithCrewOnDay = (crewId, targetVoyList) => {
+          const existingVoys = crewDayVoyagesMap[crewId] || [];
+          if (existingVoys.length === 0) return false;
+          for (const tv of targetVoyList) {
+            for (const ev of existingVoys) {
+              if (doVoyageTimesOverlap(tv, ev)) return true;
+            }
+          }
+          return false;
+        };
+
         const dayVoyagesAll = getVoyagesForDate(dateStr);
         // 僅統計當日確實有「正常開航 (scheduled)」航班的船舶；沒有出航的船一律不排人力
         const activeVoyageVessels = dayVoyagesAll.filter(voy => voy.status === 'scheduled');
@@ -3866,16 +3917,19 @@
           voyageCountByVessel[voy.vesselId] = (voyageCountByVessel[voy.vesselId] || 0) + 1;
         });
 
-        // 單船排班時，先保留其他有航班船隻當日已排入的人員，避免重複指派
+        // 單船排班時，先記錄其他有航班船隻當日已排入的人員與其對應航次時段
         if (scope !== 'all') {
           activeFleetVessels.forEach(otherV => {
             if (otherV.id === currentVesselId) return;
             const otherSched = getSlotsForVesselOnDate(otherV.id, dateStr);
-            if (!voyageVesselIds.has(otherV.id)) {
+            const otherVoys = activeVoyageVessels.filter(voy => voy.vesselId === otherV.id);
+            if (otherVoys.length === 0) {
               (otherSched.slots || []).forEach(sl => { sl.assignedId = null; });
               return;
             }
-            (otherSched.slots || []).forEach(sl => { if (sl.assignedId) usedOnDay.add(sl.assignedId); });
+            (otherSched.slots || []).forEach(sl => {
+              if (sl.assignedId) addCrewVoyagesOnDay(sl.assignedId, otherVoys);
+            });
           });
         }
 
@@ -3889,10 +3943,10 @@
 
         orderedVessels.forEach(v => {
           const sched = getSlotsForVesselOnDate(v.id, dateStr);
-          const hasVoyageToday = voyageVesselIds.has(v.id);
+          const vesselVoys = activeVoyageVessels.filter(voy => voy.vesselId === v.id);
 
           // 沒有出航的船不用排人力（保持空白，未上船船員統一算待機津貼）
-          if (!hasVoyageToday) {
+          if (vesselVoys.length === 0) {
             sched.slots.forEach(slot => { slot.assignedId = null; });
             (sched.eveningSlots || []).forEach(slot => { slot.assignedId = null; });
             if (sched.voyageOverrides) {
@@ -3901,35 +3955,51 @@
             return;
           }
 
+          // 同一艘船同一時段內不可重複指派同一人
+          const usedOnThisVessel = new Set();
+
           sched.slots.forEach((slot) => {
             const cands = crewDatabase.filter(c => {
               if (c.active === false || c.rank !== slot.role || c.certStatus === 'expired') return false;
               if (isCrewOnLeaveOnDate(c, dateStr)) return false;
               if (c.fixedVessel && c.fixedVessel !== v.id) return false;
               if (!(c.eligibleVessels || []).includes(v.id)) return false;
-              if (usedOnDay.has(c.id)) return false;
-              // 本國籍船員強制預留每月 8 天應休額度（單月最多 23 勤、連續執勤不超過 6 天）
-              if (!c.fixedVessel) {
-                if ((monthDutyCount[c.id] || 0) >= 23) return false;
+              if (usedOnThisVessel.has(c.id)) return false;
+              // 航次時段重疊檢核：時段不重疊（如早班閩珠8號 07:00-09:45 接 午班吉順拾號 10:00-14:45）允許接力排班
+              if (hasOverlapWithCrewOnDay(c.id, vesselVoys)) return false;
+              // 本國籍船員強制預留每月 8 天應休額度（單月最多 23 勤、跨月連續執勤不超過 6 天，且依每人偏移量錯開輪休）
+              const alreadyWorkingToday = (crewDayVoyagesMap[c.id] || []).length > 0;
+              if (!c.fixedVessel && !alreadyWorkingToday) {
+                const maxAllowedDuty = Math.max(1, daysInTargetMonth - 8);
+                if ((monthDutyCount[c.id] || 0) >= maxAllowedDuty) return false;
                 if ((streakCount[c.id] || 0) >= 6) return false;
+                // 錯開每人每週固定輪休日（d + restOffsetByCrew[c.id] 逢 7 的倍數輪休，避免全員同一天集體休息）
+                if (((d + (restOffsetByCrew[c.id] || 0)) % 7) === 0) return false;
               }
               return true;
             });
 
-            // 優先指派固定配置人員，其次依當月執勤天數較少者平均輪派
+            // 優先指派固定配置人員，其次優先沿用當日已執勤且時段不衝突之接力人員，再依當月執勤天數較少者輪派
             cands.sort((a, b) => {
               const aFixed = a.fixedVessel === v.id ? 0 : 1;
               const bFixed = b.fixedVessel === v.id ? 0 : 1;
               if (aFixed !== bFixed) return aFixed - bFixed;
+              const aRelay = (crewDayVoyagesMap[a.id] || []).length > 0 ? 0 : 1;
+              const bRelay = (crewDayVoyagesMap[b.id] || []).length > 0 ? 0 : 1;
+              if (aRelay !== bRelay) return aRelay - bRelay;
               return (monthDutyCount[a.id] || 0) - (monthDutyCount[b.id] || 0);
             });
 
             const chosen = cands[0] || null;
             if (chosen) {
+              const wasWorkingToday = (crewDayVoyagesMap[chosen.id] || []).length > 0;
               slot.assignedId = chosen.id;
-              usedOnDay.add(chosen.id);
-              monthDutyCount[chosen.id] = (monthDutyCount[chosen.id] || 0) + 1;
-              streakCount[chosen.id] = (streakCount[chosen.id] || 0) + 1;
+              usedOnThisVessel.add(chosen.id);
+              addCrewVoyagesOnDay(chosen.id, vesselVoys);
+              if (!wasWorkingToday) {
+                monthDutyCount[chosen.id] = (monthDutyCount[chosen.id] || 0) + 1;
+                streakCount[chosen.id] = (streakCount[chosen.id] || 0) + 1;
+              }
               totalAssigned++;
             } else {
               slot.assignedId = null;
@@ -3939,8 +4009,7 @@
 
           // 同步建立並更新該船當日所有開航航次時段
           if (!sched.voyageOverrides) sched.voyageOverrides = {};
-          const dayVoyages = activeVoyageVessels.filter(voy => voy.vesselId === v.id);
-          dayVoyages.forEach(voy => {
+          vesselVoys.forEach(voy => {
             sched.voyageOverrides[voy.id] = cloneSlots(sched.slots);
           });
           Object.keys(sched.voyageOverrides).forEach(voyId => {
@@ -3948,9 +4017,9 @@
           });
         });
 
-        // 當日未上船執勤者重置連勤計數（並於薪資端自動計入待機津貼）
+        // 當日完全未上船執勤者重置連勤計數（並於薪資端自動計入待機津貼）
         crewDatabase.forEach(c => {
-          if (!usedOnDay.has(c.id)) streakCount[c.id] = 0;
+          if (!crewDayVoyagesMap[c.id] || crewDayVoyagesMap[c.id].length === 0) streakCount[c.id] = 0;
         });
       }
 
@@ -3961,7 +4030,7 @@
         const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
         const scopeLabel = scope === 'all' ? '全船隊有出航航班船舶' : vesselsData[currentVesselId].name.split(' ')[0];
         const div = document.createElement('div');
-        div.textContent = `[${hhmm}] 完成 ${targetMonth}「${scopeLabel}」整月排班（僅排有航班船隻共 ${totalAssigned} 班次，未出航船不排、未上船船員自動計入待機津貼）。`;
+        div.textContent = `[${hhmm}] 完成 ${targetMonth}「${scopeLabel}」跨月連動錯開輪休排班（銜接 ${prevMonthStr} 月底連勤紀錄，共排入 ${totalAssigned} 班次）。`;
         logBox.prepend(div);
       }
 
@@ -3972,8 +4041,8 @@
 
       const scopeLabel = scope === 'all' ? '有出航航班的船舶' : vesselsData[currentVesselId].name.split(' ')[0];
       showToast(
-        `${targetMonth} 整月排班完成（僅排有航班船隻）`,
-        `已優先排入 ${scopeLabel} 共 ${totalAssigned} 班次（無出航船隻留空不排，未上船船員自動計入待機津貼）${totalShortfall > 0 ? `，尚有 ${totalShortfall} 班次標記為「缺」。` : '！'}`
+        `${targetMonth} 跨月連動排班完成`,
+        `已銜接 ${prevMonthStr} 月底連勤狀態並錯開全員輪休，為 ${scopeLabel} 排入 ${totalAssigned} 班次${totalShortfall > 0 ? `（尚有 ${totalShortfall} 班次標記為「缺」）。` : '！'}`
       );
     }
 
