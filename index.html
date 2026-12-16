@@ -2689,30 +2689,130 @@
       return Array.isArray(arr) ? arr.map(s => ({ ...s })) : [];
     }
 
-    // 計算系統為每位本國籍船員「預留應該休息的 8 天例假日期」
-    function getReservedMandatoryRestDatesForCrew(crew, monthStr) {
-      if (!crew || crew.active === false || crew.fixedVessel) return [];
-      const crewIdx = Math.max(0, crewDatabase.findIndex(c => c.id === crew.id));
-      const offset = crewIdx % 7;
-      const reserved = [];
-      const swappedWorkingDates = Array.isArray(crew.swappedWorkingDates) ? crew.swappedWorkingDates : [];
+    // 依「同職務在編可用人數 − 當日開航船舶安全配置需求」動態計算該職務整月錯峰預留 8 天應休例假配置表
+    function buildMonthlyRankReservedRestPlan(rank, monthStr) {
       const daysInMonth = getDaysInPayrollMonth(monthStr);
+      const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
+
+      // 1. 取得同職務且證照有效、未停用之在編可用船員（區分本國籍可輪休與外籍固定配置）
+      const eligibleAll = crewDatabase.filter(c =>
+        c.active !== false &&
+        c.rank === rank &&
+        c.certStatus !== 'expired' &&
+        (!c.fixedVessel || activeVessels.some(v => v.id === c.fixedVessel))
+      );
+      const domesticRankCrew = eligibleAll.filter(c => !c.fixedVessel);
+      const planMap = {};
+      domesticRankCrew.forEach(c => { planMap[c.id] = []; });
+      if (domesticRankCrew.length === 0) return planMap;
+
+      // 2. 逐日計算「當日開航船舶安全配置需求」與「每日最大安全休假上限 (maxSafeRest)」
+      const dailySafeCap = {};
+      const dailyAssignedCount = {};
+      const relayIds = ['v4', 'v10', 'v11'];
+
       for (let d = 1; d <= daysInMonth; d++) {
         const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
-        if (((d + offset) % 7) === 0 && reserved.length < 8 && !swappedWorkingDates.includes(ds)) {
-          reserved.push(ds);
+        const dayVoyages = getVoyagesForDate(ds);
+        const activeVoyageVesselIds = new Set(
+          dayVoyages.filter(v => v.status === 'scheduled').map(v => v.vesselId)
+        );
+        const demandVessels = activeVoyageVesselIds.size > 0
+          ? activeVessels.filter(v => activeVoyageVesselIds.has(v.id))
+          : activeVessels;
+
+        let countedRelay = false;
+        let requiredSlots = 0;
+        demandVessels.forEach(v => {
+          if (relayIds.includes(v.id)) {
+            if (countedRelay) return;
+            countedRelay = true;
+          }
+          (v.slots || []).forEach(s => {
+            if (s.role === rank) requiredSlots++;
+          });
+        });
+
+        // 每日最大安全休假上限（至少保留 1 人錯峰上限，避免某職務無緩衝時完全無法預留法定 8 天例假）
+        dailySafeCap[ds] = Math.max(1, eligibleAll.length - requiredSlots);
+        dailyAssignedCount[ds] = 0;
+      }
+
+      // 3. 按同職務內部序號 (rankIdx: 0, 1, 2...) 依序錯峰分配每人 8 天預留例假，嚴格遵守每日上限與連勤不超過 6 天
+      const totalPeers = domesticRankCrew.length;
+      const stepStride = Math.max(1, Math.floor(7 / Math.min(7, totalPeers)));
+
+      domesticRankCrew.forEach((crew, rankIdx) => {
+        const swappedWorkingDates = Array.isArray(crew.swappedWorkingDates) ? crew.swappedWorkingDates : [];
+        const picked = [];
+
+        // 第一階段：依同職務內部序號均勻錯開週期（如 5 位船長依序錯開在週一～週五）
+        const phaseOffset = (rankIdx * stepStride) % 7;
+        for (let d = 1; d <= daysInMonth && picked.length < 8; d++) {
+          const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
+          if (swappedWorkingDates.includes(ds)) continue;
+          if (((d + phaseOffset) % 7) === 0 && dailyAssignedCount[ds] < dailySafeCap[ds]) {
+            picked.push(ds);
+            dailyAssignedCount[ds]++;
+          }
         }
-      }
-      // 補滿 8 天（若該月周期僅產生 4~5 天，均勻錯開補齊至 8 天應休例假）
-      let extraDay = ((crewIdx * 3) % 28) + 1;
-      let guard = 0;
-      while (reserved.length < 8 && guard < 40) {
-        const ds = `${monthStr}-${String(extraDay).padStart(2, '0')}`;
-        if (!reserved.includes(ds) && !swappedWorkingDates.includes(ds)) reserved.push(ds);
-        extraDay = (extraDay % 28) + 1;
-        guard++;
-      }
-      return reserved.sort();
+
+        // 第二階段：補滿每人 8 天應休例假（優先挑選當日該職務休假人數未達安全上限、且能打斷長連勤的日期）
+        let guard = 0;
+        while (picked.length < 8 && guard < daysInMonth * 3) {
+          guard++;
+          let bestDay = null;
+          let bestScore = -9999;
+
+          for (let d = 1; d <= daysInMonth; d++) {
+            const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
+            if (picked.includes(ds) || swappedWorkingDates.includes(ds)) continue;
+
+            // 計算若在此日安排休息，前後距離最近休息日的間隔（避免連勤超過 6 天）
+            let prevGap = 0;
+            for (let b = d - 1; b >= 1; b--) {
+              const bDs = `${monthStr}-${String(b).padStart(2, '0')}`;
+              if (picked.includes(bDs)) break;
+              prevGap++;
+            }
+            let nextGap = 0;
+            for (let f = d + 1; f <= daysInMonth; f++) {
+              const fDs = `${monthStr}-${String(f).padStart(2, '0')}`;
+              if (picked.includes(fDs)) break;
+              nextGap++;
+            }
+
+            const underCap = dailyAssignedCount[ds] < dailySafeCap[ds];
+            const breaksLongStreak = (prevGap + nextGap) >= 6 ? 50 : 0;
+            const capScore = underCap ? (100 - dailyAssignedCount[ds] * 25) : (-200 - dailyAssignedCount[ds] * 50);
+            const spacingPenalty = (prevGap < 2 || nextGap < 2) ? -30 : 0;
+            const score = capScore + breaksLongStreak + spacingPenalty - Math.abs(prevGap - nextGap);
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestDay = ds;
+            }
+          }
+
+          if (bestDay) {
+            picked.push(bestDay);
+            dailyAssignedCount[bestDay]++;
+          } else {
+            break;
+          }
+        }
+
+        planMap[crew.id] = picked.sort();
+      });
+
+      return planMap;
+    }
+
+    // 計算系統為每位本國籍船員「預留應該休息的 8 天例假日期」（依同職務人數與開航船數動態錯峰上限）
+    function getReservedMandatoryRestDatesForCrew(crew, monthStr) {
+      if (!crew || crew.active === false || crew.fixedVessel) return [];
+      const rankPlan = buildMonthlyRankReservedRestPlan(crew.rank, monthStr);
+      return rankPlan[crew.id] || [];
     }
 
     // 判斷船員於指定日期是否為「船務主管已核准確認」之正式休假（含自選核准與強制排休）
@@ -3848,14 +3948,12 @@
       const prevMonthStr = `${prevYear}-${String(prevMonth).padStart(2, '0')}`;
       const prevMonthDays = getDaysInPayrollMonth(prevMonthStr);
 
-      // 追蹤每位船員當月累計執勤天數與跨月連勤天數，並為每位船員錯開輪休起算偏移量 (crewIdx % 7)
+      // 追蹤每位船員當月累計執勤天數與跨月連勤天數，直接連動動態錯峰預留例假 (getReservedMandatoryRestDatesForCrew)
       const monthDutyCount = {};
       const streakCount = {};
-      const restOffsetByCrew = {};
 
-      crewDatabase.forEach((c, idx) => {
+      crewDatabase.forEach((c) => {
         monthDutyCount[c.id] = 0;
-        restOffsetByCrew[c.id] = idx % 7;
 
         // 回溯上個月最後 6 天實際執勤紀錄，跨月連動連勤天數（避免 12/29~12/31 連勤接 1/1~1/4 超標）
         let carryStreak = 0;
@@ -3961,20 +4059,19 @@
           sched.slots.forEach((slot) => {
             const cands = crewDatabase.filter(c => {
               if (c.active === false || c.rank !== slot.role || c.certStatus === 'expired') return false;
-              if (isCrewOnLeaveOnDate(c, dateStr)) return false;
+              // 統一連動動態預留 8 天應休例假 ＋ 已核准自選/排休（未在該日休息者皆視為當日空閒可用人員）
+              if (isCrewRestingAnyTypeOnDate(c, dateStr)) return false;
               if (c.fixedVessel && c.fixedVessel !== v.id) return false;
               if (!(c.eligibleVessels || []).includes(v.id)) return false;
               if (usedOnThisVessel.has(c.id)) return false;
               // 航次時段重疊檢核：時段不重疊（如早班閩珠8號 07:00-09:45 接 午班吉順拾號 10:00-14:45）允許接力排班
               if (hasOverlapWithCrewOnDay(c.id, vesselVoys)) return false;
-              // 本國籍船員強制預留每月 8 天應休額度（單月最多 23 勤、跨月連續執勤不超過 6 天，且依每人偏移量錯開輪休）
+              // 本國籍船員保留 8 天應休額度與跨月連續執勤不超過 6 天
               const alreadyWorkingToday = (crewDayVoyagesMap[c.id] || []).length > 0;
               if (!c.fixedVessel && !alreadyWorkingToday) {
                 const maxAllowedDuty = Math.max(1, daysInTargetMonth - 8);
                 if ((monthDutyCount[c.id] || 0) >= maxAllowedDuty) return false;
                 if ((streakCount[c.id] || 0) >= 6) return false;
-                // 錯開每人每週固定輪休日（d + restOffsetByCrew[c.id] 逢 7 的倍數輪休，避免全員同一天集體休息）
-                if (((d + (restOffsetByCrew[c.id] || 0)) % 7) === 0) return false;
               }
               return true;
             });
@@ -4685,6 +4782,198 @@
     // =====================================================================
     // FLEET-WIDE MONTHLY LEAVE OVERVIEW CALENDAR (本月 / 下月有誰休息總覽)
     // =====================================================================
+    function getDailyRankLeaveStatus(dateStr, rank) {
+      const dayVoyages = getVoyagesForDate(dateStr);
+      const activeVoyageVesselIds = new Set(
+        dayVoyages.filter(v => v.status === 'scheduled').map(v => v.vesselId)
+      );
+      const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
+
+      // 當日有開航航班船舶對該職務的最低安全配置總需求（若無開航船則以營運中船隊標準評估）
+      const demandVessels = activeVoyageVesselIds.size > 0
+        ? activeVessels.filter(v => activeVoyageVesselIds.has(v.id))
+        : activeVessels;
+
+      // 扣除同時段不重疊的接力交通船（v4/v10/v11 為早午晚接力，同組人力可輪派）
+      const relayIds = ['v4', 'v10', 'v11'];
+      let countedRelay = false;
+      let requiredSlots = 0;
+      demandVessels.forEach(v => {
+        if (relayIds.includes(v.id)) {
+          if (countedRelay) return;
+          countedRelay = true;
+        }
+        (v.slots || []).forEach(s => {
+          if (s.role === rank) requiredSlots++;
+        });
+      });
+
+      const eligiblePool = crewDatabase.filter(c =>
+        c.active !== false &&
+        c.rank === rank &&
+        c.certStatus !== 'expired' &&
+        (!c.fixedVessel || activeVessels.some(v => v.id === c.fixedVessel))
+      ).length;
+
+      const restingCrew = crewDatabase.filter(c =>
+        c.active !== false &&
+        !c.fixedVessel &&
+        c.rank === rank &&
+        isCrewRestingAnyTypeOnDate(c, dateStr)
+      );
+
+      const maxSafeRest = Math.max(0, eligiblePool - requiredSlots);
+      const isTight = restingCrew.length > maxSafeRest && restingCrew.length > 0;
+
+      return {
+        rank,
+        eligiblePool,
+        requiredSlots,
+        maxSafeRest,
+        restingCount: restingCrew.length,
+        isTight
+      };
+    }
+
+    function getAllRanksDailyLeaveWarnings(dateStr, rankFilter = 'all') {
+      const ranksToCheck = rankFilter === 'all'
+        ? ['船長', '大副', '輪機長', '管輪', '乘務員']
+        : [rankFilter];
+      return ranksToCheck
+        .map(rk => getDailyRankLeaveStatus(dateStr, rk))
+        .filter(st => st.isTight);
+    }
+
+    function findNearestSafeRescheduleDate(crew, fromDateStr) {
+      const monthStr = fromDateStr.slice(0, 7);
+      const daysInMonth = getDaysInPayrollMonth(monthStr);
+      const currentDay = Number(fromDateStr.slice(8, 10));
+
+      // 檢核將休假從 fromDateStr 改期至 toDateStr 後，是否會導致「連續執勤超過 6 天（每 7 日保底 1 休）」違規
+      const wouldViolateConsecutiveWorkRule = (toDateStr) => {
+        const [y, m] = monthStr.split('-').map(Number);
+        const prevY = m === 1 ? y - 1 : y;
+        const prevM = m === 1 ? 12 : m - 1;
+        const prevMonthStr = `${prevY}-${String(prevM).padStart(2, '0')}`;
+        const prevDays = getDaysInPayrollMonth(prevMonthStr);
+
+        let streak = 0;
+        // 含跨月前 6 天一路檢查至月底，確保任何連續 7 天內至少有 1 天休息
+        for (let offset = -5; offset <= daysInMonth; offset++) {
+          let checkDs = '';
+          if (offset <= 0) {
+            const pd = prevDays + offset;
+            if (pd < 1) continue;
+            checkDs = `${prevMonthStr}-${String(pd).padStart(2, '0')}`;
+          } else {
+            checkDs = `${monthStr}-${String(offset).padStart(2, '0')}`;
+          }
+
+          let isRestingAfterMove;
+          if (checkDs === fromDateStr) {
+            isRestingAfterMove = false; // 原休假日改為執勤
+          } else if (checkDs === toDateStr) {
+            isRestingAfterMove = true;  // 新改期日設為休息
+          } else {
+            isRestingAfterMove = isCrewRestingAnyTypeOnDate(crew, checkDs);
+          }
+
+          if (isRestingAfterMove) {
+            streak = 0;
+          } else {
+            streak++;
+            if (streak > 6) return true; // 連續執勤達 7 天以上，違反強制休息規則
+          }
+        }
+        return false;
+      };
+
+      // 由近到遠搜尋同月內「該員未休息」、「符合連勤不超過 6 天規則」且「改期後該職務不會超標吃緊」的合規日期
+      for (let delta = 1; delta <= daysInMonth; delta++) {
+        const candidates = [currentDay + delta, currentDay - delta].filter(d => d >= 1 && d <= daysInMonth);
+        for (const d of candidates) {
+          const candDate = `${monthStr}-${String(d).padStart(2, '0')}`;
+          if (isCrewRestingAnyTypeOnDate(crew, candDate)) continue;
+          if (wouldViolateConsecutiveWorkRule(candDate)) continue;
+          const st = getDailyRankLeaveStatus(candDate, crew.rank);
+          if ((st.restingCount + 1) <= st.maxSafeRest) {
+            return candDate;
+          }
+        }
+      }
+
+      // 次佳方案：仍必須嚴格遵守「連勤不超過 6 天」休息規則，尋找該職務休息人數最少的一天
+      let bestDate = null;
+      let minRest = 999;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const candDate = `${monthStr}-${String(d).padStart(2, '0')}`;
+        if (candDate === fromDateStr || isCrewRestingAnyTypeOnDate(crew, candDate)) continue;
+        if (wouldViolateConsecutiveWorkRule(candDate)) continue;
+        const st = getDailyRankLeaveStatus(candDate, crew.rank);
+        if (st.restingCount < minRest) {
+          minRest = st.restingCount;
+          bestDate = candDate;
+        }
+      }
+      return bestDate;
+    }
+
+    function rescheduleCrewRestToSafeDate(crewId, fromDateStr, toDateStr) {
+      const crew = crewDatabase.find(c => c.id === crewId);
+      if (!crew || !fromDateStr || !toDateStr) return;
+
+      // 二次防呆檢核：確認改期目標日與原休假日對調後仍完全符合「連勤不超過 6 天（每 7 日至少 1 休）」規則
+      const validTarget = findNearestSafeRescheduleDate(crew, fromDateStr);
+      if (!validTarget) {
+        showCompliancePopupModal(
+          '無法改期 · 休息法規阻斷',
+          `若將「${crew.name}」於 ${fromDateStr} 的休假調動至其他日期，將導致其連續執勤超過 6 天（違反每 7 日至少休息 1 日之強制休息規範），系統已自動阻斷此次改期！`
+        );
+        return;
+      }
+
+      // 1. 解除原日期 (fromDateStr) 的休息狀態（無論是預留例假或已核准休假）
+      if (Array.isArray(crew.onLeaveDates)) {
+        crew.onLeaveDates = crew.onLeaveDates.filter(d => d !== fromDateStr);
+      }
+      for (let i = leaveRequests.length - 1; i >= 0; i--) {
+        if (leaveRequests[i].crewName === crew.name && leaveRequests[i].date === fromDateStr) {
+          leaveRequests.splice(i, 1);
+        }
+      }
+      if (!Array.isArray(crew.swappedWorkingDates)) crew.swappedWorkingDates = [];
+      if (!crew.swappedWorkingDates.includes(fromDateStr)) {
+        crew.swappedWorkingDates.push(fromDateStr);
+      }
+
+      // 2. 將新日期 (toDateStr) 設為正式錯峰輪休，並從新日期的在船班表移出
+      if (!Array.isArray(crew.onLeaveDates)) crew.onLeaveDates = [];
+      if (!crew.onLeaveDates.includes(toDateStr)) {
+        crew.onLeaveDates.push(toDateStr);
+      }
+      crew.swappedWorkingDates = crew.swappedWorkingDates.filter(d => d !== toDateStr);
+      removeCrewFromScheduleOnDate(crew.id, toDateStr);
+
+      leaveRequests.unshift({
+        id: 'lr-stagger-' + Date.now(),
+        crewName: crew.name,
+        rank: crew.rank,
+        vessel: '全船隊輪調',
+        date: toDateStr,
+        type: `船務錯峰改期（原 ${fromDateStr} 調整 · 符合連勤上限）`,
+        status: 'approved'
+      });
+
+      renderFleetLeaveOverviewCalendar();
+      renderManagerLeaveList();
+      renderSchedulingView();
+      renderMonthlyMatrix();
+      renderCrewCalendar();
+      renderPayrollTable();
+      renderFleetCrewHoursTable();
+      showToast('合規錯峰改期完成', `已將 ${crew.name} (${crew.rank}) 的休假由 ${fromDateStr} 改期至 ${toDateStr}（已確認符合連勤不超過 6 天及安全配置上限）！`);
+    }
+
     function getDailyRestingCrewSummary(dateStr, rankFilter = 'all') {
       const monthStr = dateStr.slice(0, 7);
       const restingList = [];
@@ -4754,6 +5043,7 @@
       if (!grid) return;
 
       const monthStr = fleetLeaveCalMonth || '2026-12';
+      const daysInMonth = getDaysInPayrollMonth(monthStr);
       const rankFilter = document.getElementById('fleet-leave-rank-filter')?.value || 'all';
       if (!selectedFleetLeaveCalDate || !selectedFleetLeaveCalDate.startsWith(monthStr)) {
         selectedFleetLeaveCalDate = `${monthStr}-01`;
@@ -4770,10 +5060,15 @@
       let monthApprovedSum = 0;
       let monthPendingSum = 0;
       let monthReservedSum = 0;
+      let tightDaysCount = 0;
 
-      for (let d = 1; d <= 31; d++) {
+      for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${monthStr}-${String(d).padStart(2, '0')}`;
         const list = getDailyRestingCrewSummary(dateStr, rankFilter);
+        const warnings = getAllRanksDailyLeaveWarnings(dateStr, rankFilter);
+        const hasTightWarning = warnings.length > 0;
+        if (hasTightWarning) tightDaysCount++;
+
         list.forEach(item => {
           if (item.type === 'approved') monthApprovedSum++;
           else if (item.type === 'pending') monthPendingSum++;
@@ -4781,20 +5076,36 @@
         });
 
         const isSelected = selectedFleetLeaveCalDate === dateStr;
-        const previewChips = list.slice(0, 3).map(item => `
+        const warningBannerHtml = hasTightWarning
+          ? warnings.slice(0, 2).map(w => `
+              <div class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold truncate">
+                ⚠ ${w.rank}休${w.restingCount}人·吃緊
+              </div>
+            `).join('')
+          : '';
+
+        const previewChips = list.slice(0, hasTightWarning ? 2 : 3).map(item => `
           <span class="block truncate px-1.5 py-0.5 rounded text-[10px] font-bold ${item.chipCls}">
             ${item.crew.name} (${item.crew.rank})
           </span>
         `).join('');
-        const moreTag = list.length > 3 ? `<span class="block text-[10px] font-bold text-slate-500">+ 另有 ${list.length - 3} 人休假</span>` : '';
+        const shownCount = hasTightWarning ? 2 : 3;
+        const moreTag = list.length > shownCount ? `<span class="block text-[10px] font-bold text-slate-500">+ 另有 ${list.length - shownCount} 人休假</span>` : '';
+
+        const cellTone = isSelected
+          ? 'bg-indigo-50/80 border-indigo-500 ring-2 ring-indigo-300 shadow-xs'
+          : (hasTightWarning
+            ? 'bg-rose-50/50 hover:bg-rose-50 border-rose-300'
+            : 'bg-white hover:bg-slate-50 border-slate-200');
 
         html += `
-          <div onclick="selectFleetLeaveCalDate('${dateStr}')" class="p-2 rounded-xl border cursor-pointer transition-all min-h-[96px] flex flex-col justify-between ${isSelected ? 'bg-indigo-50/80 border-indigo-500 ring-2 ring-indigo-300 shadow-xs' : 'bg-white hover:bg-slate-50 border-slate-200'}">
+          <div onclick="selectFleetLeaveCalDate('${dateStr}')" class="p-2 rounded-xl border cursor-pointer transition-all min-h-[104px] flex flex-col justify-between ${cellTone}">
             <div class="flex items-center justify-between mb-1">
-              <span class="font-extrabold text-xs ${isSelected ? 'text-indigo-900' : 'text-navy-900'}">${d} 日</span>
-              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold ${list.length > 0 ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-400'}">${list.length}人休</span>
+              <span class="font-extrabold text-xs ${hasTightWarning ? 'text-rose-800' : (isSelected ? 'text-indigo-900' : 'text-navy-900')}">${d} 日</span>
+              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold ${hasTightWarning ? 'bg-rose-100 text-rose-800' : (list.length > 0 ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-400')}">${list.length}人休</span>
             </div>
             <div class="space-y-1">
+              ${warningBannerHtml}
               ${list.length > 0 ? previewChips + moreTag : '<span class="text-[10px] text-slate-400">全員在崗</span>'}
             </div>
           </div>
@@ -4805,31 +5116,65 @@
 
       const summaryEl = document.getElementById('fleet-leave-month-summary');
       if (summaryEl) {
-        summaryEl.textContent = `${monthStr} 累計休假人次：已核准 ${monthApprovedSum} 人日 · 審核中 ${monthPendingSum} 人日 · 預留應休 ${monthReservedSum} 人日`;
+        summaryEl.innerHTML = `${monthStr} 累計休假：已核准 ${monthApprovedSum} 人日 · 審核中 ${monthPendingSum} 人日 · 預留應休 ${monthReservedSum} 人日` +
+          (tightDaysCount > 0 ? ` ｜ <span class="text-rose-600 font-extrabold">⚠ 共 ${tightDaysCount} 日人力吃緊需錯峰</span>` : ` ｜ <span class="text-emerald-700 font-bold">✓ 全月人力水位正常</span>`);
       }
 
-      // 渲染右側單日詳細名單
+      // 渲染右側單日詳細名單 ＋ 人力水位警示 ＋ 一鍵錯峰改期
       const detailList = getDailyRestingCrewSummary(selectedFleetLeaveCalDate, rankFilter);
+      const dayWarnings = getAllRanksDailyLeaveWarnings(selectedFleetLeaveCalDate, rankFilter);
+      const tightRankSet = new Set(dayWarnings.map(w => w.rank));
+
       const detailTitle = document.getElementById('fleet-leave-day-detail-title');
       const detailBadge = document.getElementById('fleet-leave-day-count-badge');
       const detailContainer = document.getElementById('fleet-leave-day-detail-list');
       if (detailTitle) detailTitle.textContent = `${selectedFleetLeaveCalDate} 休假人員明細`;
       if (detailBadge) detailBadge.textContent = `共 ${detailList.length} 人休息`;
       if (detailContainer) {
+        let topWarnHtml = '';
+        if (dayWarnings.length > 0) {
+          topWarnHtml = `
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs text-rose-900 space-y-1">
+              <div class="font-extrabold flex items-center gap-1.5 text-rose-700">
+                <span>⚠ 當日安全人力水位吃緊警示</span>
+              </div>
+              ${dayWarnings.map(w => `
+                <div>• <strong>${w.rank}</strong>：可用 ${w.eligiblePool} 人，開航配置需 ${w.requiredSlots} 人（安全休假上限 <strong>${w.maxSafeRest}</strong> 人，目前已有 <strong>${w.restingCount}</strong> 人休假）</div>
+              `).join('')}
+              <div class="text-[11px] text-rose-700 pt-0.5">建議點擊下方「一鍵改期至人力充裕日」自動錯開撞期休假。</div>
+            </div>
+          `;
+        }
+
         if (detailList.length === 0) {
           detailContainer.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-200">當日無排休或預留例假人員，全隊正常在崗。</div>`;
         } else {
-          detailContainer.innerHTML = detailList.map(item => `
-            <div class="p-3 rounded-xl border bg-slate-50/70 border-slate-200 flex items-center justify-between gap-2">
-              <div>
-                <div class="font-bold text-navy-900 text-sm">${item.crew.name} <span class="text-xs font-semibold text-sky-700">(${item.crew.rank})</span></div>
-                <div class="text-[11px] text-slate-500 mt-0.5">${item.label}</div>
+          detailContainer.innerHTML = topWarnHtml + detailList.map(item => {
+            const isRankTight = tightRankSet.has(item.crew.rank);
+            const safeTargetDate = findNearestSafeRescheduleDate(item.crew, selectedFleetLeaveCalDate);
+            const safeShortLabel = safeTargetDate ? safeTargetDate.slice(5) : '';
+
+            const rescheduleBtnHtml = safeTargetDate ? `
+              <button onclick="rescheduleCrewRestToSafeDate('${item.crew.id}', '${selectedFleetLeaveCalDate}', '${safeTargetDate}')" class="mt-2 w-full py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${isRankTight ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-2xs' : 'bg-white hover:bg-sky-600 hover:text-white text-sky-700 border border-sky-200'}">
+                <span>⇄ 一鍵改期至人力充裕日 (${safeShortLabel} · 符合連勤上限)</span>
+              </button>
+            ` : `
+              <div class="mt-2 py-1 px-2 rounded-lg bg-slate-100 text-slate-500 text-[11px] text-center font-semibold">
+                🔒 維持此日休息（若改期將導致連續執勤超過 6 天）
               </div>
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${item.badgeCls}">
-                ${item.type === 'approved' ? '已核准休假' : (item.type === 'pending' ? '審核中' : '預留應休')}
-              </span>
-            </div>
-          `).join('');
+            `;
+
+            return `
+              <div class="p-3 rounded-xl border ${isRankTight ? 'border-rose-300 bg-rose-50/50' : 'border-slate-200 bg-slate-50/70'}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-bold text-navy-900 text-sm">${item.crew.name} <span class="text-xs text-sky-700">(${item.crew.rank})</span></div>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${item.badgeCls}">${item.type === 'approved' ? '已核准' : (item.type === 'pending' ? '審核中' : '預留應休')}</span>
+                </div>
+                <div class="text-xs text-slate-600 mt-1">${item.label}</div>
+                ${rescheduleBtnHtml}
+              </div>
+            `;
+          }).join('');
         }
       }
     }
