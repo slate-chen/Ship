@@ -324,6 +324,10 @@
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
                 寫入全船隊正式班表
               </button>
+              <button type="button" onclick="exportFleetScheduleExcel()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center gap-1 shadow-2xs transition-colors" title="匯出目前月份全船隊排班總覽矩陣與每日人員明細 Excel">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                匯出排班表 Excel
+              </button>
               <div class="flex flex-wrap items-center gap-1.5 mr-1">
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">✓ 齊備</span>
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-bold border border-amber-300">-1~2</span>
@@ -756,22 +760,18 @@
       <div class="bg-gradient-to-r from-navy-900 to-navy-800 rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-4">
           <div class="w-14 h-14 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-xl font-extrabold text-sky-300" id="crew-portal-avatar">
-            林
+            －
           </div>
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-lg font-bold" id="crew-portal-name">林志豪 · 一等輪機長</h2>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">本國籍船員 (月度輪休制)</span>
+              <h2 class="text-lg font-bold" id="crew-portal-name">尚無船員資料</h2>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-500/30 text-slate-200 border border-slate-400/30">請先匯入或新增船員</span>
             </div>
-            <p class="text-xs text-slate-300 mt-1" id="crew-portal-cert">適任證書：STCW-TW-7742 (有效至 2028-04-10) ｜ 支援全船隊輪調</p>
+            <p class="text-xs text-slate-300 mt-1" id="crew-portal-cert">目前系統尚未建立船員資料，請至「系統管理端 → ② 船員主檔與任職資格」匯入 Excel 後即可檢視。</p>
             <div class="mt-2 flex items-center gap-2">
               <span class="text-[11px] text-sky-300 font-semibold">切換檢視船員：</span>
               <select id="crew-portal-selector" onchange="switchCrewPortalUser(this.value)" class="rounded-lg bg-navy-950 border border-navy-600 text-xs text-white px-2.5 py-1">
-                <option value="c3">林志豪 (輪機長)</option>
-                <option value="c1">王建國 (船長)</option>
-                <option value="c2">張偉哲 (大副)</option>
-                <option value="c4">李俊賢 (管輪)</option>
-                <option value="c19">陳雅婷 (乘務員)</option>
+                <option value="">尚無船員資料</option>
               </select>
             </div>
           </div>
@@ -1844,454 +1844,16 @@
     const ALL_12_VESSEL_IDS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12'];
     const SMALL_MEDIUM_VESSEL_IDS = ['v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12'];
 
-    const crewDatabase = [
-      // 核心指標船員 (c1 ~ c13)
-      { id: 'c1', name: '王建國', rank: '船長', level: '一等船長 (高速客輪駕駛)', nationality: '本國籍', active: true, fixedVessel: null, certStatus: 'valid', certExpiry: '2028-09-15', certNo: 'STCW-TW-8821', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 4, onLeaveDates: [], conflictReason: null },
-      { id: 'c2', name: '張偉哲', rank: '大副', level: '一等大副 (高速船雙人瞭望)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2027-11-20', certNo: 'STCW-TW-6390', eligibleVessels: ['v1', 'v2', 'v3', 'v12'], leaveDays: 4, onLeaveDates: [], conflictReason: null },
-      { id: 'c3', name: '林志豪', rank: '輪機長', level: '一等輪機長 (噴水推進系統)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-04-10', certNo: 'STCW-TW-7742', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 5, onLeaveDates: [], conflictReason: null },
-      { id: 'c4', name: '李俊賢', rank: '管輪', level: '二等管輪 / 輪機當值', nationality: '本國籍', fixedVessel: null, certStatus: 'warn30', certExpiry: '2027-01-08', certNo: 'STCW-TW-5129', eligibleVessels: ['v1', 'v2', 'v3', 'v12'], leaveDays: 7, onLeaveDates: [], conflictReason: null },
-      { id: 'c5', name: 'Budi Santoso', rank: '水手長', level: '乙級幹部 / 救生艇筏操縱 (固定配置)', nationality: '外籍 (印尼)', fixedVessel: 'v1', certStatus: 'valid', certExpiry: '2028-06-30', certNo: 'STCW-ID-3091', eligibleVessels: ['v1'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c6', name: 'Nguyen Van Minh', rank: '乙級船員', level: '幹練水手 / 瞭望與解繫纜 (固定配置)', nationality: '外籍 (越南)', fixedVessel: 'v1', certStatus: 'valid', certExpiry: '2028-08-12', certNo: 'STCW-VN-4418', eligibleVessels: ['v1'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c7', name: '陳大明', rank: '船長', level: '一等船長 (高速客輪駕駛)', nationality: '本國籍', fixedVessel: null, certStatus: 'expired', certExpiry: '2026-11-30', certNo: 'STCW-TW-1094', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 3, onLeaveDates: [], conflictReason: null },
-      { id: 'c8', name: 'Santos Reyes', rank: '水手長', level: '乙級幹部 / 救生艇筏操縱 (固定配置)', nationality: '外籍 (菲律賓)', fixedVessel: 'v3', certStatus: 'valid', certExpiry: '2028-03-22', certNo: 'STCW-PH-9920', eligibleVessels: ['v3'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c9', name: '周子軒', rank: '大副', level: '一等大副 (高速船雙人瞭望)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-01-19', certNo: 'STCW-TW-6511', eligibleVessels: ['v1', 'v2', 'v3', 'v12'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
-      { id: 'c10', name: '趙子龍', rank: '輪機長', level: '一等輪機長 (噴水推進系統)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-07-05', certNo: 'STCW-TW-7901', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 2, onLeaveDates: ['2026-12-14', '2026-12-15'], conflictReason: null },
-      { id: 'c11', name: '孫文博', rank: '管輪', level: '二等管輪 / 輪機當值', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-05-18', certNo: 'STCW-TW-5288', eligibleVessels: ['v1', 'v2', 'v3', 'v12'], leaveDays: 5, onLeaveDates: [], conflictReason: '24小時內連續執勤已達 14.5 小時，違反法定「24h內至少休息10h、7天內至少77h」強制休息規定' },
-      { id: 'c12', name: 'Agus Setiawan', rank: '乙級船員', level: '幹練水手 / 瞭望與救生 (固定配置)', nationality: '外籍 (印尼)', fixedVessel: 'v2', certStatus: 'valid', certExpiry: '2028-09-01', certNo: 'STCW-ID-3120', eligibleVessels: ['v2'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c13', name: 'Tran Quoc Bao', rank: '乙級船員', level: '機匠 / 輪機助理 (固定配置)', nationality: '外籍 (越南)', fixedVessel: 'v2', certStatus: 'valid', certExpiry: '2028-10-15', certNo: 'STCW-VN-4510', eligibleVessels: ['v2'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
+    const crewDatabase = [];
 
-      // 其餘本國籍船員 (含艙面、輪機與事務部門客艙安全疏導員，合計本國籍 29 人)
-      { id: 'c14', name: '黃國棟', rank: '船長', level: '一等船長 (高速客輪駕駛)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-11-12', certNo: 'STCW-TW-8910', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 5, onLeaveDates: [], conflictReason: null },
-      { id: 'c15', name: '劉明哲', rank: '船長', level: '一等船長 (客貨輪指揮)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-08-22', certNo: 'STCW-TW-8934', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 6, onLeaveDates: [], conflictReason: null },
-      { id: 'c16', name: '吳志強', rank: '船長', level: '三等船長 (島際交通船)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2029-02-14', certNo: 'STCW-TW-3105', eligibleVessels: [...SMALL_MEDIUM_VESSEL_IDS], leaveDays: 4, onLeaveDates: [], conflictReason: null },
-      { id: 'c17', name: '蔡承翰', rank: '船長', level: '三等船長 (島際交通船)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-12-01', certNo: 'STCW-TW-3118', eligibleVessels: [...SMALL_MEDIUM_VESSEL_IDS], leaveDays: 5, onLeaveDates: [], conflictReason: null },
-      { id: 'c18', name: '鄭宇翔', rank: '大副', level: '一等大副 (高速船雙人瞭望)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-06-18', certNo: 'STCW-TW-6602', eligibleVessels: ['v1', 'v2', 'v3', 'v12'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
-      { id: 'c19', name: '陳雅婷', rank: '乘務員', level: '客艙安全與旅客疏導員 (STCW基本安全/群眾管理)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-09-29', certNo: 'STCW-PS-1101', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 6, onLeaveDates: [], conflictReason: null },
-      { id: 'c20', name: '林佳穎', rank: '乘務員', level: '客艙安全與旅客疏導員 (STCW基本安全/群眾管理)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2029-01-15', certNo: 'STCW-PS-1102', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 4, onLeaveDates: [], conflictReason: null },
-      { id: 'c21', name: '許家豪', rank: '輪機長', level: '一等輪機長 (噴水推進系統)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-10-08', certNo: 'STCW-TW-7812', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 5, onLeaveDates: [], conflictReason: null },
-      { id: 'c22', name: '曾柏翰', rank: '輪機長', level: '一等輪機長 (主機動力系統)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-07-19', certNo: 'STCW-TW-7845', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 6, onLeaveDates: [], conflictReason: null },
-      { id: 'c23', name: '彭俊傑', rank: '輪機長', level: '三等輪機長 (島際交通船)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2029-03-10', certNo: 'STCW-TW-3302', eligibleVessels: [...SMALL_MEDIUM_VESSEL_IDS], leaveDays: 5, onLeaveDates: [], conflictReason: null },
-      { id: 'c24', name: '呂建志', rank: '輪機長', level: '三等輪機長 (島際交通船)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-11-25', certNo: 'STCW-TW-3319', eligibleVessels: [...SMALL_MEDIUM_VESSEL_IDS], leaveDays: 4, onLeaveDates: [], conflictReason: null },
-      { id: 'c25', name: '謝宗翰', rank: '管輪', level: '二等管輪 / 輪機當值', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-09-14', certNo: 'STCW-TW-5401', eligibleVessels: ['v1', 'v2', 'v3', 'v12'], leaveDays: 5, onLeaveDates: [], conflictReason: null },
-      { id: 'c26', name: '柯宇辰', rank: '管輪', level: '二等管輪 / 輪機當值', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-10-30', certNo: 'STCW-TW-5418', eligibleVessels: ['v1', 'v2', 'v3', 'v12'], leaveDays: 6, onLeaveDates: [], conflictReason: null },
-      { id: 'c27', name: '徐子晴', rank: '乘務員', level: '客艙安全與旅客疏導員 (STCW基本安全/群眾管理)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-12-12', certNo: 'STCW-PS-1103', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 5, onLeaveDates: [], conflictReason: null },
-      { id: 'c28', name: '賴怡君', rank: '乘務員', level: '客艙安全與旅客疏導員 (STCW基本安全/群眾管理)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2029-01-20', certNo: 'STCW-PS-1104', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 4, onLeaveDates: [], conflictReason: null },
-      { id: 'c29', name: '蘇郁婷', rank: '乘務員', level: '客艙安全與旅客疏導員 (STCW基本安全/群眾管理)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-08-05', certNo: 'STCW-PS-1105', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 6, onLeaveDates: [], conflictReason: null },
-      { id: 'c30', name: '葉思妤', rank: '乘務員', level: '客艙安全與旅客疏導員 (STCW基本安全/群眾管理)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-09-18', certNo: 'STCW-PS-1106', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 5, onLeaveDates: [], conflictReason: null },
-      { id: 'c31', name: '莊惠如', rank: '乘務員', level: '客艙安全與旅客疏導員 (STCW基本安全/群眾管理)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-11-02', certNo: 'STCW-PS-1107', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 4, onLeaveDates: [], conflictReason: null },
-      { id: 'c32', name: '劉冠廷', rank: '乘務員', level: '客艙安全與旅客疏導員 (STCW基本安全/群眾管理)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2029-04-01', certNo: 'STCW-PS-1108', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 5, onLeaveDates: [], conflictReason: null },
-      { id: 'c33', name: '蔡佳蓉', rank: '乘務員', level: '客艙安全與旅客疏導員 (STCW基本安全/群眾管理)', nationality: '本國籍', fixedVessel: null, certStatus: 'valid', certExpiry: '2028-10-19', certNo: 'STCW-PS-1109', eligibleVessels: [...ALL_12_VESSEL_IDS], leaveDays: 6, onLeaveDates: [], conflictReason: null },
+    // 3. 馬祖南北海運真實每日表定航班主檔 (已清空預設資料，請由畫面新增或 Excel 匯入)
+    const dailyVoyagesData = [];
 
-      // 外籍固定配置船員 (合計外籍 16 人，固定配置不跨船輪調)
-      { id: 'c34', name: 'Hendra Wijaya', rank: '水手長', level: '乙級幹部 / 救生艇筏操縱 (固定配置)', nationality: '外籍 (印尼)', fixedVessel: 'v2', certStatus: 'valid', certExpiry: '2028-07-11', certNo: 'STCW-ID-3201', eligibleVessels: ['v2'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c35', name: 'Rizky Pratama', rank: '乙級船員', level: '幹練水手 / 瞭望與救生 (固定配置)', nationality: '外籍 (印尼)', fixedVessel: 'v1', certStatus: 'valid', certExpiry: '2028-09-25', certNo: 'STCW-ID-3202', eligibleVessels: ['v1'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c36', name: 'Dedi Kurniawan', rank: '乙級船員', level: '機匠 / 輪機當值助理 (固定配置)', nationality: '外籍 (印尼)', fixedVessel: 'v1', certStatus: 'valid', certExpiry: '2028-11-08', certNo: 'STCW-ID-3203', eligibleVessels: ['v1'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c37', name: 'Le Hoang Nam', rank: '乙級船員', level: '幹練水手 / 解繫纜操作 (固定配置)', nationality: '外籍 (越南)', fixedVessel: 'v2', certStatus: 'valid', certExpiry: '2028-08-30', certNo: 'STCW-VN-4601', eligibleVessels: ['v2'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c38', name: 'Pham Van Tuan', rank: '乙級船員', level: '幹練水手 / 航行瞭望 (固定配置)', nationality: '外籍 (越南)', fixedVessel: 'v3', certStatus: 'valid', certExpiry: '2028-10-12', certNo: 'STCW-VN-4602', eligibleVessels: ['v3'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c39', name: 'Do Minh Quan', rank: '乙級船員', level: '機匠 / 機艙巡檢 (固定配置)', nationality: '外籍 (越南)', fixedVessel: 'v3', certStatus: 'valid', certExpiry: '2028-12-05', certNo: 'STCW-VN-4603', eligibleVessels: ['v3'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c40', name: 'Mark Dela Cruz', rank: '乙級船員', level: '幹練水手 / 救生艇筏 (固定配置)', nationality: '外籍 (菲律賓)', fixedVessel: 'v3', certStatus: 'valid', certExpiry: '2028-06-14', certNo: 'STCW-PH-9931', eligibleVessels: ['v3'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c41', name: 'Joko Susilo', rank: '乘務員', level: '客艙安全與旅客疏導員 (固定配置)', nationality: '外籍 (印尼)', fixedVessel: 'v4', certStatus: 'valid', certExpiry: '2028-09-09', certNo: 'STCW-ID-3301', eligibleVessels: ['v4'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c42', name: 'Bambang Hermawan', rank: '乘務員', level: '客艙安全與旅客疏導員 (固定配置)', nationality: '外籍 (印尼)', fixedVessel: 'v4', certStatus: 'valid', certExpiry: '2028-11-20', certNo: 'STCW-ID-3302', eligibleVessels: ['v4'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c43', name: 'Nguyen Duc Anh', rank: '乘務員', level: '客艙安全與旅客疏導員 (固定配置)', nationality: '外籍 (越南)', fixedVessel: 'v5', certStatus: 'valid', certExpiry: '2028-07-28', certNo: 'STCW-VN-4701', eligibleVessels: ['v5'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c44', name: 'Carlo Mendoza', rank: '乘務員', level: '客艙安全與旅客疏導員 (固定配置)', nationality: '外籍 (菲律賓)', fixedVessel: 'v5', certStatus: 'valid', certExpiry: '2028-08-19', certNo: 'STCW-PH-9942', eligibleVessels: ['v5'], leaveDays: 0, onLeaveDates: [], conflictReason: null },
-      { id: 'c45', name: 'Arif Rahman', rank: '乙級船員', level: '幹練水手 / 艙面勤務 (固定配置)', nationality: '外籍 (印尼)', fixedVessel: 'v1', certStatus: 'valid', certExpiry: '2028-10-03', certNo: 'STCW-ID-3305', eligibleVessels: ['v1'], leaveDays: 0, onLeaveDates: [], conflictReason: null }
-    ];
+    // 2. 馬祖南北海運完整 12 艘真實船隊資料 (已清空預設資料，請由畫面新增或 Excel 匯入)
+    const vesselsData = {};
 
-    // 3. 馬祖南北海運真實每日表定航班主檔 (依官方時刻表：南竿→北竿整點開航15分抵達、15分上下客整備後半點返航；含莒光3來回與小三通)
-    const dailyVoyagesData = [
-      // 南竿 ⇄ 北竿交通船 (南北海運每日11組來回/22班：07:00~17:10 整點去程15分到港 + 15分上下客 + 半點返航，各班可獨立指派不同船舶)
-      { id: 'SNB-0700', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第1往復）', time: '去 07:00-07:15 ➔ 整備15分 ➔ 返 07:30-07:45', vesselId: 'v11', shiftType: 'day', bookedPax: 98, status: 'scheduled', note: '航程15分＋上下客15分 · 閩珠8號主力早班' },
-      { id: 'SNB-0800', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第2往復）', time: '去 08:00-08:15 ➔ 整備15分 ➔ 返 08:30-08:45', vesselId: 'v11', shiftType: 'day', bookedPax: 116, status: 'scheduled', note: '航程15分＋上下客15分 · 通勤尖峰班次' },
-      { id: 'SNB-0900', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第3往復）', time: '去 09:00-09:15 ➔ 整備15分 ➔ 返 09:30-09:45', vesselId: 'v11', shiftType: 'day', bookedPax: 124, status: 'scheduled', note: '航程15分＋上下客15分 · 銜接早班小三通' },
-      { id: 'SNB-1000', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第4往復）', time: '去 10:00-10:15 ➔ 整備15分 ➔ 返 10:30-10:45', vesselId: 'v4', shiftType: 'day', bookedPax: 108, status: 'scheduled', note: '航程15分＋上下客15分 · 換派吉順拾號接替' },
-      { id: 'SNB-1100', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第5往復）', time: '去 11:00-11:15 ➔ 整備15分 ➔ 返 11:30-11:45', vesselId: 'v4', shiftType: 'day', bookedPax: 92, status: 'scheduled', note: '航程15分＋上下客15分 · 換派吉順拾號接替' },
-      { id: 'SNB-1200', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第6往復）', time: '去 12:00-12:15 ➔ 整備15分 ➔ 返 12:30-12:45', vesselId: 'v4', shiftType: 'day', bookedPax: 85, status: 'scheduled', note: '航程15分＋上下客15分 · 午間班次' },
-      { id: 'SNB-1300', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第7往復）', time: '去 13:00-13:15 ➔ 整備15分 ➔ 返 13:30-13:45', vesselId: 'v4', shiftType: 'evening', bookedPax: 112, status: 'scheduled', note: '航程15分＋上下客15分 · 午晚班組接手' },
-      { id: 'SNB-1400', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第8往復）', time: '去 14:00-14:15 ➔ 整備15分 ➔ 返 14:30-14:45', vesselId: 'v4', shiftType: 'evening', bookedPax: 119, status: 'scheduled', note: '航程15分＋上下客15分 · 下午尖峰' },
-      { id: 'SNB-1500', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第9往復）', time: '去 15:00-15:15 ➔ 整備15分 ➔ 返 15:30-15:45', vesselId: 'v10', shiftType: 'evening', bookedPax: 128, status: 'scheduled', note: '航程15分＋上下客15分 · 調派金安輪支援' },
-      { id: 'SNB-1600', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第10往復）', time: '去 16:00-16:15 ➔ 整備15分 ➔ 返 16:30-16:45', vesselId: 'v10', shiftType: 'evening', bookedPax: 104, status: 'scheduled', note: '航程15分＋上下客15分 · 傍晚返程' },
-      { id: 'SNB-1710', route: 'nangan-beigan', routeName: '南竿福澳 ⇄ 北竿白沙（第11末班往復）', time: '去 17:10-17:25 ➔ 整備15分 ➔ 返 17:40-17:55', vesselId: 'v10', shiftType: 'evening', bookedPax: 95, status: 'scheduled', note: '末班船 · 航程15分＋上下客15分返航' },
-
-      // 南竿 ⇄ 莒光航線 (每日3班往復)
-      { id: 'SJG-0700', route: 'juguang', routeName: '南竿福澳 ⇄ 莒光（早班 · 先西後東）', time: '07:00 福澳開 ➔ 07:50 西莒 ➔ 08:10 東莒返', vesselId: 'v3', shiftType: 'day', bookedPax: 138, status: 'scheduled', note: '單月先西莒後東莒 · 停靠15分上下客即返航' },
-      { id: 'SJG-1100', route: 'juguang', routeName: '南竿福澳 ⇄ 莒光（午班 · 先西後東）', time: '11:00 福澳開 ➔ 11:50 西莒 ➔ 12:10 東莒返', vesselId: 'v3', shiftType: 'day', bookedPax: 112, status: 'scheduled', note: '單月先西莒後東莒 · 停靠15分上下客即返航' },
-      { id: 'SJG-1430', route: 'juguang', routeName: '南竿福澳 ⇄ 莒光（下午班 · 先西後東）', time: '14:30 福澳開 ➔ 15:20 西莒 ➔ 15:40 東莒返', vesselId: 'v3', shiftType: 'day', bookedPax: 126, status: 'scheduled', note: '末班莒光交通船 · 停靠15分上下客即返航' },
-
-      // 兩岸小三通航線 (白沙⇄黃岐 / 福澳⇄琅岐)
-      { id: 'SMT-1000', route: 'mini-three', routeName: '南竿福澳 ➔ 北竿白沙 ⇄ 福州黃岐（小三通）', time: '09:40 福澳接駁 ➔ 10:00 白沙開 ➔ 15:00 黃岐返', vesselId: 'v1', shiftType: 'day', bookedPax: 268, status: 'scheduled', note: '高速客輪25分直達黃岐 · 白沙原船接續不需下船' },
-      { id: 'SMT-0930', route: 'mini-three', routeName: '南竿福澳 ⇄ 福州琅岐（小三通客運）', time: '09:30 福澳開航 ➔ 14:00 琅岐返航', vesselId: 'v2', shiftType: 'day', bookedPax: 245, status: 'scheduled', note: '高速客輪80分直達琅岐 · 邊境通關申報' }
-    ];
-
-    // 2. 馬祖南北海運完整 12 艘真實船隊資料 (含圖片全部船舶規格與三部門最低安全配置)
-    const vesselsData = {
-      v1: {
-        id: 'v1',
-        name: '南北之星 (M/V Nan Bei Star)',
-        imo: '9912045',
-        type: '497噸高速客輪',
-        flag: '中華民國',
-        builtDate: '2021年7月',
-        grossTonnage: 497,
-        netTonnage: 163,
-        capacity: 321,
-        cruiseSpeed: '35.8浬/時',
-        maxSpeed: '40浬/時',
-        dimensions: '船長 50公尺 · 船寬 8.5公尺 · 船深 3.6公尺',
-        builder: '新加坡',
-        owner: '南北海運',
-        shiftMode: 'single',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '一等船長 (STCW高速客輪駕駛)', assignedId: null },
-          { dept: '艙面部門', role: '大副', requiredLevel: '一等大副 (高速航行雙人瞭望)', assignedId: null },
-          { dept: '艙面部門', role: '水手長', requiredLevel: '乙級幹部 (救生艇筏操縱/解繫纜)', assignedId: 'c5' },
-          { dept: '艙面部門', role: '乙級船員', requiredLevel: '幹練水手 (航行瞭望/救生操作)', assignedId: 'c6' },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '一等輪機長 (四具噴水推進器主理)', assignedId: null },
-          { dept: '輪機部門', role: '管輪', requiredLevel: '二等管輪 / 輪機助理 (機艙巡檢)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (定額321人·事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (緊急疏散導引·事務第3員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (301人以上增配·事務第4員)', assignedId: null }
-        ],
-        eveningSlots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '一等船長 (STCW高速客輪駕駛)', assignedId: null },
-          { dept: '艙面部門', role: '大副', requiredLevel: '一等大副 (高速航行雙人瞭望)', assignedId: null },
-          { dept: '艙面部門', role: '水手長', requiredLevel: '乙級幹部 (救生艇筏操縱/解繫纜)', assignedId: null },
-          { dept: '艙面部門', role: '乙級船員', requiredLevel: '幹練水手 (航行瞭望/救生操作)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '一等輪機長 (四具噴水推進器主理)', assignedId: null },
-          { dept: '輪機部門', role: '管輪', requiredLevel: '二等管輪 / 輪機助理 (機艙巡檢)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (定額321人·事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (緊急疏散導引·事務第3員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (301人以上增配·事務第4員)', assignedId: null }
-        ]
-      },
-      v2: {
-        id: 'v2',
-        name: '南北之星2號 (M/V Nan Bei Star 2)',
-        imo: '9912058',
-        type: '497噸高速客輪',
-        flag: '中華民國',
-        builtDate: '2022年2月',
-        grossTonnage: 497,
-        netTonnage: 163,
-        capacity: 298,
-        cruiseSpeed: '35.8浬/時',
-        maxSpeed: '40浬/時 (試俥40節)',
-        dimensions: '船長 49.5公尺 · 船寬 8.5公尺',
-        owner: '南北海運',
-        shiftMode: 'single',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '一等船長 (航行指揮與應變部署)', assignedId: null },
-          { dept: '艙面部門', role: '大副', requiredLevel: '一等大副 (高速航行雙人瞭望)', assignedId: null },
-          { dept: '艙面部門', role: '水手長', requiredLevel: '乙級幹部 (解繫纜/瞭望/救生艇筏)', assignedId: 'c34' },
-          { dept: '艙面部門', role: '乙級船員', requiredLevel: '幹練水手 (高速客輪雙乙級瞭望/救生)', assignedId: 'c12' },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '一等輪機長 (四具噴水推進器/主機)', assignedId: null },
-          { dept: '輪機部門', role: '乙級船員', requiredLevel: '輪機助理 / 機匠 (機艙巡檢故障排除)', assignedId: 'c13' },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (298人配3名·事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (緊急疏散導引·事務第3員)', assignedId: 'c37' }
-        ],
-        eveningSlots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '一等船長 (航行指揮與應變部署)', assignedId: null },
-          { dept: '艙面部門', role: '大副', requiredLevel: '一等大副 (高速航行雙人瞭望)', assignedId: null },
-          { dept: '艙面部門', role: '水手長', requiredLevel: '乙級幹部 (解繫纜/瞭望/救生艇筏)', assignedId: null },
-          { dept: '艙面部門', role: '乙級船員', requiredLevel: '幹練水手 (高速客輪雙乙級瞭望/救生)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '一等輪機長 (四具噴水推進器/主機)', assignedId: null },
-          { dept: '輪機部門', role: '乙級船員', requiredLevel: '輪機助理 / 機匠 (機艙巡檢故障排除)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (298人配3名·事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (緊急疏散導引·事務第3員)', assignedId: null }
-        ]
-      },
-      v3: {
-        id: 'v3',
-        name: '東海明珠 (M/V Dong Hai Ming Zhu)',
-        imo: '9654812',
-        type: '355噸客貨輪',
-        flag: '中華民國',
-        builtDate: '2015年1月',
-        grossTonnage: 355,
-        netTonnage: 158,
-        capacity: 204,
-        cruiseSpeed: '20浬/時',
-        maxSpeed: '23浬/時',
-        dimensions: '船長 40公尺 · 船寬 8.2公尺 · 船深 3.8公尺',
-        builder: '中華民國',
-        owner: '連江縣政府',
-        shiftMode: 'single',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '一等船長 (莒光航線航行指揮)', assignedId: null },
-          { dept: '艙面部門', role: '大副', requiredLevel: '一等大副 (艙面駕駛與瞭望)', assignedId: null },
-          { dept: '艙面部門', role: '水手長', requiredLevel: '乙級幹部 (登岸跳板/貨物解繫纜)', assignedId: 'c8' },
-          { dept: '艙面部門', role: '乙級船員', requiredLevel: '幹練水手 (離島碼頭跳板與救生操縱)', assignedId: 'c38' },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '一等輪機長 (主機與發電機組)', assignedId: null },
-          { dept: '輪機部門', role: '管輪', requiredLevel: '二等管輪 / 輪機助理 (機艙巡檢)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (204人配3名·事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (緊急疏散導引·事務第3員)', assignedId: null }
-        ],
-        eveningSlots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '一等船長 (莒光航線航行指揮)', assignedId: null },
-          { dept: '艙面部門', role: '大副', requiredLevel: '一等大副 (艙面駕駛與瞭望)', assignedId: null },
-          { dept: '艙面部門', role: '水手長', requiredLevel: '乙級幹部 (登岸跳板/貨物解繫纜)', assignedId: null },
-          { dept: '艙面部門', role: '乙級船員', requiredLevel: '幹練水手 (離島碼頭跳板與救生操縱)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '一等輪機長 (主機與發電機組)', assignedId: null },
-          { dept: '輪機部門', role: '管輪', requiredLevel: '二等管輪 / 輪機助理 (機艙巡檢)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (204人配3名·事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (緊急疏散導引·事務第3員)', assignedId: null }
-        ]
-      },
-      v4: {
-        id: 'v4',
-        name: '吉順拾號 (M/V Ji Shun 10)',
-        imo: '9881201',
-        type: '99噸交通船',
-        flag: '中華民國',
-        builtDate: '2021年5月',
-        grossTonnage: 99,
-        netTonnage: 42,
-        capacity: 149,
-        cruiseSpeed: '27.1浬/時',
-        maxSpeed: '31.5浬/時',
-        dimensions: '船長 24.22公尺 · 船寬 5.75公尺 · 船深 1.95公尺',
-        shiftMode: 'split',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (駕駛與強化瞭望)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (定額149人·事務第1員)', assignedId: 'c41' },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: 'c42' }
-        ],
-        eveningSlots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (駕駛與強化瞭望)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (定額149人·事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: null }
-        ]
-      },
-      v5: {
-        id: 'v5',
-        name: '吉順玖號 (M/V Ji Shun 9)',
-        imo: '9812390',
-        type: '99.88噸交通船',
-        flag: '中華民國',
-        builtDate: '2016年4月',
-        grossTonnage: 99.88,
-        netTonnage: 43.28,
-        capacity: 145,
-        cruiseSpeed: '27.1浬/時',
-        maxSpeed: '31.5浬/時',
-        dimensions: '船長 23.45公尺 · 船寬 5.9公尺 · 船深 2公尺',
-        shiftMode: 'split',
-        active: true,
-        certValid: false, // 預設示範：證照過期禁航鎖定
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (駕駛與強化瞭望)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (定額145人·事務第1員)', assignedId: 'c43' },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: 'c44' }
-        ],
-        eveningSlots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (駕駛與強化瞭望)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (定額145人·事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (救生衣示範·事務第2員)', assignedId: null }
-        ]
-      },
-      v6: {
-        id: 'v6',
-        name: '吉順捌號 (M/V Ji Shun 8)',
-        imo: '9745210',
-        type: '99噸交通船',
-        flag: '中華民國',
-        builtDate: '2018年6月',
-        grossTonnage: 99,
-        netTonnage: 41,
-        capacity: 149,
-        cruiseSpeed: '26浬/時',
-        maxSpeed: '30浬/時',
-        dimensions: '船長 23.8公尺 · 船寬 5.8公尺 · 船深 1.9公尺',
-        shiftMode: 'single',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (駕駛與強化瞭望)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第2員)', assignedId: null }
-        ],
-        eveningSlots: []
-      },
-      v7: {
-        id: 'v7',
-        name: '吉順陸號 (M/V Ji Shun 6)',
-        imo: '9632180',
-        type: '19.94噸交通船',
-        flag: '中華民國',
-        builtDate: '2015年3月',
-        grossTonnage: 19.94,
-        netTonnage: 12,
-        capacity: 58,
-        cruiseSpeed: '22浬/時',
-        maxSpeed: '26浬/時',
-        dimensions: '船長 16.5公尺 · 船寬 4.2公尺',
-        shiftMode: 'single',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (島際交通船駕駛)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第1員)', assignedId: null }
-        ],
-        eveningSlots: []
-      },
-      v8: {
-        id: 'v8',
-        name: '吉順貳號 (M/V Ji Shun 2)',
-        imo: '9348202',
-        type: '19.8噸交通船',
-        flag: '中華民國',
-        builtDate: '2012年8月',
-        grossTonnage: 19.8,
-        netTonnage: 11.5,
-        capacity: 54,
-        cruiseSpeed: '20浬/時',
-        maxSpeed: '24浬/時',
-        dimensions: '船長 16公尺 · 船寬 4.1公尺',
-        shiftMode: 'single',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (島際交通船駕駛)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第1員)', assignedId: null }
-        ],
-        eveningSlots: []
-      },
-      v9: {
-        id: 'v9',
-        name: '吉順壹號 (M/V Ji Shun 1)',
-        imo: '9348201',
-        type: '19.8噸交通船',
-        flag: '中華民國',
-        builtDate: '2011年5月',
-        grossTonnage: 19.8,
-        netTonnage: 11.5,
-        capacity: 54,
-        cruiseSpeed: '20浬/時',
-        maxSpeed: '24浬/時',
-        dimensions: '船長 16公尺 · 船寬 4.1公尺',
-        shiftMode: 'single',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (島際交通船駕駛)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第1員)', assignedId: null }
-        ],
-        eveningSlots: []
-      },
-      v10: {
-        id: 'v10',
-        name: '金安輪 (M/V Jin An)',
-        imo: '9928410',
-        type: '99噸交通船',
-        flag: '中華民國',
-        builtDate: '2020年9月',
-        grossTonnage: 99,
-        netTonnage: 42,
-        capacity: 149,
-        cruiseSpeed: '27浬/時',
-        maxSpeed: '31浬/時',
-        dimensions: '船長 24公尺 · 船寬 5.7公尺',
-        shiftMode: 'single',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (駕駛與強化瞭望)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第2員)', assignedId: null }
-        ],
-        eveningSlots: []
-      },
-      v11: {
-        id: 'v11',
-        name: '閩珠捌號 (M/V Min Zhu 8)',
-        imo: '9756320',
-        type: '99.5噸交通船',
-        flag: '中華民國',
-        builtDate: '2017年11月',
-        grossTonnage: 99.5,
-        netTonnage: 43,
-        capacity: 149,
-        cruiseSpeed: '26.5浬/時',
-        maxSpeed: '30.5浬/時',
-        dimensions: '船長 24.5公尺 · 船寬 5.8公尺',
-        shiftMode: 'single',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '三等船長 (駕駛與強化瞭望)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長 (動力系統主理)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第2員)', assignedId: null }
-        ],
-        eveningSlots: []
-      },
-      v12: {
-        id: 'v12',
-        name: '金龍輪 (M/V Jin Long)',
-        imo: '9145820',
-        type: '168.57噸客輪',
-        flag: '中華民國',
-        builtDate: '2014年4月',
-        grossTonnage: 168.57,
-        netTonnage: 82,
-        capacity: 188,
-        cruiseSpeed: '24浬/時',
-        maxSpeed: '28浬/時',
-        dimensions: '船長 32公尺 · 船寬 6.8公尺',
-        shiftMode: 'single',
-        active: true,
-        certValid: true,
-        slots: [
-          { dept: '艙面部門', role: '船長', requiredLevel: '一等船長 (客輪航行指揮)', assignedId: null },
-          { dept: '艙面部門', role: '大副', requiredLevel: '一等大副 (艙面駕駛與瞭望)', assignedId: null },
-          { dept: '輪機部門', role: '輪機長', requiredLevel: '一等輪機長 (主機與發電機組)', assignedId: null },
-          { dept: '輪機部門', role: '管輪', requiredLevel: '二等管輪 / 輪機助理', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第1員)', assignedId: null },
-          { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員 (事務第2員)', assignedId: null }
-        ],
-        eveningSlots: []
-      }
-    };
-
-    // 4. 船舶法定證照資料 (涵蓋全部 12 艘船舶)
-    const vesselCertificates = [
-      { owner: '南北之星 (M/V Nan Bei Star)', certName: '客船安全證書 (Passenger Ship Safety)', certNo: 'PSS-TW-202501', issueDate: '2025-06-01', expiryDate: '2027-05-31', daysLeft: 533, status: 'valid' },
-      { owner: '南北之星 (M/V Nan Bei Star)', certName: '高速船航行許可證 (HSC Permit)', certNo: 'HSC-TW-202501', issueDate: '2025-06-01', expiryDate: '2027-05-31', daysLeft: 533, status: 'valid' },
-      { owner: '南北之星2號 (M/V Nan Bei Star 2)', certName: '客船安全證書 (Passenger Ship Safety)', certNo: 'PSS-TW-202502', issueDate: '2025-07-15', expiryDate: '2027-07-14', daysLeft: 577, status: 'valid' },
-      { owner: '南北之星2號 (M/V Nan Bei Star 2)', certName: '高速船航行許可證 (HSC Permit)', certNo: 'HSC-TW-202502', issueDate: '2025-07-15', expiryDate: '2027-07-14', daysLeft: 577, status: 'valid' },
-      { owner: '東海明珠 (M/V Dong Hai Ming Zhu)', certName: '客貨船安全設備證書 (SEC)', certNo: 'SEC-TW-9654', issueDate: '2026-01-10', expiryDate: '2027-01-09', daysLeft: 26, status: '30' },
-      { owner: '吉順拾號 (M/V Ji Shun 10)', certName: '小船執照暨載客安全檢查證書', certNo: 'SB-TW-9881', issueDate: '2026-02-20', expiryDate: '2027-02-19', daysLeft: 67, status: '90' },
-      { owner: '吉順玖號 (M/V Ji Shun 9)', certName: '船舶安全管理證書 (SMC)', certNo: 'SMC-TW-9812', issueDate: '2024-11-15', expiryDate: '2026-11-15', daysLeft: -29, status: 'expired' },
-      { owner: '吉順捌號 (M/V Ji Shun 8)', certName: '小船執照暨載客安全檢查證書', certNo: 'SB-TW-9745', issueDate: '2026-03-10', expiryDate: '2028-03-09', daysLeft: 451, status: 'valid' },
-      { owner: '吉順陸號 (M/V Ji Shun 6)', certName: '小船執照暨載客安全檢查證書', certNo: 'SB-TW-9632', issueDate: '2026-04-01', expiryDate: '2028-03-31', daysLeft: 473, status: 'valid' },
-      { owner: '吉順貳號 (M/V Ji Shun 2)', certName: '小船執照暨載客安全檢查證書', certNo: 'SB-TW-9348-2', issueDate: '2026-05-12', expiryDate: '2028-05-11', daysLeft: 514, status: 'valid' },
-      { owner: '吉順壹號 (M/V Ji Shun 1)', certName: '小船執照暨載客安全檢查證書', certNo: 'SB-TW-9348-1', issueDate: '2026-05-12', expiryDate: '2028-05-11', daysLeft: 514, status: 'valid' },
-      { owner: '金安輪 (M/V Jin An)', certName: '小船執照暨載客安全檢查證書', certNo: 'SB-TW-9928', issueDate: '2026-06-20', expiryDate: '2028-06-19', daysLeft: 553, status: 'valid' },
-      { owner: '閩珠捌號 (M/V Min Zhu 8)', certName: '小船執照暨載客安全檢查證書', certNo: 'SB-TW-9756', issueDate: '2026-07-08', expiryDate: '2028-07-07', daysLeft: 571, status: 'valid' },
-      { owner: '金龍輪 (M/V Jin Long)', certName: '客船安全證書 (Passenger Ship Safety)', certNo: 'PSS-TW-9145', issueDate: '2026-08-15', expiryDate: '2028-08-14', daysLeft: 609, status: 'valid' }
-    ];
+    // 4. 船舶法定證照資料 (已清空預設資料，請由畫面新增或 Excel 匯入)
+    const vesselCertificates = [];
 
     // 5. 船員適任證書資料 (依 crewDatabase 自動連動)
     const crewCertificates = crewDatabase.map((c, idx) => {
@@ -2318,11 +1880,8 @@
       };
     });
 
-    // 6. 休假申請佇列
-    const leaveRequests = [
-      { id: 'lr-1', crewName: '林志豪', rank: '輪機長', vessel: '南北之星', date: '2026-12-18', type: '月度輪休 (先選先得)', status: 'pending' },
-      { id: 'lr-2', crewName: '李俊賢', rank: '管輪', vessel: '南北之星', date: '2026-12-20', type: '月度輪休 (先選先得)', status: 'pending' }
-    ];
+    // 6. 休假申請佇列 (已清空預設資料)
+    const leaveRequests = [];
 
     // 7. 職位薪資與費率標準設定
     const rankSalaryConfig = {
@@ -3018,9 +2577,17 @@
       }
 
       // 2. 計算全船隊營運中船舶對該職務的「最低安全配置總需求員額」
+      //    調整：僅計算當日實際有開航航班 (status === 'scheduled') 的船舶需求，避免尚未開航的備援船誤擋選假
       let requiredSlots = 0;
       const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
-      activeVessels.forEach(v => {
+      const dayVoyages = getVoyagesForDate(dateStr);
+      const sailingVesselIds = new Set(
+        dayVoyages.filter(voy => voy.status === 'scheduled').map(voy => voy.vesselId)
+      );
+      const demandVessels = sailingVesselIds.size > 0
+        ? activeVessels.filter(v => sailingVesselIds.has(v.id))
+        : [];
+      demandVessels.forEach(v => {
         const sched = getSlotsForVesselOnDate(v.id, dateStr);
         const daySlots = sched && Array.isArray(sched.slots) ? sched.slots : (v.slots || []);
         daySlots.forEach(s => {
@@ -3837,25 +3404,37 @@
             const existingIdx = dayList.findIndex(x => x.id === item.id);
             if (existingIdx >= 0) dayList[existingIdx] = { ...dayList[existingIdx], ...item };
             else dayList.push({ ...item, date: currentScheduleDate });
+
+            // 同步寫入固定表定主檔，讓後續日期也能自動帶入航班與安全配置
+            const baseIdx = dailyVoyagesData.findIndex(x => x.id === item.id);
+            if (baseIdx >= 0) dailyVoyagesData[baseIdx] = { ...dailyVoyagesData[baseIdx], ...item };
+            else dailyVoyagesData.push({ ...item, effectiveFromDate: currentScheduleDate });
+
+            // 強制同步該船舶在當日的安全配置槽位（避免航班與船舶安全配置脫鉤）
+            if (vesselsData[item.vesselId]) {
+              const sched = getSlotsForVesselOnDate(item.vesselId, currentScheduleDate);
+              if (!sched.slots || sched.slots.length === 0) {
+                sched.slots = cloneSlots(vesselsData[item.vesselId].slots);
+              }
+              if (sched.voyageOverrides && sched.voyageOverrides[item.id]) {
+                delete sched.voyageOverrides[item.id];
+              }
+            }
+          });
+          // 清除已初始化過但尚未手動調整的未來日期航班快取，讓新匯入航班與安全配置立即連動全月
+          Object.keys(voyagesByDate).forEach(ds => {
+            if (ds > currentScheduleDate) delete voyagesByDate[ds];
           });
           renderVoyageScheduleTable();
           renderSchedulingView();
-          showToast('航班批次匯入成功', `已更新 / 匯入 ${parsed.length} 筆航班資料。`);
+          showToast('航班批次匯入成功', `已更新 / 匯入 ${parsed.length} 筆航班並同步連動船舶安全配置。`);
         } catch (err) {
-          showCompliancePopupModal('檔案讀取異常', err.message);
+          showCompliancePopupModal('航班檔案讀取異常', err.message);
         } finally {
           event.target.value = '';
         }
       };
       reader.readAsArrayBuffer(file);
-    }
-
-    // =====================================================================
-    // CERTIFICATES CONTROL (FLEET & ADMIN)
-    // =====================================================================
-    function jumpToCertTab(cat) {
-      switchFleetTab('certs');
-      switchCertCategory(cat);
     }
 
     function switchCertCategory(cat) {
@@ -4486,26 +4065,66 @@
       };
     }
 
+    function switchCrewCalMonth(monthStr) {
+      crewCalMonth = monthStr;
+      const lbl = document.getElementById('crew-cal-month-label');
+      if (lbl) lbl.textContent = monthStr === '2027-01' ? '2027年01月 (次月預排)' : '2026年12月';
+      ['2026-12', '2027-01'].forEach(m => {
+        const btn = document.getElementById(`ccal-btn-${m}`);
+        if (!btn) return;
+        btn.className = m === monthStr
+          ? 'px-3 py-1.5 rounded-lg font-bold bg-white text-navy-900 shadow-2xs'
+          : 'px-3 py-1.5 rounded-lg font-semibold text-slate-600';
+      });
+      renderCrewCalendar();
+    }
+
+    function switchCrewPortalUser(crewId) {
+      currentCrewPortalId = crewId;
+      renderCrewCalendar();
+    }
+
     function renderCrewCalendar() {
       const grid = document.getElementById('crew-calendar-grid');
       if (!grid) return;
 
       const sel = document.getElementById('crew-portal-selector');
+      const domesticCrew = crewDatabase.filter(c => c.active !== false && !c.fixedVessel);
+      const avatar = document.getElementById('crew-portal-avatar');
+      const nameEl = document.getElementById('crew-portal-name');
+      const certEl = document.getElementById('crew-portal-cert');
+
       if (sel) {
-        const domesticCrew = crewDatabase.filter(c => c.active !== false && !c.fixedVessel);
         if (domesticCrew.length > 0) {
           sel.innerHTML = domesticCrew.map(c => `<option value="${c.id}" ${c.id === currentCrewPortalId ? 'selected' : ''}>${c.name} (${c.rank})</option>`).join('');
           if (!domesticCrew.some(c => c.id === currentCrewPortalId)) currentCrewPortalId = domesticCrew[0].id;
           sel.value = currentCrewPortalId;
+        } else {
+          sel.innerHTML = `<option value="">尚無船員資料</option>`;
         }
       }
 
-      const crew = crewDatabase.find(c => c.id === currentCrewPortalId) || crewDatabase[0];
-      if (!crew) return;
+      const crew = domesticCrew.find(c => c.id === currentCrewPortalId) || domesticCrew[0] || crewDatabase[0];
+      if (!crew) {
+        if (avatar) avatar.textContent = '－';
+        if (nameEl) nameEl.textContent = '尚無船員資料';
+        if (certEl) certEl.textContent = '目前系統尚未建立船員資料，請至「系統管理端 → ② 船員主檔與任職資格」匯入 Excel 後即可檢視。';
+        const resetText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        resetText('crew-reserved-rest-days', '0 天');
+        resetText('crew-self-quota-total', '0 天');
+        resetText('crew-quota-used', '0 天');
+        resetText('crew-quota-left', '0 天');
+        resetText('crew-work-days', '0 天');
+        resetText('crew-leave-days-sub', '休假 0 天');
+        resetText('crew-reg-ot-hours', '0h / 0h');
+        resetText('crew-total-hours-sub', '合計工時 0 小時');
+        resetText('crew-sailing-hours', '0 h');
+        resetText('crew-vessel-names-sub', '執勤船舶：-');
+        resetText('crew-standby-hours', '0 h');
+        grid.innerHTML = `<div class="col-span-7 py-10 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-200">尚無船員資料，請先至「系統管理端」新增或匯入船員 Excel。</div>`;
+        return;
+      }
 
-      const avatar = document.getElementById('crew-portal-avatar');
-      const nameEl = document.getElementById('crew-portal-name');
-      const certEl = document.getElementById('crew-portal-cert');
       if (avatar) avatar.textContent = crew.name.charAt(0);
       if (nameEl) nameEl.textContent = `${crew.name} · ${crew.rank}`;
       if (certEl) certEl.textContent = `適任證書：${crew.certNo} (有效至 ${crew.certExpiry}) ｜ ${crew.level}`;
@@ -5450,6 +5069,463 @@
     // =====================================================================
     // SYSTEM ADMIN PORTAL (VESSELS, CREW, CERTIFICATES, PAYROLL RULES)
     // =====================================================================
+    function setAdminCrewFilter(filter) {
+      currentAdminCrewFilter = filter;
+      ['all', 'domestic', 'foreign'].forEach(f => {
+        const btn = document.getElementById(`acrew-filter-${f}`);
+        if (!btn) return;
+        btn.className = f === filter
+          ? 'px-2.5 py-1 rounded-lg font-bold bg-white text-navy-900 shadow-2xs'
+          : 'px-2.5 py-1 rounded-lg font-semibold text-slate-600';
+      });
+      renderAdminCrewTable();
+    }
+
+    function renderAdminCrewTable() {
+      const tbody = document.getElementById('admin-crew-tbody');
+      const badge = document.getElementById('admin-crew-count-badge');
+      const domesticCount = crewDatabase.filter(c => !c.fixedVessel).length;
+      const foreignCount = crewDatabase.filter(c => Boolean(c.fixedVessel)).length;
+      if (badge) badge.textContent = `共 ${crewDatabase.length} 人 (本國 ${domesticCount} / 外籍 ${foreignCount})`;
+      if (!tbody) return;
+
+      const kw = (document.getElementById('admin-crew-search')?.value || '').trim().toLowerCase();
+      const filtered = crewDatabase.filter(c => {
+        if (currentAdminCrewFilter === 'domestic' && c.fixedVessel) return false;
+        if (currentAdminCrewFilter === 'foreign' && !c.fixedVessel) return false;
+        if (kw && !`${c.id} ${c.name} ${c.rank} ${c.level} ${c.certNo}`.toLowerCase().includes(kw)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">目前尚無符合篩選條件的船員資料。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        const fixedLabel = c.fixedVessel
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">固定：${vesselsData[c.fixedVessel]?.name.split(' ')[0] || c.fixedVessel}</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">本國籍全隊輪調</span>`;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4">
+              <div class="font-bold text-navy-900">${c.name}</div>
+              <div class="text-xs text-slate-500">${c.id} · ${c.nationality}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-bold text-sky-800">${c.rank}</div>
+              <div class="text-xs text-slate-500">${c.level}</div>
+            </td>
+            <td class="py-3 px-4 text-xs">${fixedLabel}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${(c.eligibleVessels || []).length} 艘核准船舶</td>
+            <td class="py-3 px-4 text-xs font-mono">${c.certNo} (${c.certExpiry})</td>
+            <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+              <button type="button" onclick="openCrewEditModal('${c.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-700 text-xs font-bold">編輯</button>
+              <button type="button" onclick="deleteCrewMember('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold">刪除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function downloadCrewImportTemplate() {
+      if (typeof XLSX === 'undefined') return;
+      const rows = [
+        ['員工編號', '船員姓名*', '國籍類別*', '任職職務*', '適任資格等級*', '固定配置船舶編號', 'STCW證書編號*', '證書有效期限*', '月基本薪資', '職務海勤加給', '航行時薪費率', '勞健保代扣額'],
+        ['c1', '王建國', '本國籍', '船長', '一等船長 (STCW高速客輪)', '', 'STCW-TW-8801', '2028-06-30', 148000, 22000, 250, 7980],
+        ['c2', 'Budi Santoso', '外籍 (印尼)', '水手長', '乙級幹部 (救生艇筏操縱)', 'v1', 'STCW-ID-2041', '2027-12-31', 68000, 8000, 150, 3850]
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '船員主檔匯入範本');
+      XLSX.writeFile(wb, '南北海運_船員主檔批次匯入範本.xlsx');
+      showToast('已下載船員範本', '請依範本格式填寫後匯入。');
+    }
+
+    function exportAllCrewExcel() {
+      if (typeof XLSX === 'undefined') return;
+      const rows = [
+        ['員工編號', '船員姓名', '國籍類別', '任職職務', '適任資格等級', '固定配置船舶編號', 'STCW證書編號', '證書有效期限', '月基本薪資', '職務海勤加給', '航行時薪費率', '勞健保代扣額']
+      ];
+      crewDatabase.forEach(c => {
+        const pay = payrollRecords.find(r => r.id === c.id);
+        const cfg = rankSalaryConfig[c.rank] || { base: 55000, fixedAllowance: 6000, hourlyVoyageRate: 135 };
+        rows.push([
+          c.id,
+          c.name,
+          c.nationality || '本國籍',
+          c.rank,
+          c.level || c.rank,
+          c.fixedVessel || '',
+          c.certNo || '',
+          c.certExpiry || '2028-12-31',
+          pay ? pay.baseSalary : cfg.base,
+          pay ? pay.customPositionAllowance : cfg.fixedAllowance,
+          pay ? pay.customHourlyRate : cfg.hourlyVoyageRate,
+          pay ? pay.deductions : 3850
+        ]);
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '全部船員主檔');
+      XLSX.writeFile(wb, '南北海運_全部船員主檔與薪資費率.xlsx');
+      showToast('匯出成功', `已匯出共 ${crewDatabase.length} 名船員資料 Excel。`);
+    }
+
+    function triggerCrewExcelImport() {
+      document.getElementById('crew-excel-file-input')?.click();
+    }
+
+    function handleCrewExcelFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file || typeof XLSX === 'undefined') return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(e.target.result, { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+          if (!rows || rows.length === 0) {
+            showCompliancePopupModal('船員匯入失敗', 'Excel 檔案內找不到有效資料列。');
+            return;
+          }
+
+          let added = 0;
+          let updated = 0;
+          const allVesselIds = Object.keys(vesselsData);
+          const baseDate = new Date('2026-12-14T00:00:00');
+
+          rows.forEach(r => {
+            const name = String(r['船員姓名*'] || r['船員姓名'] || '').trim();
+            if (!name) return;
+            const rawId = String(r['員工編號'] || '').trim();
+            const nationality = String(r['國籍類別*'] || r['國籍類別'] || '本國籍').trim();
+            const rank = String(r['任職職務*'] || r['任職職務'] || '乘務員').trim();
+            const level = String(r['適任資格等級*'] || r['適任資格等級'] || rank).trim();
+            const fixedVessel = String(r['固定配置船舶編號'] || '').trim() || null;
+            const certNo = String(r['STCW證書編號*'] || r['STCW證書編號'] || ('STCW-' + Math.floor(1000 + Math.random() * 9000))).trim();
+            const certExpiry = String(r['證書有效期限*'] || r['證書有效期限'] || '2028-12-31').trim();
+
+            const expDate = new Date(certExpiry + 'T00:00:00');
+            const daysLeft = isNaN(expDate.getTime()) ? 365 : Math.round((expDate - baseDate) / (1000 * 60 * 60 * 24));
+            let certStatus = 'valid';
+            if (daysLeft < 0) certStatus = 'expired';
+            else if (daysLeft <= 30) certStatus = '30';
+            else if (daysLeft <= 60) certStatus = '60';
+            else if (daysLeft <= 90) certStatus = '90';
+
+            const cfg = rankSalaryConfig[rank] || { isOfficer: false, base: 55000, fixedAllowance: 6000, hourlyVoyageRate: 135 };
+            const baseSalary = Number(r['月基本薪資']) || cfg.base;
+            const customPositionAllowance = Number(r['職務海勤加給']) || cfg.fixedAllowance;
+            const customHourlyRate = Number(r['航行時薪費率']) || cfg.hourlyVoyageRate;
+            const deductions = Number(r['勞健保代扣額']) || (cfg.isOfficer ? 7980 : 3850);
+
+            let crew = (rawId && crewDatabase.find(c => c.id === rawId)) || crewDatabase.find(c => c.name === name);
+            if (crew) {
+              crew.name = name;
+              crew.nationality = nationality;
+              crew.rank = rank;
+              crew.level = level;
+              crew.fixedVessel = fixedVessel;
+              crew.certNo = certNo;
+              crew.certExpiry = certExpiry;
+              crew.certStatus = certStatus;
+              crew.eligibleVessels = fixedVessel ? [fixedVessel] : [...allVesselIds];
+              updated++;
+            } else {
+              const newId = rawId || ('c' + (crewDatabase.length + 1));
+              crew = {
+                id: newId,
+                name,
+                nationality,
+                rank,
+                level,
+                fixedVessel,
+                eligibleVessels: fixedVessel ? [fixedVessel] : [...allVesselIds],
+                certNo,
+                certExpiry,
+                certStatus,
+                active: true,
+                onLeaveDates: [],
+                swappedWorkingDates: []
+              };
+              crewDatabase.push(crew);
+              added++;
+            }
+
+            // 同步更新人事薪資主檔 (payrollRecords)
+            let pay = payrollRecords.find(p => p.id === crew.id);
+            const vesselLabel = crew.fixedVessel
+              ? `${vesselsData[crew.fixedVessel]?.name.split(' ')[0] || crew.fixedVessel} (固定配置)`
+              : '全船隊輪調';
+            if (pay) {
+              pay.name = crew.name;
+              pay.rank = crew.rank;
+              pay.vessel = vesselLabel;
+              pay.isOfficer = cfg.isOfficer;
+              pay.baseSalary = baseSalary;
+              pay.customPositionAllowance = customPositionAllowance;
+              pay.customHourlyRate = customHourlyRate;
+              pay.deductions = deductions;
+            } else {
+              payrollRecords.push({
+                id: crew.id,
+                name: crew.name,
+                rank: crew.rank,
+                vessel: vesselLabel,
+                isOfficer: cfg.isOfficer,
+                baseSalary,
+                customPositionAllowance,
+                customHourlyRate,
+                isCustomRate: false,
+                leaveDays: crew.fixedVessel ? 0 : 8,
+                overtimeHours: 4,
+                deductions
+              });
+            }
+
+            // 同步更新船員 STCW 證書清單 (crewCertificates)
+            const certOwner = `${crew.name} (${crew.rank})`;
+            let cert = crewCertificates.find(ct => ct.certNo === crew.certNo || ct.owner.startsWith(`${crew.name} (`));
+            if (cert) {
+              cert.owner = certOwner;
+              cert.certName = `STCW ${crew.level}`;
+              cert.certNo = crew.certNo;
+              cert.expiryDate = crew.certExpiry;
+              cert.daysLeft = daysLeft;
+              cert.status = certStatus;
+            } else {
+              crewCertificates.push({
+                owner: certOwner,
+                certName: `STCW ${crew.level}`,
+                certNo: crew.certNo,
+                issueDate: '2023-12-01',
+                expiryDate: crew.certExpiry,
+                daysLeft,
+                status: certStatus
+              });
+            }
+          });
+
+          renderAllAdminPanels();
+          renderPayrollTable();
+          renderFleetCrewHoursTable();
+          renderCrewCalendar();
+          renderSchedulingView();
+          renderFleetDirectory();
+          recordSystemAudit('船員主檔', '批次匯入船員', `由 Excel 匯入：新增 ${added} 人、更新 ${updated} 人，並同步人事薪資與證書清單。`);
+          showToast('船員匯入完成', `新增 ${added} 人 / 更新 ${updated} 人（已同步人事薪資與證書）。`);
+        } catch (err) {
+          showCompliancePopupModal('檔案讀取異常', err.message);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function switchAdminCertCategory(cat) {
+      currentAdminCertCategory = cat;
+      const bCrew = document.getElementById('admin-cert-cat-crew');
+      const bVes = document.getElementById('admin-cert-cat-vessel');
+      if (bCrew) bCrew.className = cat === 'crew' ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-sm transition-all' : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition-all';
+      if (bVes) bVes.className = cat === 'vessel' ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-sm transition-all' : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition-all';
+      renderAdminCertsTable();
+    }
+
+    function filterAdminCerts(filter) {
+      currentAdminCertFilter = filter;
+      document.querySelectorAll('.admin-cert-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-filter') === filter;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-navy-900', active);
+      });
+      renderAdminCertsTable();
+    }
+
+    function renderAdminCertsTable() {
+      const tbody = document.getElementById('admin-certs-tbody');
+      const ccEl = document.getElementById('admin-crew-cert-count');
+      const vcEl = document.getElementById('admin-vessel-cert-count');
+      if (ccEl) ccEl.textContent = crewCertificates.length;
+      if (vcEl) vcEl.textContent = vesselCertificates.length;
+      if (!tbody) return;
+
+      const src = currentAdminCertCategory === 'crew' ? crewCertificates : vesselCertificates;
+      const list = currentAdminCertFilter === 'all' ? src : src.filter(c => c.status === currentAdminCertFilter);
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">目前尚無符合篩選條件的證照資料。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((c, idx) => {
+        const badge = c.status === 'expired'
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">已過期 (${Math.abs(c.daysLeft)} 天)</span>`
+          : (c.status === 'valid'
+            ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">有效 (餘 ${c.daysLeft} 天)</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${c.status}天內到期 (餘 ${c.daysLeft} 天)</span>`);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-bold text-navy-900">${c.owner}</td>
+            <td class="py-3 px-4 text-xs text-slate-700">${c.certName}</td>
+            <td class="py-3 px-4 font-mono text-xs">${c.certNo}</td>
+            <td class="py-3 px-4 text-xs">${c.issueDate} ～ <strong>${c.expiryDate}</strong></td>
+            <td class="py-3 px-4">${badge}</td>
+            <td class="py-3 px-4 text-right text-xs text-slate-400">監控中</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function triggerCertExcelImport() {
+      document.getElementById('cert-excel-file-input')?.click();
+    }
+
+    function downloadCertImportTemplate() {
+      if (typeof XLSX === 'undefined') return;
+      const crewRows = [
+        ['持有人 / 船名*', '證書 / 證照名稱*', '證書編號*', '核發日期*', '有效期限*'],
+        ['王建國 (船長)', 'STCW 一等船長', 'STCW-TW-8801', '2023-12-01', '2028-06-30']
+      ];
+      const vesselRows = [
+        ['持有人 / 船名*', '證書 / 證照名稱*', '證書編號*', '核發日期*', '有效期限*'],
+        ['南北之星 (M/V Nan Bei Star)', '客船安全證書', 'PSC-2026-001', '2024-01-15', '2027-01-15']
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(crewRows), '船員STCW適任證書');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(vesselRows), '船舶法定適航證照');
+      XLSX.writeFile(wb, '南北海運_證照與證書匯入範本.xlsx');
+      showToast('已下載證照範本', '已下載雙分頁「船員 STCW 適任證書 ＋ 船舶法定適航證照」範本。');
+    }
+
+    function exportAdminCertificatesExcel(mode = 'current') {
+      if (typeof XLSX === 'undefined') return;
+      const wb = XLSX.utils.book_new();
+      const toRows = (arr) => [
+        ['持有人 / 船名', '證書 / 證照名稱', '證書編號', '核發日期', '有效期限', '剩餘天數', '預警狀態'],
+        ...arr.map(c => [
+          c.owner,
+          c.certName,
+          c.certNo,
+          c.issueDate,
+          c.expiryDate,
+          c.daysLeft,
+          c.status === 'expired' ? '已過期' : (c.status === 'valid' ? '有效' : `${c.status}天內到期`)
+        ])
+      ];
+
+      if (mode === 'all') {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(toRows(crewCertificates)), '船員STCW適任證書');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(toRows(vesselCertificates)), '船舶法定適航證照');
+        XLSX.writeFile(wb, '南北海運_全部船員與船舶證照清單.xlsx');
+        showToast('匯出成功', '已下載雙分頁「全部船員與船舶證照清單」Excel。');
+      } else {
+        const src = currentAdminCertCategory === 'crew' ? crewCertificates : vesselCertificates;
+        const list = currentAdminCertFilter === 'all' ? src : src.filter(c => c.status === currentAdminCertFilter);
+        const sheetName = currentAdminCertCategory === 'crew' ? '船員STCW適任證書' : '船舶法定適航證照';
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(toRows(list)), sheetName);
+        XLSX.writeFile(wb, `南北海運_${sheetName}.xlsx`);
+        showToast('匯出成功', `已匯出目前「${sheetName}」清單（共 ${list.length} 筆）。`);
+      }
+    }
+
+    function handleCertExcelFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file || typeof XLSX === 'undefined') return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(e.target.result, { type: 'array' });
+          const baseDate = new Date('2026-12-14T00:00:00');
+          let crewAdded = 0, crewUpdated = 0, vesselAdded = 0, vesselUpdated = 0;
+
+          wb.SheetNames.forEach(sheetName => {
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+            if (!rows || rows.length === 0) return;
+
+            const isCrewSheet = sheetName.includes('船員') || sheetName.toLowerCase().includes('stcw') || sheetName.toLowerCase().includes('crew');
+            const isVesselSheet = !isCrewSheet && (
+              sheetName.includes('船舶') ||
+              sheetName.includes('適航') ||
+              sheetName.includes('法定') ||
+              sheetName.toLowerCase().includes('vessel') ||
+              sheetName.toLowerCase().includes('ship')
+            );
+            const sheetDefaultCat = isCrewSheet ? 'crew' : (isVesselSheet ? 'vessel' : currentAdminCertCategory);
+
+            rows.forEach((r, rowIdx) => {
+              const owner = String(
+                r['持有人 / 船名*'] || r['持有人 / 船名'] || r['持有人'] || r['船名'] || r['船舶名稱'] || r['所屬船舶'] || r['姓名'] || ''
+              ).trim();
+              const certName = String(
+                r['證書 / 證照名稱*'] || r['證書 / 證照名稱'] || r['證照名稱'] || r['證書名稱'] || r['名稱'] || '法定證照'
+              ).trim();
+              let certNo = String(
+                r['證書編號*'] || r['證書編號'] || r['證照編號'] || r['證照字號'] || r['編號'] || ''
+              ).trim();
+              const issueDate = String(r['核發日期*'] || r['核發日期'] || r['發證日期'] || '2024-01-01').trim();
+              const expiryDate = String(r['有效期限*'] || r['有效期限'] || r['到期日'] || r['失效日期'] || '2028-12-31').trim();
+              if (!owner) return;
+              if (!certNo) certNo = `AUTO-${sheetName.slice(0, 4)}-${rowIdx + 1}`;
+
+              // 雙重智慧判斷：優先依分頁名稱（先排除「船員」以免誤判「船」字），其次依欄位內容精準分流
+              const rowCatHint = String(r['類別'] || r['證照類別'] || '').trim();
+              const matchesCrewName = crewDatabase.some(c => owner === c.name || owner.startsWith(`${c.name} (`));
+              const matchesVesselName = Object.values(vesselsData).some(v => owner === v.name || owner.startsWith(v.name.split(' ')[0]));
+              const looksLikeCrewCert = rowCatHint.includes('船員') || matchesCrewName || /STCW|船長|大副|輪機長|管輪|水手|乘務/i.test(certName);
+              const looksLikeVesselCert = !looksLikeCrewCert && (
+                rowCatHint.includes('船舶') ||
+                matchesVesselName ||
+                /客船|適航|HSC|SMC|安全證書|PSC|噸|輪|號/i.test(owner + certName)
+              );
+
+              const targetCat = isCrewSheet
+                ? 'crew'
+                : (isVesselSheet
+                  ? 'vessel'
+                  : (looksLikeCrewCert ? 'crew' : (looksLikeVesselCert ? 'vessel' : sheetDefaultCat)));
+              const targetArr = targetCat === 'vessel' ? vesselCertificates : crewCertificates;
+
+              const expDate = new Date(expiryDate + 'T00:00:00');
+              const daysLeft = isNaN(expDate.getTime()) ? 365 : Math.round((expDate - baseDate) / (1000 * 60 * 60 * 24));
+              let status = 'valid';
+              if (daysLeft < 0) status = 'expired';
+              else if (daysLeft <= 30) status = '30';
+              else if (daysLeft <= 60) status = '60';
+              else if (daysLeft <= 90) status = '90';
+
+              const existing = targetArr.find(c => c.certNo === certNo);
+              if (existing) {
+                existing.owner = owner;
+                existing.certName = certName || existing.certName;
+                existing.issueDate = issueDate;
+                existing.expiryDate = expiryDate;
+                existing.daysLeft = daysLeft;
+                existing.status = status;
+                if (targetCat === 'vessel') vesselUpdated++; else crewUpdated++;
+              } else {
+                targetArr.push({ owner, certName: certName || '法定證照', certNo, issueDate, expiryDate, daysLeft, status });
+                if (targetCat === 'vessel') vesselAdded++; else crewAdded++;
+              }
+            });
+          });
+
+          // 若本次有匯入船舶證照，自動切換到「船舶法定適航證照」分頁讓使用者立即看到
+          if (vesselAdded + vesselUpdated > 0 && crewAdded + crewUpdated === 0) {
+            currentAdminCertCategory = 'vessel';
+            switchAdminCertCategory('vessel');
+          }
+
+          syncAllCertificateViews();
+          recordSystemAudit('證照管理', '批次匯入證照', `船員證書：新增 ${crewAdded} / 更新 ${crewUpdated}；船舶證照：新增 ${vesselAdded} / 更新 ${vesselUpdated}。`);
+          showToast('證照匯入完成', `船員證書 +${crewAdded}/改${crewUpdated} ｜ 船舶證照 +${vesselAdded}/改${vesselUpdated}`);
+        } catch (err) {
+          showCompliancePopupModal('證照檔案讀取異常', err.message);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
     function updateTopKpis() {
       const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
       const totalCap = activeVessels.reduce((sum, v) => sum + (v.capacity || 0), 0);
@@ -5818,22 +5894,46 @@
 
     function downloadVesselImportTemplate() {
       if (typeof XLSX === 'undefined') return;
-      const rows = [['船舶名稱*', 'IMO編號*', '船型與總噸位*', '法定乘客定額*', '安全證照名稱', '證照編號', '有效期限']];
+      const rows = [
+        ['船舶編號', '船舶名稱*', 'IMO編號*', '船型與總噸位*', '法定乘客定額*', '營運狀態', '部門', '法定配置職務', '最低適任資格與安全職責', '預設常駐船員編號'],
+        ['v1', '南北之星 (M/V Nan Bei Star)', '9912045', '497噸高速客輪', 321, '營運中', '艙面部門', '船長', '一等船長 (STCW高速客輪駕駛)', ''],
+        ['v1', '南北之星 (M/V Nan Bei Star)', '9912045', '497噸高速客輪', 321, '營運中', '艙面部門', '水手長', '乙級幹部 (救生艇筏操縱/解繫纜)', 'c5'],
+        ['v1', '南北之星 (M/V Nan Bei Star)', '9912045', '497噸高速客輪', 321, '營運中', '輪機部門', '輪機長', '一等輪機長 (四具噴水推進器主理)', ''],
+        ['v1', '南北之星 (M/V Nan Bei Star)', '9912045', '497噸高速客輪', 321, '營運中', '事務部門', '乘務員', '客艙安全疏導員', '']
+      ];
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '船舶匯入範本');
-      XLSX.writeFile(wb, '南北海運_船舶主檔匯入範本.xlsx');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '船舶與安全配置');
+      XLSX.writeFile(wb, '南北海運_船舶與安全配置匯入範本.xlsx');
+      showToast('已下載範本', '已下載單頁整合版「船舶與安全配置」Excel 範本。');
     }
 
     function exportAllVesselsExcel() {
       if (typeof XLSX === 'undefined') return;
-      const rows = [['船舶編號', '船舶名稱', 'IMO編號', '船型', '乘客定額', '安全配員人數', '營運狀態']];
+      const rows = [
+        ['船舶編號', '船舶名稱', 'IMO編號', '船型', '乘客定額', '營運狀態', '部門', '法定配置職務', '最低適任資格與安全職責', '預設常駐船員編號']
+      ];
       Object.values(vesselsData).forEach(v => {
-        rows.push([v.id, v.name, v.imo, v.type, v.capacity, v.slots.length, v.active === false ? '停用' : '營運中']);
+        const statusText = v.active === false ? '停用' : '營運中';
+        const slots = Array.isArray(v.slots) && v.slots.length > 0 ? v.slots : [null];
+        slots.forEach(s => {
+          rows.push([
+            v.id,
+            v.name,
+            v.imo || '',
+            v.type || '',
+            v.capacity || 0,
+            statusText,
+            s ? (s.dept || '事務部門') : '',
+            s ? (s.role || '') : '',
+            s ? (s.requiredLevel || '') : '',
+            s && s.assignedId ? s.assignedId : ''
+          ]);
+        });
       });
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '全部船舶主檔');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '船舶與安全配置');
       XLSX.writeFile(wb, '南北海運_全部船舶與安全配置主檔.xlsx');
-      showToast('匯出成功', '已下載全部船舶主檔 Excel。');
+      showToast('匯出成功', '已將全部船舶與最低安全配置匯出於同一工作表。');
     }
 
     function triggerVesselExcelImport() {
@@ -5848,539 +5948,92 @@
         try {
           const wb = XLSX.read(e.target.result, { type: 'array' });
           const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-          let added = 0;
+          if (!rows || rows.length === 0) {
+            showCompliancePopupModal('船舶匯入失敗', 'Excel 檔案內找不到有效資料列。');
+            return;
+          }
+
+          const grouped = {};
+          let slotCount = 0;
+
           rows.forEach(r => {
             const name = String(r['船舶名稱*'] || r['船舶名稱'] || '').trim();
             if (!name) return;
-            const certNo = String(r['證照編號'] || '').trim();
-            const certExp = String(r['有效期限'] || '').trim();
-            const hasCert = Boolean(certNo && certExp);
-            const newId = 'v' + (Object.keys(vesselsData).length + 1);
-            vesselsData[newId] = {
-              id: newId,
-              name,
-              imo: String(r['IMO編號*'] || r['IMO編號'] || '9900000'),
-              type: String(r['船型與總噸位*'] || r['船型'] || '99噸交通船'),
-              capacity: Number(r['法定乘客定額*'] || r['乘客定額'] || 120),
-              grossTonnage: 99,
-              shiftMode: 'single',
-              active: hasCert,
-              certValid: hasCert,
-              slots: [
-                { dept: '艙面部門', role: '船長', requiredLevel: '三等船長', assignedId: null },
-                { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長', assignedId: null },
-                { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員', assignedId: null }
-              ],
-              eveningSlots: []
-            };
-            added++;
-          });
-          renderAllAdminPanels();
-          showToast('船舶匯入完成', `已匯入 ${added} 艘船舶（未填寫證照者預設停用）。`);
-        } finally {
-          event.target.value = '';
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }
+            const rawId = String(r['船舶編號'] || '').trim();
+            const key = rawId || name;
 
-    // Admin Crew Master
-    function setAdminCrewFilter(f) {
-      currentAdminCrewFilter = f;
-      ['all', 'domestic', 'foreign'].forEach(k => {
-        const btn = document.getElementById(`acrew-filter-${k}`);
-        if (!btn) return;
-        btn.className = k === f
-          ? 'px-2.5 py-1 rounded-lg font-bold bg-white text-navy-900 shadow-2xs'
-          : 'px-2.5 py-1 rounded-lg font-semibold text-slate-600';
-      });
-      renderAdminCrewTable();
-    }
+            if (!grouped[key]) {
+              const statusTxt = String(r['營運狀態'] || '營運中').trim();
+              grouped[key] = {
+                id: rawId,
+                name,
+                imo: String(r['IMO編號*'] || r['IMO編號'] || '9900000').trim(),
+                type: String(r['船型與總噸位*'] || r['船型'] || '99噸交通船').trim(),
+                capacity: Number(r['法定乘客定額*'] || r['乘客定額'] || 120) || 120,
+                active: !statusTxt.includes('停用'),
+                slots: []
+              };
+            }
 
-    function renderAdminCrewTable() {
-      const tbody = document.getElementById('admin-crew-tbody');
-      const badge = document.getElementById('admin-crew-count-badge');
-      const kw = (document.getElementById('admin-crew-search')?.value || '').trim().toLowerCase();
-      const domesticCount = crewDatabase.filter(c => !c.fixedVessel).length;
-      const foreignCount = crewDatabase.filter(c => Boolean(c.fixedVessel)).length;
-      if (badge) badge.textContent = `共 ${crewDatabase.length} 人 (本國 ${domesticCount} / 外籍 ${foreignCount})`;
-      if (!tbody) return;
-
-      const list = crewDatabase.filter(c => {
-        if (currentAdminCrewFilter === 'domestic' && c.fixedVessel) return false;
-        if (currentAdminCrewFilter === 'foreign' && !c.fixedVessel) return false;
-        if (kw && !`${c.name} ${c.rank} ${c.certNo}`.toLowerCase().includes(kw)) return false;
-        return true;
-      });
-
-      tbody.innerHTML = list.map(c => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-4">
-            <div class="font-bold text-navy-900">${c.name}</div>
-            <div class="text-xs text-slate-500">${c.id} · ${c.nationality}</div>
-          </td>
-          <td class="py-3 px-4">
-            <div class="font-bold text-sky-800">${c.rank}</div>
-            <div class="text-xs text-slate-500">${c.level}</div>
-          </td>
-          <td class="py-3 px-4 text-xs">${c.fixedVessel ? `固定配置 (${vesselsData[c.fixedVessel]?.name.split(' ')[0] || c.fixedVessel})` : '本國籍全隊輪調'}</td>
-          <td class="py-3 px-4 text-xs text-slate-600">${(c.eligibleVessels || []).length} 艘核准船舶</td>
-          <td class="py-3 px-4 text-xs font-mono">${c.certNo} (${c.certExpiry})</td>
-          <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
-            <button onclick="openCrewEditModal('${c.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-700 text-xs font-bold">編輯</button>
-            <button onclick="deleteCrewMember('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold">刪除</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function openCrewEditModal(cid) {
-      const modal = document.getElementById('crew-qual-modal');
-      if (!modal) return;
-      const c = cid ? crewDatabase.find(x => x.id === cid) : null;
-      document.getElementById('edit-crew-id').value = c ? c.id : '';
-      document.getElementById('edit-crew-name').value = c ? c.name : '';
-      document.getElementById('edit-crew-nat').value = c ? c.nationality : '本國籍';
-      document.getElementById('edit-crew-rank').value = c ? c.rank : '船長';
-      document.getElementById('edit-crew-fixed').value = c && c.fixedVessel ? c.fixedVessel : '';
-      document.getElementById('edit-crew-level').value = c ? c.level : '一等船長 (高速客輪駕駛)';
-      modal.classList.remove('hidden');
-    }
-
-    function closeCrewEditModal() {
-      document.getElementById('crew-qual-modal')?.classList.add('hidden');
-    }
-
-    function saveCrewQualification(e) {
-      e.preventDefault();
-      const id = document.getElementById('edit-crew-id').value;
-      const name = document.getElementById('edit-crew-name').value.trim();
-      const nationality = document.getElementById('edit-crew-nat').value;
-      const rank = document.getElementById('edit-crew-rank').value;
-      const fixedVessel = document.getElementById('edit-crew-fixed').value || null;
-      const level = document.getElementById('edit-crew-level').value.trim();
-
-      if (id) {
-        const c = crewDatabase.find(x => x.id === id);
-        if (c) Object.assign(c, { name, nationality, rank, fixedVessel, level, eligibleVessels: fixedVessel ? [fixedVessel] : [...ALL_12_VESSEL_IDS] });
-      } else {
-        const newId = 'c' + (crewDatabase.length + 1);
-        crewDatabase.push({
-          id: newId,
-          name,
-          rank,
-          level,
-          nationality,
-          active: true,
-          fixedVessel,
-          certStatus: 'valid',
-          certExpiry: '2028-12-31',
-          certNo: 'STCW-TW-' + String(Date.now()).slice(-4),
-          eligibleVessels: fixedVessel ? [fixedVessel] : [...ALL_12_VESSEL_IDS],
-          leaveDays: fixedVessel ? 0 : 5,
-          onLeaveDates: []
-        });
-      }
-      closeCrewEditModal();
-      renderAllAdminPanels();
-      showToast('船員資料已儲存', `已更新船員「${name}」任職資格。`);
-    }
-
-    function downloadCrewImportTemplate() {
-      if (typeof XLSX === 'undefined') return;
-      const rows = [['船員姓名*', '國籍*', '任職職務*', '適任資格說明*', 'STCW證書編號*', '證書有效期限*', '固定綁定船名', '月基本薪資*', '職務海勤加給*', '航行時薪*']];
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '船員匯入範本');
-      XLSX.writeFile(wb, '南北海運_船員主檔匯入範本.xlsx');
-    }
-
-    function exportAllCrewExcel() {
-      if (typeof XLSX === 'undefined') return;
-      const rows = [['船員編號', '船員姓名', '國籍', '任職職務', '適任資格說明', 'STCW證書編號', '證書有效期限', '固定綁定船名']];
-      crewDatabase.forEach(c => {
-        rows.push([c.id, c.name, c.nationality, c.rank, c.level, c.certNo, c.certExpiry, c.fixedVessel ? (vesselsData[c.fixedVessel]?.name.split(' ')[0] || c.fixedVessel) : '全隊輪調']);
-      });
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '全體船員主檔');
-      XLSX.writeFile(wb, '南北海運_全體船員主檔與任職資格.xlsx');
-      showToast('匯出成功', '已下載全體船員主檔 Excel。');
-    }
-
-    function triggerCrewExcelImport() {
-      document.getElementById('crew-excel-file-input')?.click();
-    }
-
-    function handleCrewExcelFileUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file || typeof XLSX === 'undefined') return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const wb = XLSX.read(e.target.result, { type: 'array' });
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-          const errors = [];
-          rows.forEach((r, idx) => {
-            const name = String(r['船員姓名*'] || r['船員姓名'] || '').trim();
-            const rank = String(r['任職職務*'] || r['任職職務'] || '').trim();
-            const certNo = String(r['STCW證書編號*'] || r['STCW證書編號'] || '').trim();
-            const certExp = String(r['證書有效期限*'] || r['證書有效期限'] || '').trim();
-            if (!name || !rank || !certNo || !certExp) {
-              errors.push(`第 ${idx + 2} 列：缺少必填欄位（姓名/職務/證書編號/有效期限）。`);
+            const role = String(r['法定配置職務'] || '').trim();
+            if (role) {
+              const dept = String(r['部門'] || '事務部門').trim();
+              const requiredLevel = String(r['最低適任資格與安全職責'] || r['最低適任資格'] || role).trim();
+              const assignedId = String(r['預設常駐船員編號'] || '').trim() || null;
+              grouped[key].slots.push({ dept, role, requiredLevel, assignedId });
+              slotCount++;
             }
           });
-          if (errors.length > 0) {
-            showCompliancePopupModal('船員匯入防呆檢核阻斷', errors.slice(0, 8).join('\n'));
-            return;
-          }
-          rows.forEach(r => {
-            const name = String(r['船員姓名*'] || r['船員姓名']).trim();
-            const rank = String(r['任職職務*'] || r['任職職務']).trim();
-            const certNo = String(r['STCW證書編號*'] || r['STCW證書編號']).trim();
-            const certExp = String(r['證書有效期限*'] || r['證書有效期限']).trim();
-            const nat = String(r['國籍*'] || r['國籍'] || '本國籍').trim();
-            const level = String(r['適任資格說明*'] || r['適任資格說明'] || rank).trim();
-            const newId = 'c' + (crewDatabase.length + 1);
-            crewDatabase.push({
-              id: newId,
-              name,
-              rank,
-              level,
-              nationality: nat,
-              active: true,
-              fixedVessel: null,
-              certStatus: 'valid',
-              certExpiry: certExp,
-              certNo,
-              eligibleVessels: [...ALL_12_VESSEL_IDS],
-              leaveDays: 5,
-              onLeaveDates: []
-            });
+
+          let added = 0;
+          let updated = 0;
+
+          Object.values(grouped).forEach(item => {
+            const existing = (item.id && vesselsData[item.id])
+              ? vesselsData[item.id]
+              : Object.values(vesselsData).find(v => v.name === item.name);
+
+            const finalSlots = item.slots.length > 0
+              ? item.slots
+              : [
+                  { dept: '艙面部門', role: '船長', requiredLevel: '三等船長', assignedId: null },
+                  { dept: '輪機部門', role: '輪機長', requiredLevel: '三等輪機長', assignedId: null },
+                  { dept: '事務部門', role: '乘務員', requiredLevel: '客艙安全疏導員', assignedId: null }
+                ];
+
+            if (existing) {
+              existing.name = item.name;
+              existing.imo = item.imo;
+              existing.type = item.type;
+              existing.capacity = item.capacity;
+              existing.active = item.active;
+              existing.slots = finalSlots;
+              updated++;
+            } else {
+              const newId = item.id || ('v' + (Object.keys(vesselsData).length + 1));
+              vesselsData[newId] = {
+                id: newId,
+                name: item.name,
+                imo: item.imo,
+                type: item.type,
+                capacity: item.capacity,
+                grossTonnage: 99,
+                shiftMode: 'single',
+                active: item.active,
+                certValid: true,
+                slots: finalSlots,
+                eveningSlots: []
+              };
+              added++;
+            }
           });
+
           renderAllAdminPanels();
-          showToast('船員批次匯入成功', `已匯入 ${rows.length} 名船員資料。`);
-        } finally {
-          event.target.value = '';
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
-    // Admin Certificates Maintenance
-    function switchAdminCertCategory(cat) {
-      currentAdminCertCategory = cat;
-      const bC = document.getElementById('admin-cert-cat-crew');
-      const bV = document.getElementById('admin-cert-cat-vessel');
-      if (bC) bC.className = cat === 'crew' ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-sm transition-all' : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition-all';
-      if (bV) bV.className = cat === 'vessel' ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-sm transition-all' : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition-all';
-      renderAdminCertsTable();
-    }
-
-    function filterAdminCerts(f) {
-      currentAdminCertFilter = f;
-      renderAdminCertsTable();
-    }
-
-    function renderAdminCertsTable() {
-      const tbody = document.getElementById('admin-certs-tbody');
-      const cCount = document.getElementById('admin-crew-cert-count');
-      const vCount = document.getElementById('admin-vessel-cert-count');
-      if (cCount) cCount.textContent = crewCertificates.length;
-      if (vCount) vCount.textContent = vesselCertificates.length;
-      if (!tbody) return;
-
-      const src = currentAdminCertCategory === 'crew' ? crewCertificates : vesselCertificates;
-      tbody.innerHTML = src.map((c, idx) => {
-        if (currentAdminCertFilter !== 'all' && c.status !== currentAdminCertFilter) return '';
-        const stBadge = c.status === 'expired'
-          ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">已過期</span>`
-          : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">有效 (${c.daysLeft}天)</span>`;
-
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-4 font-bold text-navy-900">${c.owner}</td>
-            <td class="py-3 px-4 text-xs">${c.certName}</td>
-            <td class="py-3 px-4 font-mono text-xs">${c.certNo}</td>
-            <td class="py-3 px-4 text-xs">${c.issueDate} ～ ${c.expiryDate}</td>
-            <td class="py-3 px-4">${stBadge}</td>
-            <td class="py-3 px-4 text-right space-x-1">
-              <button onclick="openCertEditModal('${currentAdminCertCategory}', ${idx})" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-700 text-xs font-bold">編輯</button>
-              <button onclick="renewCertificateTwoYears('${currentAdminCertCategory}', ${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 text-xs font-bold">換證展延 2 年</button>
-              <button onclick="deleteCertificateItem('${currentAdminCertCategory}', ${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold">刪除</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function openCertEditModal(cat, idx) {
-      const src = cat === 'crew' ? crewCertificates : vesselCertificates;
-      const item = src[idx];
-      if (!item) return;
-      document.getElementById('edit-cert-cat').value = cat;
-      document.getElementById('edit-cert-index').value = idx;
-      const ownerSel = document.getElementById('edit-cert-owner');
-      if (ownerSel) {
-        const opts = cat === 'crew'
-          ? crewDatabase.map(c => `${c.name} (${c.rank})`)
-          : Object.values(vesselsData).map(v => v.name);
-        if (!opts.includes(item.owner)) opts.unshift(item.owner);
-        ownerSel.innerHTML = opts.map(o => `<option value="${o}" ${o === item.owner ? 'selected' : ''}>${o}</option>`).join('');
-      }
-      document.getElementById('edit-cert-name').value = item.certName;
-      document.getElementById('edit-cert-no').value = item.certNo;
-      document.getElementById('edit-cert-issue').value = item.issueDate;
-      document.getElementById('edit-cert-expiry').value = item.expiryDate;
-      document.getElementById('cert-edit-modal')?.classList.remove('hidden');
-    }
-
-    function closeCertEditModal() {
-      document.getElementById('cert-edit-modal')?.classList.add('hidden');
-    }
-
-    function saveEditedCertificate(e) {
-      e.preventDefault();
-      const cat = document.getElementById('edit-cert-cat').value;
-      const idx = parseInt(document.getElementById('edit-cert-index').value, 10);
-      const src = cat === 'crew' ? crewCertificates : vesselCertificates;
-      const item = src[idx];
-      if (!item) return;
-
-      item.owner = document.getElementById('edit-cert-owner').value;
-      item.certName = document.getElementById('edit-cert-name').value.trim();
-      item.certNo = document.getElementById('edit-cert-no').value.trim();
-      item.issueDate = document.getElementById('edit-cert-issue').value;
-      item.expiryDate = document.getElementById('edit-cert-expiry').value;
-
-      const base = new Date('2026-12-14T00:00:00');
-      const exp = new Date(item.expiryDate + 'T00:00:00');
-      item.daysLeft = Math.round((exp - base) / (1000 * 60 * 60 * 24));
-      item.status = item.daysLeft < 0 ? 'expired' : (item.daysLeft <= 30 ? '30' : (item.daysLeft <= 60 ? '60' : (item.daysLeft <= 90 ? '90' : 'valid')));
-
-      if (cat === 'vessel') {
-        const v = Object.values(vesselsData).find(x => x.name === item.owner);
-        if (v) v.certValid = item.daysLeft >= 0;
-      } else {
-        const cName = item.owner.split(' ')[0];
-        const c = crewDatabase.find(x => x.name === cName);
-        if (c) {
-          c.certNo = item.certNo;
-          c.certExpiry = item.expiryDate;
-          c.certStatus = item.status;
-        }
-      }
-
-      closeCertEditModal();
-      syncAllCertificateViews();
-      recordSystemAudit('證照管理', '編輯證照', `更新「${item.owner}」的「${item.certName}」效期至 ${item.expiryDate}。`);
-      showToast('證書資料已更新', `已儲存「${item.owner}」證照變更並即時連動全站看板與排班警示。`);
-    }
-
-    function renewCertificateTwoYears(cat, idx) {
-      const src = cat === 'crew' ? crewCertificates : vesselCertificates;
-      const item = src[idx];
-      if (!item) return;
-      item.issueDate = '2026-12-14';
-      item.expiryDate = '2028-12-14';
-      item.daysLeft = 731;
-      item.status = 'valid';
-      if (cat === 'vessel') {
-        const v = Object.values(vesselsData).find(x => x.name === item.owner);
-        if (v) v.certValid = true;
-      } else {
-        const c = crewDatabase.find(x => x.name === item.owner.split(' ')[0]);
-        if (c) { c.certExpiry = item.expiryDate; c.certStatus = 'valid'; }
-      }
-      syncAllCertificateViews();
-      recordSystemAudit('證照管理', '換證展延', `將「${item.owner}」證照展延 2 年至 2028-12-14。`);
-      showToast('換證展延完成', `${item.owner} 證照已展延至 2028-12-14，並同步全站狀態。`);
-    }
-
-    function deleteCertificateItem(cat, idx) {
-      const src = cat === 'crew' ? crewCertificates : vesselCertificates;
-      const removed = src.splice(idx, 1)[0];
-      syncAllCertificateViews();
-      recordSystemAudit('證照管理', '刪除證照', `刪除「${removed?.owner || ''}」的「${removed?.certName || ''}」證照紀錄。`);
-      showToast('已刪除證書', `已刪除「${removed?.owner || ''}」證書紀錄並同步全站。`);
-    }
-
-    function toggleNewCertForm() {
-      const form = document.getElementById('new-cert-form');
-      if (!form) return;
-      form.classList.toggle('hidden');
-      populateNewCertOwnerOptions();
-    }
-
-    function populateNewCertOwnerOptions() {
-      const type = document.getElementById('new-cert-target-type')?.value || 'crew';
-      const sel = document.getElementById('new-cert-owner-select');
-      if (!sel) return;
-      sel.innerHTML = type === 'crew'
-        ? crewDatabase.map(c => `<option value="${c.name} (${c.rank})">${c.name} (${c.rank})</option>`).join('')
-        : Object.values(vesselsData).map(v => `<option value="${v.name}">${v.name}</option>`).join('');
-    }
-
-    function submitNewCertificate(e) {
-      e.preventDefault();
-      const type = document.getElementById('new-cert-target-type').value;
-      const owner = document.getElementById('new-cert-owner-select').value;
-      const certName = document.getElementById('new-cert-name').value.trim();
-      const certNo = document.getElementById('new-cert-no').value.trim();
-      const issueDate = document.getElementById('new-cert-issue').value;
-      const expiryDate = document.getElementById('new-cert-expiry').value;
-      const base = new Date('2026-12-14T00:00:00');
-      const exp = new Date(expiryDate + 'T00:00:00');
-      const daysLeft = Math.round((exp - base) / (1000 * 60 * 60 * 24));
-      const status = daysLeft < 0 ? 'expired' : (daysLeft <= 30 ? '30' : (daysLeft <= 60 ? '60' : (daysLeft <= 90 ? '90' : 'valid')));
-
-      const rec = { owner, certName, certNo, issueDate, expiryDate, daysLeft, status };
-      if (type === 'crew') crewCertificates.unshift(rec);
-      else vesselCertificates.unshift(rec);
-
-      toggleNewCertForm();
-      syncAllCertificateViews();
-      recordSystemAudit('證照管理', '新增證照', `新增「${owner}」的「${certName}」(效期至 ${expiryDate})。`);
-      showToast('已新增證書', `已建立 ${owner} 的「${certName}」並即時連動全站。`);
-    }
-
-    function exportAdminCertificatesExcel(mode) {
-      if (typeof XLSX === 'undefined') return;
-      const wb = XLSX.utils.book_new();
-      if (mode === 'all') {
-        const cRows = [['持有人', '證書名稱', '證書編號', '核發日期', '有效期限', '剩餘天數'], ...crewCertificates.map(c => [c.owner, c.certName, c.certNo, c.issueDate, c.expiryDate, c.daysLeft])];
-        const vRows = [['船舶名稱', '證照名稱', '證照編號', '核發日期', '有效期限', '剩餘天數'], ...vesselCertificates.map(c => [c.owner, c.certName, c.certNo, c.issueDate, c.expiryDate, c.daysLeft])];
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cRows), '船員STCW適任證書');
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(vRows), '船舶法定適航證照');
-        XLSX.writeFile(wb, '南北海運_全部船員與船舶證照總表.xlsx');
-      } else {
-        const src = currentAdminCertCategory === 'crew' ? crewCertificates : vesselCertificates;
-        const rows = [['持有人/船名', '證照名稱', '證書編號', '核發日期', '有效期限', '剩餘天數'], ...src.map(c => [c.owner, c.certName, c.certNo, c.issueDate, c.expiryDate, c.daysLeft])];
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '證照清單');
-        XLSX.writeFile(wb, `南北海運_${currentAdminCertCategory === 'crew' ? '船員證書' : '船舶證照'}清單.xlsx`);
-      }
-      showToast('證照匯出成功', '已下載 Excel 檔案。');
-    }
-
-    function downloadCertImportTemplate() {
-      if (typeof XLSX === 'undefined') return;
-      const rows = [
-        ['證照類別*(船員/船舶)', '持有人/船名*', '證照名稱*', '證書編號*', '核發日期', '有效期限*'],
-        ['船員', '王建國 (船長)', 'STCW 一等船長適任證書', 'STCW-TW-8821', '2023-12-01', '2028-09-15'],
-        ['船舶', '南北之星 (M/V Nan Bei Star)', '客船安全證書 (Passenger Ship Safety)', 'PSS-TW-202501', '2025-06-01', '2027-05-31']
-      ];
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '證照批次匯入範本');
-      XLSX.writeFile(wb, '南北海運_證書證照批次匯入範本.xlsx');
-      showToast('已下載證照範本', '請依範本格式填寫後點擊「匯入證照 Excel」。');
-    }
-
-    function triggerCertExcelImport() {
-      document.getElementById('cert-excel-file-input')?.click();
-    }
-
-    function handleCertExcelFileUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file || typeof XLSX === 'undefined') return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const wb = XLSX.read(e.target.result, { type: 'array' });
-          if (!wb.SheetNames || wb.SheetNames.length === 0) {
-            showCompliancePopupModal('證照匯入失敗', 'Excel 檔案內找不到任何工作表。');
-            return;
-          }
-
-          const base = new Date('2026-12-14T00:00:00');
-          let crewAdded = 0;
-          let crewUpdated = 0;
-          let vesselAdded = 0;
-          let vesselUpdated = 0;
-          let totalRowsRead = 0;
-
-          // 逐一讀取所有工作表（支援「下載全部船員與船舶證照」之雙分頁 Excel 直接回傳匯入）
-          wb.SheetNames.forEach(sheetName => {
-            const sheet = wb.Sheets[sheetName];
-            const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-            if (!rows || rows.length === 0) return;
-
-            const sheetHintVessel = sheetName.includes('船舶') || sheetName.toLowerCase().includes('vessel');
-            const sheetHintCrew = sheetName.includes('船員') || sheetName.toLowerCase().includes('crew');
-
-            rows.forEach(r => {
-              const catRaw = String(r['證照類別*(船員/船舶)'] || r['證照類別'] || '').trim();
-              const hasVesselCol = Boolean(String(r['船舶名稱'] || '').trim());
-              const hasCrewCol = Boolean(String(r['持有人'] || '').trim());
-
-              const owner = String(
-                r['持有人/船名*'] || r['持有人 / 船名'] || r['持有人'] || r['船舶名稱'] || ''
-              ).trim();
-              const certName = String(
-                r['證照名稱*'] || r['證書名稱'] || r['證照名稱'] || ''
-              ).trim();
-              const certNo = String(
-                r['證書編號*'] || r['證照編號'] || r['證書編號'] || ''
-              ).trim();
-              const issueDate = String(r['核發日期'] || '2026-12-14').trim();
-              const expiryDate = String(r['有效期限*'] || r['有效期限'] || '').trim();
-              if (!owner || !certName || !certNo || !expiryDate) return;
-
-              totalRowsRead++;
-
-              // 智慧判斷此筆資料屬於「船舶」或「船員」
-              let isVessel = false;
-              if (catRaw) {
-                isVessel = catRaw.includes('船舶') || (catRaw.includes('船') && !catRaw.includes('員'));
-              } else if (hasVesselCol && !hasCrewCol) {
-                isVessel = true;
-              } else if (hasCrewCol && !hasVesselCol) {
-                isVessel = false;
-              } else if (sheetHintVessel && !sheetHintCrew) {
-                isVessel = true;
-              } else if (sheetHintCrew && !sheetHintVessel) {
-                isVessel = false;
-              } else {
-                isVessel = currentAdminCertCategory === 'vessel';
-              }
-
-              const exp = new Date(expiryDate + 'T00:00:00');
-              const daysLeft = Number.isNaN(exp.getTime()) ? 0 : Math.round((exp - base) / (1000 * 60 * 60 * 24));
-              const status = daysLeft < 0 ? 'expired' : (daysLeft <= 30 ? '30' : (daysLeft <= 60 ? '60' : (daysLeft <= 90 ? '90' : 'valid')));
-
-              const targetArr = isVessel ? vesselCertificates : crewCertificates;
-              const existing = targetArr.find(c => c.certNo === certNo);
-              if (existing) {
-                Object.assign(existing, { owner, certName, issueDate, expiryDate, daysLeft, status });
-                if (isVessel) vesselUpdated++;
-                else crewUpdated++;
-              } else {
-                targetArr.unshift({ owner, certName, certNo, issueDate, expiryDate, daysLeft, status });
-                if (isVessel) vesselAdded++;
-                else crewAdded++;
-              }
-
-              if (isVessel) {
-                const v = Object.values(vesselsData).find(x => x.name === owner || owner.startsWith(x.name.split(' ')[0]));
-                if (v) v.certValid = daysLeft >= 0;
-              } else {
-                const cName = owner.split(' ')[0];
-                const c = crewDatabase.find(x => x.name === cName);
-                if (c) {
-                  c.certNo = certNo;
-                  c.certExpiry = expiryDate;
-                  c.certStatus = status;
-                }
-              }
-            });
-          });
-
-          if (totalRowsRead === 0) {
-            showCompliancePopupModal('證照匯入失敗', '找不到符合格式的有效證照資料列，請確認必填欄位（持有人/船舶名稱、證書/證照名稱、證書/證照編號、有效期限）。');
-            return;
-          }
-
-          syncAllCertificateViews();
-          const summaryMsg = `船員證書（新增 ${crewAdded} / 更新 ${crewUpdated}）、船舶證照（新增 ${vesselAdded} / 更新 ${vesselUpdated}）`;
-          recordSystemAudit('證照管理', '批次匯入證照', `透過 Excel 匯入 ${wb.SheetNames.length} 個工作表：${summaryMsg}。`);
-          showToast('證照批次匯入成功', `${summaryMsg}，已即時連動全站警示！`);
+          renderSchedulingView();
+          renderVoyageScheduleTable();
+          renderFleetDirectory();
+          recordSystemAudit('船舶與航班', '批次匯入船舶', `由單頁 Excel 匯入：新增 ${added} 艘、更新 ${updated} 艘，共 ${slotCount} 筆安全配置職位。`);
+          showToast('船舶與安全配置匯入完成', `新增 ${added} 艘 / 更新 ${updated} 艘（共 ${slotCount} 筆安全配置職位）。`);
         } catch (err) {
           showCompliancePopupModal('檔案讀取異常', err.message);
         } finally {
@@ -6477,6 +6130,14 @@
     // =====================================================================
     function renderSchedulingView() {
       renderFleetOverviewMatrix();
+    }
+
+    function selectVessel(vesselId) {
+      if (!vesselsData[vesselId]) return;
+      currentVesselId = vesselId;
+      selectedTimeSlotKey = 'all';
+      renderFleetOverviewMatrix();
+      openFleetCellDrawer(vesselId, currentScheduleDate);
     }
 
     function switchFleetMatrixMonth(monthStr) {
@@ -6684,17 +6345,26 @@
     function runMonthlyAutoSchedule(scope = 'all') {
       const monthStr = fleetMatrixMonth || '2026-12';
       const daysInMonth = getDaysInPayrollMonth(monthStr);
-      // 依乘客定額由大到小排序，優先排滿小三通主力客輪（如南北之星、南北之星2號）
-      const orderedVessels = Object.values(vesselsData)
-        .filter(v => v.active !== false)
-        .sort((a, b) => (b.capacity || 0) - (a.capacity || 0));
+      const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
 
       let assignedTotal = 0;
       for (let d = 1; d <= daysInMonth; d++) {
         const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
         const dayVoyages = getVoyagesForDate(ds);
+        // 統計每艘船當日的有效班次數量，優先排「當日班次比較多」的船舶（班次相同再比乘客定額）
+        const voyageCountMap = {};
+        dayVoyages.forEach(voy => {
+          if (voy.status !== 'suspended') {
+            voyageCountMap[voy.vesselId] = (voyageCountMap[voy.vesselId] || 0) + 1;
+          }
+        });
+        const orderedVessels = [...activeVessels].sort((a, b) => {
+          const diff = (voyageCountMap[b.id] || 0) - (voyageCountMap[a.id] || 0);
+          return diff !== 0 ? diff : ((b.capacity || 0) - (a.capacity || 0));
+        });
+
         orderedVessels.forEach(v => {
-          const hasVoy = dayVoyages.some(voy => voy.vesselId === v.id && voy.status !== 'suspended');
+          const hasVoy = (voyageCountMap[v.id] || 0) > 0;
           if (!hasVoy) return;
           const sched = getSlotsForVesselOnDate(v.id, ds);
           const slots = sched.slots || [];
@@ -6741,8 +6411,107 @@
       );
     }
 
+    function exportFleetScheduleExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('匯出失敗', '尚未載入 Excel 匯出套件 (XLSX)。');
+        return;
+      }
+      const monthStr = fleetMatrixMonth || '2026-12';
+      const daysInMonth = getDaysInPayrollMonth(monthStr);
+      const vessels = Object.values(vesselsData);
+      if (vessels.length === 0) {
+        showCompliancePopupModal('無法匯出排班表', '目前尚無船舶資料，請先新增或匯入船舶後再匯出排班表。');
+        return;
+      }
+
+      // 工作表 1：全船隊整月排班總覽矩陣
+      const matrixHeader = ['船舶名稱', '船型', '乘客定額', '安全配置員額'];
+      for (let d = 1; d <= daysInMonth; d++) matrixHeader.push(`${d}日`);
+      const matrixRows = [matrixHeader];
+
+      // 工作表 2：每日各船排班人員明細
+      const detailRows = [['日期', '船舶名稱', '部門', '法定配置職務', '指派船員姓名', '國籍', '配員狀態']];
+
+      vessels.forEach(v => {
+        const vNameShort = v.name.split(' ')[0];
+        const reqCount = (v.slots || []).length;
+        const row = [vNameShort, v.type || '', v.capacity || 0, reqCount];
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
+          const dayVoyages = getVoyagesForDate(ds).filter(voy => voy.vesselId === v.id && voy.status !== 'suspended');
+          const allWeatherSuspended = dayVoyages.length > 0 && dayVoyages.every(voy => voy.status === 'weather_suspended');
+          const sched = getSlotsForVesselOnDate(v.id, ds);
+          const slots = sched.slots || [];
+          const filled = slots.filter(s => Boolean(s.assignedId)).length;
+          const req = slots.length;
+
+          if (dayVoyages.length === 0) {
+            row.push('無班');
+          } else if (allWeatherSuspended) {
+            row.push('停航');
+          } else if (filled >= req && req > 0) {
+            row.push(`齊備(${filled})`);
+          } else {
+            row.push(`缺${Math.max(0, req - filled)}`);
+          }
+
+          if (dayVoyages.length > 0) {
+            slots.forEach(s => {
+              const crew = s.assignedId ? crewDatabase.find(c => c.id === s.assignedId) : null;
+              detailRows.push([
+                ds,
+                vNameShort,
+                s.dept || '',
+                s.role || '',
+                crew ? crew.name : '缺員待補',
+                crew ? (crew.nationality || '') : '-',
+                allWeatherSuspended ? '海象停航(港內待命)' : (crew ? '正常排班' : '缺員待補')
+              ]);
+            });
+          }
+        }
+        matrixRows.push(row);
+      });
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(matrixRows), `${monthStr}_總覽矩陣`);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detailRows), `${monthStr}_每日人員明細`);
+      XLSX.writeFile(wb, `南北海運_全船隊排班表_${monthStr}.xlsx`);
+      recordSystemAudit('排班與調代班', '匯出排班表', `匯出 ${monthStr} 全船隊整月排班總覽矩陣與每日人員明細 Excel。`);
+      showToast('排班表匯出成功', `已下載「南北海運_全船隊排班表_${monthStr}.xlsx」（含總覽矩陣與每日人員明細）。`);
+    }
+
     function renderMonthlyMatrix() {
       renderFleetOverviewMatrix();
+    }
+
+    function changeScheduleDate(dateStr) {
+      if (!dateStr) return;
+      currentScheduleDate = dateStr;
+
+      const picker = document.getElementById('voyage-date-picker');
+      if (picker && picker.value !== dateStr) picker.value = dateStr;
+
+      const badge = document.getElementById('voyage-date-badge');
+      if (badge) badge.textContent = `檢視中：${dateStr} 航班與當日配員狀態`;
+
+      ['2026-12-14', '2026-12-15', '2026-12-18', '2026-12-20'].forEach(d => {
+        const btn = document.getElementById(`vqdate-${d}`);
+        if (!btn) return;
+        btn.className = d === dateStr
+          ? 'px-2.5 py-1 rounded-lg font-bold bg-navy-900 text-white transition-colors'
+          : 'px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors';
+      });
+
+      ensureDateScheduleInitialized(dateStr);
+      renderVoyageScheduleTable();
+      renderSchedulingView();
+      if (currentFleetTab === 'relief') {
+        populateReliefDropdowns();
+        renderFleetCrewHoursTable();
+      }
+      if (window.lucide) lucide.createIcons();
     }
 
     function filterVoyageRoute(routeKey) {
