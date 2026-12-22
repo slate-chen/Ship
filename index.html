@@ -101,6 +101,9 @@
           <div class="flex items-center gap-2 bg-navy-950/70 px-3 py-1.5 rounded-xl border border-navy-700/80 text-xs">
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="header-user-display" class="text-slate-200 font-semibold max-w-[140px] truncate">系統管理員</span>
+            <button type="button" onclick="confirmClearAllSystemData()" class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-600 text-amber-200 hover:text-white border border-amber-400/30 font-bold transition-colors" title="清除所有本機存檔與匯入資料">
+              一鍵清除
+            </button>
             <button type="button" onclick="logoutSystem()" class="px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-400/30 font-bold transition-colors">
               登出
             </button>
@@ -1624,6 +1627,14 @@
       return tabs;
     }
 
+    function applyAdminSubTabVisibility() {
+      const allowedTabs = getAllowedAdminTabsForCurrentUser();
+      ['vessels', 'crew', 'certs', 'payroll', 'accounts', 'audit'].forEach(t => {
+        const btn = document.getElementById(`atab-${t}`);
+        if (btn) btn.classList.toggle('hidden', !allowedTabs.includes(t));
+      });
+    }
+
     function applyRoleVisibilityForCurrentUser() {
       const allowed = getAllowedRolesForCurrentUser();
       ['fleet', 'hr', 'crew', 'admin'].forEach(r => {
@@ -1672,153 +1683,66 @@
       showToast('已登出系統', '請重新輸入帳號與密碼登入。');
     }
 
-    let toastTimer = null;
-    function showToast(title, desc = '') {
-      const toast = document.getElementById('toast-notification');
-      if (!toast) return;
-      const tEl = document.getElementById('toast-title');
-      const dEl = document.getElementById('toast-desc');
-      if (tEl) tEl.textContent = title;
-      if (dEl) dEl.textContent = desc;
-      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
-      }, 3200);
-    }
-
-    function applyAdminSubTabVisibility() {
-      const allowedTabs = getAllowedAdminTabsForCurrentUser();
-      ['vessels', 'crew', 'certs', 'payroll', 'accounts', 'audit'].forEach(t => {
-        const btn = document.getElementById(`atab-${t}`);
-        if (btn) btn.classList.toggle('hidden', !allowedTabs.includes(t));
-      });
-      if (allowedTabs.length > 0 && !allowedTabs.includes(currentAdminTab)) {
-        currentAdminTab = allowedTabs[0];
-      }
-    }
-
-    function openCrewEditModal(cid) {
-      const crew = crewDatabase.find(c => c.id === cid);
-      if (!crew) return;
-      document.getElementById('edit-crew-id').value = crew.id;
-      document.getElementById('edit-crew-name').value = crew.name || '';
-      document.getElementById('edit-crew-nat').value = crew.nationality || '本國籍';
-      document.getElementById('edit-crew-rank').value = crew.rank || '乘務員';
-      document.getElementById('edit-crew-level').value = crew.level || '';
-      const fixedSel = document.getElementById('edit-crew-fixed');
-      if (fixedSel) {
-        const vesselOpts = Object.values(vesselsData)
-          .map(v => `<option value="${v.id}">固定配置：${v.name.split(' ')[0]}</option>`)
-          .join('');
-        fixedSel.innerHTML = `<option value="">不綁定 (本國籍全船隊輪調)</option>${vesselOpts}`;
-        fixedSel.value = crew.fixedVessel || '';
-      }
-      const titleEl = document.getElementById('crew-modal-title');
-      if (titleEl) titleEl.textContent = `編輯船員主檔與任職資格 — ${crew.name}`;
-      document.getElementById('crew-qual-modal')?.classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function closeCrewEditModal() {
-      document.getElementById('crew-qual-modal')?.classList.add('hidden');
-    }
-
-    function saveCrewQualification(e) {
-      e.preventDefault();
-      const cid = document.getElementById('edit-crew-id').value;
-      const crew = crewDatabase.find(c => c.id === cid);
-      if (!crew) return;
-
-      const oldName = crew.name;
-      crew.name = document.getElementById('edit-crew-name').value.trim();
-      crew.nationality = document.getElementById('edit-crew-nat').value;
-      crew.rank = document.getElementById('edit-crew-rank').value;
-      crew.level = document.getElementById('edit-crew-level').value.trim();
-      crew.fixedVessel = document.getElementById('edit-crew-fixed').value || null;
-      crew.eligibleVessels = crew.fixedVessel ? [crew.fixedVessel] : Object.keys(vesselsData);
-
-      // 同步更新人事薪資主檔 (payrollRecords)
-      const pay = payrollRecords.find(r => r.id === cid);
-      if (pay) {
-        pay.name = crew.name;
-        pay.rank = crew.rank;
-        pay.vessel = crew.fixedVessel
-          ? `${vesselsData[crew.fixedVessel]?.name.split(' ')[0] || crew.fixedVessel} (固定配置)`
-          : '全船隊輪調';
-        const cfg = rankSalaryConfig[crew.rank];
-        if (cfg) {
-          pay.isOfficer = cfg.isOfficer;
-          if (!pay.isCustomRate) {
-            pay.baseSalary = cfg.base;
-            pay.customPositionAllowance = cfg.fixedAllowance;
-            pay.customHourlyRate = cfg.hourlyVoyageRate;
-            pay.deductions = estimateLaborHealthDeduction(cfg.base);
-          }
-        }
-      }
-
-      // 同步更新證書持有人名稱 (crewCertificates)
-      crewCertificates.forEach(ct => {
-        if (ct.certNo === crew.certNo || ct.owner.startsWith(`${oldName} (`)) {
-          ct.owner = `${crew.name} (${crew.rank})`;
-          ct.certName = `STCW ${crew.level}`;
-        }
-      });
-
-      closeCrewEditModal();
-      updateTopKpis();
-      renderAllAdminPanels();
-      renderFleetDirectory();
-      renderPayrollTable();
-      renderFleetCrewHoursTable();
-      renderCrewCalendar();
-      recordSystemAudit('船員主檔', '編輯船員資格', `更新船員「${crew.name} (${crew.rank} · ${crew.id})」主檔與任職資格。`);
-      showToast('已儲存船員資格', `已更新「${crew.name} (${crew.rank})」並同步全站名冊與薪資證照。`);
-    }
-
-    function deleteCrewMember(cid) {
-      const idx = crewDatabase.findIndex(c => c.id === cid);
-      if (idx === -1) return;
-      const crew = crewDatabase[idx];
-
+    function confirmClearAllSystemData() {
       showCompliancePopupModal(
-        '確認刪除船員資料',
-        `確定要永久刪除船員「${crew.name} (${crew.rank})」嗎？\n\n刪除後將同步移除其薪資紀錄與適任證書，並將所有已指派班表中的該位置設為空缺待補。`,
+        '確認一鍵清除所有資料',
+        '此動作將永久清除本機瀏覽器中儲存的所有船舶、船員、證照、航班、排班、休假申請、薪資紀錄與異動紀錄（系統帳號與權限設定將保留），且無法復原。\n\n是否確定清除？',
         () => {
-          // 1. 移除船員主檔、薪資紀錄與證書
-          crewDatabase.splice(idx, 1);
-          const payIdx = payrollRecords.findIndex(r => r.id === cid);
-          if (payIdx !== -1) payrollRecords.splice(payIdx, 1);
-          for (let i = crewCertificates.length - 1; i >= 0; i--) {
-            if (crewCertificates[i].owner.startsWith(`${crew.name} (`) || crewCertificates[i].certNo === crew.certNo) {
-              crewCertificates.splice(i, 1);
-            }
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch (err) {
+            console.warn('清除 localStorage 失敗:', err);
           }
+          Object.keys(vesselsData).forEach(k => delete vesselsData[k]);
+          crewDatabase.length = 0;
+          dailyVoyagesData.length = 0;
+          Object.keys(voyagesByDate).forEach(k => delete voyagesByDate[k]);
+          Object.keys(schedulesByDate).forEach(k => delete schedulesByDate[k]);
+          vesselCertificates.length = 0;
+          crewCertificates.length = 0;
+          leaveRequests.length = 0;
+          payrollRecords.length = 0;
+          systemAuditLogs.length = 0;
+          reliefAuditLogs.length = 0;
+          currentVesselId = null;
+          adminEditingVesselId = null;
+          currentCrewPortalId = null;
+          selectedTimeSlotKey = 'all';
 
-          // 2. 清空船舶預設配置與所有日期班表中的該船員
-          Object.values(vesselsData).forEach(v => {
-            (v.slots || []).forEach(s => { if (s.assignedId === cid) s.assignedId = null; });
-            (v.eveningSlots || []).forEach(s => { if (s.assignedId === cid) s.assignedId = null; });
-          });
-          Object.keys(schedulesByDate).forEach(ds => {
-            removeCrewFromScheduleOnDate(cid, ds);
-          });
-
-          // 3. 同步更新全站畫面與稽核紀錄
-          recordSystemAudit('船員主檔', '刪除船員', `永久刪除船員「${crew.name} (${crew.rank} · ${crew.id})」，並同步清空相關班表與薪資證書資料。`);
           updateTopKpis();
-          renderAllAdminPanels();
-          renderSchedulingView();
           renderVoyageScheduleTable();
+          renderSchedulingView();
+          renderCertTable();
+          renderManagerLeaveList();
+          renderFleetLeaveOverviewCalendar();
           renderPayrollTable();
           renderFleetCrewHoursTable();
           renderCrewCalendar();
+          renderAllAdminPanels();
           renderFleetDirectory();
-          showToast('已刪除船員', `已移除「${crew.name} (${crew.rank})」並同步更新全站班表與薪資。`);
+          renderReliefLogs();
+          showToast('已清除所有資料', '本機存檔與所有業務資料已重置為空白狀態。');
         }
       );
     }
+
+    let toastTimer = null;
+    function showToast(title, desc = '') {
+      const toast = document.getElementById('toast-notification');
+      const titleEl = document.getElementById('toast-title');
+      const descEl = document.getElementById('toast-desc');
+      if (!toast) return;
+      if (titleEl) titleEl.textContent = title || '操作成功';
+      if (descEl) descEl.textContent = desc || '';
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3200);
+    }
+
     function showCompliancePopupModal(title, msg, onConfirm = null) {
       pendingPopupConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
       const modal = document.getElementById('compliance-popup-modal');
@@ -4419,8 +4343,18 @@
         return `
           <div onclick="adminEditingVesselId='${v.id}'; renderAdminVessels();" class="p-3 rounded-xl border cursor-pointer transition-all ${active ? 'bg-sky-50 border-sky-400 shadow-2xs' : 'bg-white border-slate-200 hover:bg-slate-50'}">
             <div class="flex items-center justify-between gap-2">
-              <div class="font-bold text-navy-900 text-sm">${v.name}</div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${v.active === false ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}">${v.active === false ? '停用' : '營運中'}</span>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <div class="font-bold text-navy-900 text-sm truncate">${v.name}</div>
+                <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${v.active === false ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}">${v.active === false ? '停用' : '營運中'}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation();">
+                <button type="button" onclick="toggleVesselActive('${v.id}')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition-colors ${v.active === false ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'}">
+                  ${v.active === false ? '啟用' : '停用'}
+                </button>
+                <button type="button" onclick="deleteVessel('${v.id}')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-200 transition-colors">
+                  刪除
+                </button>
+              </div>
             </div>
             <div class="text-[11px] text-slate-500 mt-1">IMO: ${v.imo || '-'} ｜ 定額 ${v.capacity || 0} 人 ｜ 安全配置 ${(v.slots || []).length} 員</div>
           </div>
@@ -4439,12 +4373,7 @@
           <div><span class="text-slate-400 block">船舶編號</span><strong class="font-mono text-navy-900">${editing.id}</strong></div>
           <div><span class="text-slate-400 block">IMO 編號</span><strong class="font-mono text-navy-900">${editing.imo || '-'}</strong></div>
           <div><span class="text-slate-400 block">船型</span><strong class="text-navy-900">${editing.type || '-'}</strong></div>
-          <div class="flex items-end justify-between gap-2">
-            <div><span class="text-slate-400 block">乘客定額</span><strong class="text-sky-700">${editing.capacity || 0} 人</strong></div>
-            <button type="button" onclick="toggleVesselActive('${editing.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${editing.active === false ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'}">
-              ${editing.active === false ? '恢復啟用' : '停用船舶'}
-            </button>
-          </div>
+          <div><span class="text-slate-400 block">乘客定額</span><strong class="text-sky-700">${editing.capacity || 0} 人</strong></div>
         `;
       }
       if (manningBody && editing) {
@@ -4521,6 +4450,45 @@
       renderVoyageScheduleTable();
       renderFleetDirectory();
       showToast(`已${v.active ? '啟用' : '停用'}船舶`, `「${v.name}」目前狀態：${statusLabel}。`);
+    }
+
+    function deleteVessel(vesselId) {
+      const v = vesselsData[vesselId];
+      if (!v) return;
+      showCompliancePopupModal(
+        '確認刪除船舶',
+        `確定要永久刪除船舶「${v.name} (${v.id})」嗎？\n\n刪除後將同步移除該船舶的法定證照，並更新全站 KPI、排班矩陣與船隊名冊。`,
+        () => {
+          const vName = v.name;
+          const vShort = vName.split(' ')[0];
+          delete vesselsData[vesselId];
+          for (let i = vesselCertificates.length - 1; i >= 0; i--) {
+            if (vesselCertificates[i].owner === vName || vesselCertificates[i].owner.startsWith(vShort)) {
+              vesselCertificates.splice(i, 1);
+            }
+          }
+          crewDatabase.forEach(c => {
+            if (c.fixedVessel === vesselId) c.fixedVessel = null;
+            if (Array.isArray(c.eligibleVessels)) {
+              c.eligibleVessels = c.eligibleVessels.filter(id => id !== vesselId);
+            }
+          });
+          if (adminEditingVesselId === vesselId) {
+            const remaining = Object.keys(vesselsData);
+            adminEditingVesselId = remaining.length > 0 ? remaining[0] : null;
+          }
+          if (currentVesselId === vesselId) currentVesselId = null;
+          recordSystemAudit('船舶與航班', '刪除船舶', `永久刪除船舶「${vName} (${vesselId})」並同步清除相關證照與船員核准清單。`);
+          saveSystemState();
+          updateTopKpis();
+          renderAdminVessels();
+          renderSchedulingView();
+          renderVoyageScheduleTable();
+          renderFleetDirectory();
+          syncAllCertificateViews();
+          showToast('已刪除船舶', `已移除「${vName}」並同步更新全站資料。`);
+        }
+      );
     }
 
     function toggleNewVesselForm() {
