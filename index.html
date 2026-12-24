@@ -743,13 +743,8 @@
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
             <div><label class="block font-bold mb-1">船員姓名*</label><input type="text" id="new-crew-name" placeholder="例如：陳大明" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" required /></div>
             <div>
-              <label class="block font-bold mb-1">國籍類別</label>
-              <select id="new-crew-nat" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
-                <option value="本國籍">本國籍 (全隊輪調)</option>
-                <option value="外籍 (印尼)">外籍 (印尼)</option>
-                <option value="外籍 (越南)">外籍 (越南)</option>
-                <option value="外籍 (菲律賓)">外籍 (菲律賓)</option>
-              </select>
+              <label class="block font-bold mb-1">國籍類別（可選或自由輸入國家）</label>
+              <input type="text" id="new-crew-nat" list="nationality-options" value="本國籍" placeholder="例如：本國籍 或 外籍 (緬甸)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
             </div>
             <div>
               <label class="block font-bold mb-1">任職職務*</label>
@@ -1129,15 +1124,20 @@
             <input type="text" id="edit-crew-name" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-bold" required />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">國籍類別</label>
-            <select id="edit-crew-nat" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50">
-              <option value="本國籍">本國籍 (月度輪休制)</option>
-              <option value="外籍 (印尼)">外籍 (印尼 · 固定船配置)</option>
-              <option value="外籍 (越南)">外籍 (越南 · 固定船配置)</option>
-              <option value="外籍 (菲律賓)">外籍 (菲律賓 · 固定船配置)</option>
-            </select>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">國籍類別（可選或自由輸入國家）</label>
+            <input type="text" id="edit-crew-nat" list="nationality-options" placeholder="例如：本國籍 或 外籍 (緬甸)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50" />
           </div>
         </div>
+        <datalist id="nationality-options">
+          <option value="本國籍"></option>
+          <option value="外籍 (印尼)"></option>
+          <option value="外籍 (越南)"></option>
+          <option value="外籍 (菲律賓)"></option>
+          <option value="外籍 (緬甸)"></option>
+          <option value="外籍 (泰國)"></option>
+          <option value="外籍 (印度)"></option>
+          <option value="外籍 (中國)"></option>
+        </datalist>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">任職職務</label>
@@ -1926,6 +1926,7 @@
       const vesselName = vesselsData[currentVesselId]?.name.split(' ')[0] || currentVesselId;
       const crewName = crewId ? (crewDatabase.find(c => c.id === crewId)?.name || crewId) : '待補/空缺';
       const actionTag = forceCrossVessel ? '人工強制指派 (跨船重疊)' : '人工調整 / 換人';
+      saveSystemState();
       recordSystemAudit('排班與調代班', actionTag, `於 ${currentScheduleDate} 將「${vesselName}」(${slot._shiftLabel} · ${slot.role}) 指派為「${crewName}」。`);
       showToast(forceCrossVessel ? '已強制指派執勤人員' : '已更新執勤人員', `已將 ${currentScheduleDate}「${vesselName}」${slot.role} 更新為「${crewName}」。`);
     }
@@ -3268,6 +3269,7 @@
       renderFleetLeaveOverviewCalendar();
       renderPayrollTable();
       renderFleetCrewHoursTable();
+      saveSystemState();
     }
 
     function submitManualReliefAssign(e) {
@@ -3338,6 +3340,7 @@
       renderFleetLeaveOverviewCalendar();
       renderPayrollTable();
       renderFleetCrewHoursTable();
+      saveSystemState();
       recordSystemAudit('排班與調代班', '臨時代班', `${dateStr}：由 ${cSub.name} 頂替 ${cA.name}（${reason}）。`);
       showToast('臨時代班與休假表已同步', `已指派 ${cSub.name} 於 ${dateStr} 頂替 ${cA.name}，雙方休假表與薪資工時已即時更新！`);
     }
@@ -3733,6 +3736,14 @@
         if (ct.certNo === crew.certNo || ct.owner.startsWith(`${oldName} (`)) {
           ct.owner = `${newName} (${newRank})`;
           ct.certName = `STCW ${newLevel}`;
+        }
+      });
+
+      // 同步更新既有休假申請紀錄裡的姓名與職務
+      leaveRequests.forEach(req => {
+        if (req.crewName === oldName) {
+          req.crewName = newName;
+          req.rank = newRank;
         }
       });
 
@@ -4979,6 +4990,7 @@
     }
 
     function saveAllIndividualCrewRates() {
+      saveSystemState();
       renderAdminPayrollRules();
       renderPayrollTable();
       renderFleetCrewHoursTable();
@@ -5641,6 +5653,7 @@
       renderPayrollTable();
       renderFleetCrewHoursTable();
       renderCrewCalendar();
+      saveSystemState();
       const actionLabel = action === 'suspend' ? '宣告海象停航' : '恢復正常開航';
       const routeLabel = document.getElementById('weather-route-select')?.selectedOptions?.[0]?.textContent || routeSel;
       recordSystemAudit('船舶與航班', actionLabel, `於 ${currentScheduleDate} 將「${routeLabel}」共 ${count} 班次設為「${actionLabel}」。`);
