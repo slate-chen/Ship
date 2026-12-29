@@ -221,11 +221,8 @@
             <p class="text-xs text-slate-500 mt-0.5" id="voyage-date-badge">檢視中：2026-12-14 航班與當日配員狀態</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <input type="date" id="voyage-date-picker" value="2026-12-14" onchange="changeScheduleDate(this.value)" class="rounded-xl border border-slate-300 px-3 py-1.5 font-mono font-semibold bg-slate-50" />
-            <button id="vqdate-2026-12-14" onclick="changeScheduleDate('2026-12-14')" class="px-2.5 py-1 rounded-lg font-bold bg-navy-900 text-white">12/14</button>
-            <button id="vqdate-2026-12-15" onclick="changeScheduleDate('2026-12-15')" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">12/15</button>
-            <button id="vqdate-2026-12-18" onclick="changeScheduleDate('2026-12-18')" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">12/18</button>
-            <button id="vqdate-2026-12-20" onclick="changeScheduleDate('2026-12-20')" class="px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">12/20</button>
+            <input type="date" id="voyage-date-picker" onchange="changeScheduleDate(this.value)" class="rounded-xl border border-slate-300 px-3 py-1.5 font-mono font-semibold bg-slate-50" />
+            <div id="voyage-quick-dates" class="flex flex-wrap items-center gap-1.5"></div>
             <button onclick="openAddVoyageModal('add')" class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold flex items-center gap-1">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>新增 / 編輯航班
             </button>
@@ -248,7 +245,7 @@
             <button onclick="filterVoyageRoute('juguang')" data-route="juguang" class="vroute-btn px-3 py-1.5 rounded-xl font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">南竿⇄莒光</button>
             <button onclick="filterVoyageRoute('mini-three')" data-route="mini-three" class="vroute-btn px-3 py-1.5 rounded-xl font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">小三通</button>
             <button onclick="filterVoyageRoute('daqiu')" data-route="daqiu" class="vroute-btn px-3 py-1.5 rounded-xl font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">大坵</button>
-            <button onclick="filterVoyageRoute('blue-tears')" data-route="blue-tears" class="vroute-btn px-3 py-1.5 rounded-xl font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">藍眼淚專船</button>
+            <button onclick="filterVoyageRoute('blue-tears')" data-route="blue-tears" class="vroute-btn px-3 py-1.5 rounded-xl font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">包船</button>
           </div>
           <div class="flex items-center gap-1.5">
             <select id="weather-route-select" class="rounded-xl border border-slate-300 px-2.5 py-1.5 bg-slate-50 font-semibold">
@@ -257,7 +254,7 @@
               <option value="juguang">南竿⇄莒光</option>
               <option value="mini-three">小三通</option>
               <option value="daqiu">大坵</option>
-              <option value="blue-tears">藍眼淚專船</option>
+              <option value="blue-tears">包船</option>
             </select>
             <button onclick="applyRouteWeatherAction('suspend')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">宣告停航</button>
             <button onclick="applyRouteWeatherAction('restore')" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold">恢復開航</button>
@@ -355,6 +352,8 @@
             <button onclick="filterCerts('expired')" data-filter="expired" class="cert-filter-btn px-3 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">已過期</button>
             <button onclick="filterCerts('30')" data-filter="30" class="cert-filter-btn px-3 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold">30天內</button>
             <button onclick="filterCerts('60')" data-filter="60" class="cert-filter-btn px-3 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold">60天內</button>
+            <button onclick="filterCerts('90')" data-filter="90" class="cert-filter-btn px-3 py-1 rounded-lg bg-sky-50 text-sky-700 font-bold">90天內</button>
+            <button onclick="filterCerts('180')" data-filter="180" class="cert-filter-btn px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">半年內(180天)</button>
             <button onclick="filterCerts('valid')" data-filter="valid" class="cert-filter-btn px-3 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-bold">有效</button>
           </div>
         </div>
@@ -800,6 +799,8 @@
               <button type="button" onclick="filterAdminCerts('expired')" data-filter="expired" class="admin-cert-filter-btn px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">已過期</button>
               <button type="button" onclick="filterAdminCerts('30')" data-filter="30" class="admin-cert-filter-btn px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold">30天內</button>
               <button type="button" onclick="filterAdminCerts('60')" data-filter="60" class="admin-cert-filter-btn px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold">60天內</button>
+              <button type="button" onclick="filterAdminCerts('90')" data-filter="90" class="admin-cert-filter-btn px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-bold">90天內</button>
+              <button type="button" onclick="filterAdminCerts('180')" data-filter="180" class="admin-cert-filter-btn px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">半年內</button>
               <button type="button" onclick="filterAdminCerts('valid')" data-filter="valid" class="admin-cert-filter-btn px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 font-bold">有效</button>
             </div>
             <button type="button" onclick="toggleNewCertForm()" class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold">＋ 新增證照</button>
@@ -1057,18 +1058,22 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">航線分類*</label>
-            <select id="new-voyage-route" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-semibold">
+            <select id="new-voyage-route" onchange="toggleCharterNoteField()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-semibold">
               <option value="nangan-beigan">南竿⇄北竿</option>
               <option value="juguang">南竿⇄莒光</option>
               <option value="mini-three">小三通</option>
               <option value="daqiu">大坵</option>
-              <option value="blue-tears">藍眼淚專船</option>
+              <option value="blue-tears">包船</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">執勤船舶*</label>
             <select id="new-voyage-vessel" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-semibold"></select>
           </div>
+        </div>
+        <div id="new-voyage-charter-note-wrap" class="hidden">
+          <label class="block text-xs font-semibold text-amber-800 mb-1">包船原因 / 備註說明</label>
+          <input type="text" id="new-voyage-note" placeholder="例如：旅行社團體包船、公務專船、賞景包船、活動接駁..." class="w-full rounded-xl border border-amber-300 px-3 py-2 bg-amber-50/50 focus:border-amber-500 focus:outline-none" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -1488,6 +1493,7 @@
       else if (daysLeft <= 30) status = '30';
       else if (daysLeft <= 60) status = '60';
       else if (daysLeft <= 90) status = '90';
+      else if (daysLeft <= 180) status = '180';
 
       if (idx === 15) { daysLeft = 48; status = '60'; }
       if (idx === 22) { daysLeft = 75; status = '90'; }
@@ -1964,154 +1970,147 @@
       const dateLbl = document.getElementById('edit-voyage-date-label');
       if (dateLbl) dateLbl.textContent = currentScheduleDate;
 
-      const voyages = getVoyagesForDate(currentScheduleDate);
-      const editSel = document.getElementById('edit-voyage-selector');
-      if (editSel) {
-        editSel.innerHTML = voyages.map(v => `<option value="${v.id}">${v.id} ｜ ${v.routeName}</option>`).join('');
-        const targetId = voyageId || (voyages[0] ? voyages[0].id : '');
-        if (targetId) {
-          editSel.value = targetId;
-          loadSelectedVoyageToEditForm(targetId);
-        }
+      const newStartEl = document.getElementById('new-voyage-start-date');
+      const newEndEl = document.getElementById('new-voyage-end-date');
+      if (newStartEl) newStartEl.value = currentScheduleDate;
+      if (newEndEl) {
+        newEndEl.value = currentScheduleDate;
+        newEndEl.min = currentScheduleDate;
       }
+
       switchVoyageModalMode(mode);
+      if (typeof toggleCharterNoteField === 'function') toggleCharterNoteField();
+    }
+
+    function closeAddVoyageModal() {
+      document.getElementById('add-voyage-modal')?.classList.add('hidden');
     }
 
     function switchVoyageModalMode(mode) {
+      const editTab = document.getElementById('vmodal-tab-edit');
+      const addTab = document.getElementById('vmodal-tab-add');
       const editForm = document.getElementById('edit-scheduled-voyage-form');
       const addForm = document.getElementById('add-extra-voyage-form');
-      const tabEdit = document.getElementById('vmodal-tab-edit');
-      const tabAdd = document.getElementById('vmodal-tab-add');
-      if (editForm) editForm.classList.toggle('hidden', mode !== 'edit');
-      if (addForm) addForm.classList.toggle('hidden', mode !== 'add');
-      if (tabEdit && tabAdd) {
-        tabEdit.className = mode === 'edit'
-          ? 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-navy-900 border-t border-x border-slate-200 -mb-px flex items-center gap-1.5'
-          : 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 flex items-center gap-1.5';
-        tabAdd.className = mode === 'add'
+      const isEdit = mode === 'edit';
+
+      if (editTab) {
+        editTab.className = isEdit
           ? 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-navy-900 border-t border-x border-slate-200 -mb-px flex items-center gap-1.5'
           : 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 flex items-center gap-1.5';
       }
-    }
-
-    function loadSelectedVoyageToEditForm(voyageId) {
-      const voy = getVoyagesForDate(currentScheduleDate).find(v => v.id === voyageId);
-      if (!voy) return;
-      document.getElementById('edit-voyage-routename').value = voy.routeName;
-      document.getElementById('edit-voyage-time').value = voy.time;
-      document.getElementById('edit-voyage-vessel').value = voy.vesselId;
-      document.getElementById('edit-voyage-pax').value = voy.bookedPax;
-      document.getElementById('edit-voyage-status').value = voy.status;
-      document.getElementById('edit-voyage-note').value = voy.note || '';
-    }
-
-    function submitEditVoyage(e) {
-      e.preventDefault();
-      const id = document.getElementById('edit-voyage-selector').value;
-      const voy = getVoyagesForDate(currentScheduleDate).find(v => v.id === id);
-      if (!voy) return;
-      voy.routeName = document.getElementById('edit-voyage-routename').value.trim();
-      voy.time = document.getElementById('edit-voyage-time').value.trim();
-      voy.vesselId = document.getElementById('edit-voyage-vessel').value;
-      voy.bookedPax = parseInt(document.getElementById('edit-voyage-pax').value, 10) || 0;
-      voy.status = document.getElementById('edit-voyage-status').value;
-      voy.note = document.getElementById('edit-voyage-note').value.trim();
-
-      if (document.getElementById('edit-voyage-sync-baseline')?.checked) {
-        const base = dailyVoyagesData.find(x => x.id === id);
-        if (base) Object.assign(base, { routeName: voy.routeName, time: voy.time, vesselId: voy.vesselId, bookedPax: voy.bookedPax, status: voy.status, note: voy.note });
+      if (addTab) {
+        addTab.className = !isEdit
+          ? 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-navy-900 border-t border-x border-slate-200 -mb-px flex items-center gap-1.5'
+          : 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 flex items-center gap-1.5';
       }
-      closeAddVoyageModal();
-      renderVoyageScheduleTable();
-      renderSchedulingView();
-      renderPayrollTable();
-      renderFleetCrewHoursTable();
-      renderCrewCalendar();
-      const vName = vesselsData[voy.vesselId]?.name.split(' ')[0] || voy.vesselId;
-      recordSystemAudit('船舶與航班', '編輯表定航班', `更新 ${currentScheduleDate} 班次「${voy.id} (${voy.routeName})」執勤船為「${vName}」，訂位 ${voy.bookedPax} 人。`);
-      showToast('班次變更已儲存', `已更新班次「${voy.id}」並同步船務排班與工時核算。`);
+      if (editForm) editForm.classList.toggle('hidden', !isEdit);
+      if (addForm) addForm.classList.toggle('hidden', isEdit);
+    }
+
+    function toggleCharterNoteField() {
+      const route = document.getElementById('new-voyage-route')?.value;
+      const wrap = document.getElementById('new-voyage-charter-note-wrap');
+      if (wrap) wrap.classList.toggle('hidden', route !== 'blue-tears');
+    }
+
+    function syncExtraVoyageEndDateMin(startDate) {
+      const endEl = document.getElementById('new-voyage-end-date');
+      if (!endEl || !startDate) return;
+      endEl.min = startDate;
+      if (endEl.value && endEl.value < startDate) {
+        endEl.value = startDate;
+      }
     }
 
     function submitNewVoyage(e) {
       e.preventDefault();
-      const route = document.getElementById('new-voyage-route').value;
-      const routeText = document.getElementById('new-voyage-route').selectedOptions[0].textContent;
-      const startDate = document.getElementById('new-voyage-start-date').value || currentScheduleDate;
-      const time = document.getElementById('new-voyage-time').value.trim();
-      const pax = parseInt(document.getElementById('new-voyage-pax').value, 10) || 80;
-      const vesselId = document.getElementById('new-voyage-vessel').value;
-      const newId = 'EXT-' + String(Date.now()).slice(-4);
-      const item = { id: newId, route, routeName: routeText, time, vesselId, shiftType: 'day', bookedPax: pax, status: 'scheduled', note: '機動加開專船' };
+      const route = document.getElementById('new-voyage-route')?.value || 'nangan-beigan';
+      const vesselId = document.getElementById('new-voyage-vessel')?.value;
+      const startDate = document.getElementById('new-voyage-start-date')?.value || currentScheduleDate;
+      const endDate = document.getElementById('new-voyage-end-date')?.value || startDate;
+      const time = (document.getElementById('new-voyage-time')?.value || '').trim();
+      const bookedPax = Number(document.getElementById('new-voyage-pax')?.value) || 0;
+      const note = (document.getElementById('new-voyage-note')?.value || '').trim();
+      const syncBaseline = Boolean(document.getElementById('new-voyage-sync-baseline')?.checked);
 
-      getVoyagesForDate(startDate).push({ ...item, date: startDate });
-      if (document.getElementById('new-voyage-sync-baseline')?.checked) {
-        dailyVoyagesData.push({ ...item, effectiveFromDate: startDate });
+      const vessel = vesselsData[vesselId];
+      if (!vessel || !time || !startDate) {
+        showCompliancePopupModal('欄位未填寫完整', '請確認已選擇執勤船舶、起始日期與起訖時刻。');
+        return;
       }
-      closeAddVoyageModal();
-      renderVoyageScheduleTable();
-      renderSchedulingView();
-      renderPayrollTable();
-      renderFleetCrewHoursTable();
-      renderCrewCalendar();
-      const vName = vesselsData[vesselId]?.name.split(' ')[0] || vesselId;
-      recordSystemAudit('船舶與航班', '加開專船班次', `於 ${startDate} 新增機動專船「${newId} (${routeText})」，執勤船「${vName}」。`);
-      showToast('已加開專船班次', `已新增班次「${newId}」並同步船務排班與工時核算。`);
-    }
+      if (endDate < startDate) {
+        showCompliancePopupModal('日期區間錯誤', '結束日期不可早於起始日期。');
+        return;
+      }
+      if (bookedPax > vessel.capacity) {
+        showCompliancePopupModal('超載防呆阻斷', `預估訂位人數 (${bookedPax} 人) 超過「${vessel.name.split(' ')[0]}」乘客定額 (${vessel.capacity} 人)。`);
+        return;
+      }
 
-    function toggleSelectedVoyageSuspend() {
-      const id = document.getElementById('edit-voyage-selector').value;
-      const voy = getVoyagesForDate(currentScheduleDate).find(v => v.id === id);
-      if (!voy) return;
-      voy.status = voy.status === 'suspended' ? 'scheduled' : 'suspended';
+      const routeNameMap = {
+        'nangan-beigan': '南竿⇄北竿',
+        'juguang': '南竿⇄莒光',
+        'mini-three': '小三通',
+        'daqiu': '大坵',
+        'blue-tears': '包船'
+      };
+      const routeName = routeNameMap[route] || route;
+      const baseId = `V-${route.toUpperCase().slice(0, 2)}-${String(Date.now()).slice(-4)}`;
+
+      const cur = new Date(startDate + 'T00:00:00');
+      const end = new Date(endDate + 'T00:00:00');
+      let addedDays = 0;
+      while (cur <= end && addedDays < 62) {
+        const ds = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+        const list = getVoyagesForDate(ds);
+        list.push({
+          id: baseId,
+          route,
+          routeName,
+          time,
+          vesselId,
+          shiftType: 'day',
+          bookedPax,
+          status: 'scheduled',
+          note: route === 'blue-tears' ? (note || '包船') : note,
+          date: ds
+        });
+        getSlotsForVesselOnDate(vesselId, ds);
+        cur.setDate(cur.getDate() + 1);
+        addedDays++;
+      }
+
+      if (syncBaseline) {
+        dailyVoyagesData.push({
+          id: baseId,
+          route,
+          routeName,
+          time,
+          vesselId,
+          shiftType: 'day',
+          bookedPax,
+          status: 'scheduled',
+          note: route === 'blue-tears' ? (note || '包船') : note,
+          effectiveFromDate: startDate
+        });
+      }
+
+      currentScheduleDate = startDate;
+      const picker = document.getElementById('voyage-date-picker');
+      if (picker) picker.value = startDate;
+      const badge = document.getElementById('voyage-date-badge');
+      if (badge) badge.textContent = `檢視中：${startDate} 航班與當日配員狀態`;
+
+      closeAddVoyageModal();
       saveSystemState();
-      closeAddVoyageModal();
+      renderVoyageQuickDateButtons();
       renderVoyageScheduleTable();
       renderSchedulingView();
-      renderPayrollTable();
-      renderFleetCrewHoursTable();
-      renderCrewCalendar();
-      showToast('班次狀態已切換', `${id} 目前狀態：${voy.status === 'suspended' ? '已停用（轉計岸上待機時數）' : '正常開航'}`);
-    }
-
-    function confirmDeleteSelectedVoyage() {
-      const id = document.getElementById('edit-voyage-selector').value;
-      const list = getVoyagesForDate(currentScheduleDate);
-      const idx = list.findIndex(v => v.id === id);
-      if (idx >= 0) list.splice(idx, 1);
-      saveSystemState();
-      closeAddVoyageModal();
-      renderVoyageScheduleTable();
-      renderSchedulingView();
-      renderPayrollTable();
-      renderFleetCrewHoursTable();
-      renderCrewCalendar();
-      showToast('已刪除班次', `已從 ${currentScheduleDate} 移除班次 ${id}，並同步重算船員岸上待機時數。`);
-    }
-
-    function closeAddVoyageModal() {
-      const modal = document.getElementById('add-voyage-modal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function syncExtraVoyageEndDateMin(val) {
-      const endEl = document.getElementById('new-voyage-end-date');
-      if (endEl && endEl.value < val) endEl.value = val;
-    }
-
-    function downloadVoyageImportTemplate() {
-      if (typeof XLSX === 'undefined') return;
-      const rows = [
-        ['班次編號*', '航線分類*', '航線名稱*', '起訖時刻*', '執勤船名*', '預估訂位人數*', '開航狀態*', '套用模式', '起始日期', '結束日期', '調度備註'],
-        ['SNB-0700', 'nangan-beigan', '南竿福澳 ⇄ 北竿白沙（第1往復）', '去 07:00-07:15 ➔ 整備15分 ➔ 返 07:30-07:45', '閩珠捌號', 110, '正常開航', '每日固定', '2026-12-14', '2027-01-31', '早班固定船']
-      ];
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '航班批次匯入範本');
-      XLSX.writeFile(wb, '南北海運_航班表批次匯入範本.xlsx');
-      showToast('已下載航班範本', '請依範本格式填寫後匯入。');
+      recordSystemAudit('船舶與航班', '加開專船 / 新增班次', `新增「${routeName}」班次 ${baseId}（${startDate}${endDate !== startDate ? ` ～ ${endDate}` : ''}，${time}，${vessel.name.split(' ')[0]}）。`);
+      showToast('已新增航班', `成功建立「${routeName}」班次 ${baseId}（共 ${addedDays} 日）。`);
     }
 
     function exportCurrentVoyagesExcel() {
-      if (typeof XLSX === 'undefined') return;
       const voyages = getVoyagesForDate(currentScheduleDate);
       const rows = [['班次編號', '航線分類', '航線名稱', '起訖時刻', '執勤船名', '預估訂位人數', '開航狀態', '套用模式', '起始日期', '結束日期', '調度備註']];
       voyages.forEach(v => {
@@ -3607,6 +3606,7 @@
       else if (daysLeft <= 30) certStatus = '30';
       else if (daysLeft <= 60) certStatus = '60';
       else if (daysLeft <= 90) certStatus = '90';
+      else if (daysLeft <= 180) certStatus = '180';
 
       const newId = 'c' + (crewDatabase.length + 1) + '_' + String(Date.now()).slice(-3);
       const allVesselIds = Object.keys(vesselsData);
@@ -4004,6 +4004,7 @@
             else if (daysLeft <= 30) certStatus = '30';
             else if (daysLeft <= 60) certStatus = '60';
             else if (daysLeft <= 90) certStatus = '90';
+            else if (daysLeft <= 180) certStatus = '180';
 
             const cfg = rankSalaryConfig[rank] || { isOfficer: false, base: 55000, fixedAllowance: 6000, hourlyVoyageRate: 135 };
             const baseSalary = Number(pick(r, ['月基本薪資', '基本薪資', '底薪'])) || cfg.base;
@@ -4233,6 +4234,7 @@
       else if (daysLeft <= 30) status = '30';
       else if (daysLeft <= 60) status = '60';
       else if (daysLeft <= 90) status = '90';
+      else if (daysLeft <= 180) status = '180';
 
       targetArr.push({ owner, certName, certNo, issueDate, expiryDate, daysLeft, status });
       document.getElementById('new-cert-form')?.classList.add('hidden');
@@ -4297,6 +4299,7 @@
       else if (item.daysLeft <= 30) item.status = '30';
       else if (item.daysLeft <= 60) item.status = '60';
       else if (item.daysLeft <= 90) item.status = '90';
+      else if (item.daysLeft <= 180) item.status = '180';
       else item.status = 'valid';
 
       closeCertEditModal();
@@ -4456,6 +4459,7 @@
               else if (daysLeft <= 30) status = '30';
               else if (daysLeft <= 60) status = '60';
               else if (daysLeft <= 90) status = '90';
+              else if (daysLeft <= 180) status = '180';
 
               targetArr.push({ owner, certName: certName || '法定證照', certNo, issueDate, expiryDate, daysLeft, status });
               if (targetCat === 'vessel') vesselAdded++; else crewAdded++;
@@ -5510,15 +5514,29 @@
       });
 
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(matrixRows), `${monthStr}_總覽矩陣`);
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detailRows), `${monthStr}_每日人員明細`);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(matrixRows), '全船隊排班總覽矩陣');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detailRows), '每日排班人員明細');
       XLSX.writeFile(wb, `南北海運_全船隊排班表_${monthStr}.xlsx`);
-      recordSystemAudit('排班與調代班', '匯出排班表', `匯出 ${monthStr} 全船隊整月排班總覽矩陣與每日人員明細 Excel。`);
-      showToast('排班表匯出成功', `已下載「南北海運_全船隊排班表_${monthStr}.xlsx」（含總覽矩陣與每日人員明細）。`);
+      showToast('匯出成功', `已匯出 ${monthStr} 全船隊排班表（含總覽矩陣與每日明細）。`);
     }
 
-    function renderMonthlyMatrix() {
-      renderFleetOverviewMatrix();
+    function renderVoyageQuickDateButtons() {
+      const container = document.getElementById('voyage-quick-dates');
+      if (!container) return;
+      const base = new Date(getTodayDateStr() + 'T00:00:00');
+      const labels = ['今天', '明天', '後天', '大後天'];
+      let html = '';
+      for (let i = 0; i < 4; i++) {
+        const d = new Date(base);
+        d.setDate(base.getDate() + i);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const ds = `${y}-${m}-${day}`;
+        const isActive = ds === currentScheduleDate;
+        html += `<button type="button" onclick="changeScheduleDate('${ds}')" class="px-2.5 py-1 rounded-lg transition-colors ${isActive ? 'font-bold bg-navy-900 text-white' : 'font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}">${m}/${day}${i === 0 ? ' (今)' : ''}</button>`;
+      }
+      container.innerHTML = html;
     }
 
     function changeScheduleDate(dateStr) {
@@ -5531,13 +5549,7 @@
       const badge = document.getElementById('voyage-date-badge');
       if (badge) badge.textContent = `檢視中：${dateStr} 航班與當日配員狀態`;
 
-      ['2026-12-14', '2026-12-15', '2026-12-18', '2026-12-20'].forEach(d => {
-        const btn = document.getElementById(`vqdate-${d}`);
-        if (!btn) return;
-        btn.className = d === dateStr
-          ? 'px-2.5 py-1 rounded-lg font-bold bg-navy-900 text-white transition-colors'
-          : 'px-2.5 py-1 rounded-lg font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors';
-      });
+      renderVoyageQuickDateButtons();
 
       ensureDateScheduleInitialized(dateStr);
       renderVoyageScheduleTable();
@@ -6412,6 +6424,9 @@
       currentScheduleDate = today;
       const picker = document.getElementById('voyage-date-picker');
       if (picker) picker.value = today;
+      const badge = document.getElementById('voyage-date-badge');
+      if (badge) badge.textContent = `檢視中：${today} 航班與當日配員狀態`;
+      renderVoyageQuickDateButtons();
       ensureDateScheduleInitialized(today);
       updateTopKpis();
       renderVoyageScheduleTable();
