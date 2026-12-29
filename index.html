@@ -1978,8 +1978,127 @@
         newEndEl.min = currentScheduleDate;
       }
 
+      const editSel = document.getElementById('edit-voyage-selector');
+      if (editSel) {
+        const dayVoyages = getVoyagesForDate(currentScheduleDate);
+        if (dayVoyages.length > 0) {
+          editSel.innerHTML = dayVoyages.map(v => {
+            const vName = vesselsData[v.vesselId]?.name.split(' ')[0] || v.vesselId;
+            return `<option value="${v.id}">${v.id} · ${v.routeName} (${v.time} / ${vName})</option>`;
+          }).join('');
+          const targetId = (voyageId && dayVoyages.some(v => v.id === voyageId)) ? voyageId : dayVoyages[0].id;
+          editSel.value = targetId;
+          loadSelectedVoyageToEditForm(targetId);
+        } else {
+          editSel.innerHTML = `<option value="">當日尚無表定航班</option>`;
+        }
+      }
+
       switchVoyageModalMode(mode);
       if (typeof toggleCharterNoteField === 'function') toggleCharterNoteField();
+    }
+
+    function loadSelectedVoyageToEditForm(voyageId) {
+      const dayVoyages = getVoyagesForDate(currentScheduleDate);
+      const voy = dayVoyages.find(v => v.id === voyageId);
+      if (!voy) return;
+      const rName = document.getElementById('edit-voyage-routename');
+      const timeEl = document.getElementById('edit-voyage-time');
+      const vSel = document.getElementById('edit-voyage-vessel');
+      const paxEl = document.getElementById('edit-voyage-pax');
+      const stEl = document.getElementById('edit-voyage-status');
+      const noteEl = document.getElementById('edit-voyage-note');
+      if (rName) rName.value = voy.routeName || '';
+      if (timeEl) timeEl.value = voy.time || '';
+      if (vSel) vSel.value = voy.vesselId || '';
+      if (paxEl) paxEl.value = voy.bookedPax ?? 0;
+      if (stEl) stEl.value = voy.status || 'scheduled';
+      if (noteEl) noteEl.value = voy.note || '';
+    }
+
+    function submitEditVoyage(e) {
+      e.preventDefault();
+      const voyageId = document.getElementById('edit-voyage-selector')?.value;
+      const dayVoyages = getVoyagesForDate(currentScheduleDate);
+      const voy = dayVoyages.find(v => v.id === voyageId);
+      if (!voy) {
+        showCompliancePopupModal('無法儲存', '目前當日無可編輯的班次。');
+        return;
+      }
+      const routeName = (document.getElementById('edit-voyage-routename')?.value || '').trim();
+      const time = (document.getElementById('edit-voyage-time')?.value || '').trim();
+      const vesselId = document.getElementById('edit-voyage-vessel')?.value || voy.vesselId;
+      const bookedPax = Number(document.getElementById('edit-voyage-pax')?.value) || 0;
+      const status = document.getElementById('edit-voyage-status')?.value || 'scheduled';
+      const note = (document.getElementById('edit-voyage-note')?.value || '').trim();
+      const syncBaseline = Boolean(document.getElementById('edit-voyage-sync-baseline')?.checked);
+
+      const vessel = vesselsData[vesselId];
+      if (vessel && bookedPax > vessel.capacity) {
+        showCompliancePopupModal('超載防呆阻斷', `預估訂位人數 (${bookedPax} 人) 超過「${vessel.name.split(' ')[0]}」乘客定額 (${vessel.capacity} 人)。`);
+        return;
+      }
+
+      Object.assign(voy, { routeName, time, vesselId, bookedPax, status, note });
+      if (syncBaseline) {
+        const base = dailyVoyagesData.find(v => v.id === voyageId);
+        if (base) Object.assign(base, { routeName, time, vesselId, bookedPax, status, note });
+      }
+      saveSystemState();
+      closeAddVoyageModal();
+      renderVoyageScheduleTable();
+      renderSchedulingView();
+      renderPayrollTable();
+      renderFleetCrewHoursTable();
+      renderCrewCalendar();
+      recordSystemAudit('船舶與航班', '編輯航班', `更新 ${currentScheduleDate} 班次 ${voyageId}（${routeName} ${time}，狀態：${status}）。`);
+      showToast('已更新航班', `班次 ${voyageId} 已儲存並即時同步排班與工時。`);
+    }
+
+    function toggleSelectedVoyageSuspend() {
+      const voyageId = document.getElementById('edit-voyage-selector')?.value;
+      const dayVoyages = getVoyagesForDate(currentScheduleDate);
+      const voy = dayVoyages.find(v => v.id === voyageId);
+      if (!voy) return;
+      voy.status = voy.status === 'suspended' ? 'scheduled' : 'suspended';
+      const stEl = document.getElementById('edit-voyage-status');
+      if (stEl) stEl.value = voy.status;
+      saveSystemState();
+      renderVoyageScheduleTable();
+      renderSchedulingView();
+      showToast(voy.status === 'suspended' ? '已停用班次' : '已恢復開航', `班次 ${voyageId} 目前狀態：${voy.status === 'suspended' ? '停用 / 取消' : '正常開航'}。`);
+    }
+
+    function confirmDeleteSelectedVoyage() {
+      const voyageId = document.getElementById('edit-voyage-selector')?.value;
+      const dayVoyages = getVoyagesForDate(currentScheduleDate);
+      const idx = dayVoyages.findIndex(v => v.id === voyageId);
+      if (idx < 0) return;
+      const voy = dayVoyages[idx];
+      showCompliancePopupModal('確認刪除此班次', `確定要刪除 ${currentScheduleDate} 的「${voy.routeName} (${voy.id})」嗎？`, () => {
+        dayVoyages.splice(idx, 1);
+        saveSystemState();
+        closeAddVoyageModal();
+        renderVoyageScheduleTable();
+        renderSchedulingView();
+        renderPayrollTable();
+        renderFleetCrewHoursTable();
+        renderCrewCalendar();
+        recordSystemAudit('船舶與航班', '刪除班次', `刪除 ${currentScheduleDate} 班次 ${voy.id}（${voy.routeName}）。`);
+        showToast('已刪除班次', `已移除班次 ${voy.id} 並同步重算排班與工時。`);
+      });
+    }
+
+    function downloadVoyageImportTemplate() {
+      if (typeof XLSX === 'undefined') return;
+      const rows = [
+        ['班次編號*', '航線分類*', '航線名稱*', '起訖時刻*', '執勤船名*', '預估訂位人數*', '開航狀態*', '調度備註'],
+        ['V-NB-01', 'nangan-beigan', '南竿⇄北竿', '08:00-08:15', '南北之星', 120, '正常開航', '早班固定航班']
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '航班匯入範本');
+      XLSX.writeFile(wb, '南北海運_航班排程匯入範本.xlsx');
+      showToast('已下載航班範本', '請依範本格式填寫後匯入。');
     }
 
     function closeAddVoyageModal() {
@@ -5090,6 +5209,10 @@
     function renderSchedulingView() {
       renderFleetOverviewMatrix();
       renderIdleCrewPanel();
+    }
+
+    function renderMonthlyMatrix() {
+      renderFleetOverviewMatrix();
     }
 
     function selectVessel(vesselId) {
