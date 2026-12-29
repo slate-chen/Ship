@@ -741,9 +741,13 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
             <div><label class="block font-bold mb-1">船員姓名*</label><input type="text" id="new-crew-name" placeholder="例如：陳大明" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" required /></div>
-            <div>
-              <label class="block font-bold mb-1">國籍類別（可選或自由輸入國家）</label>
-              <input type="text" id="new-crew-nat" list="nationality-options" value="本國籍" placeholder="例如：本國籍 或 外籍 (緬甸)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white" />
+            <div class="relative" id="new-crew-nat-combo">
+              <label class="block font-bold mb-1">國籍類別（可下拉選取或輸入搜尋）</label>
+              <div class="relative">
+                <input type="text" id="new-crew-nat" value="本國籍 (Taiwan / 台灣)" placeholder="點擊下拉或輸入如 TAI / 台灣" onfocus="openNatDropdown('new-crew-nat')" oninput="renderNatDropdown('new-crew-nat', this.value)" autocomplete="off" class="w-full rounded-xl border border-slate-300 pl-3 pr-8 py-2 bg-white focus:border-sky-500 focus:outline-none" />
+                <button type="button" onclick="toggleNatDropdown('new-crew-nat')" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-navy-900 px-1" title="展開國籍選單">▾</button>
+              </div>
+              <div id="new-crew-nat-menu" class="hidden absolute z-50 left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl divide-y divide-slate-100 text-xs"></div>
             </div>
             <div>
               <label class="block font-bold mb-1">任職職務*</label>
@@ -1125,26 +1129,6 @@
         <input type="hidden" id="edit-crew-id" />
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">船員姓名</label>
-            <input type="text" id="edit-crew-name" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-bold" required />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">國籍類別（可選或自由輸入國家）</label>
-            <input type="text" id="edit-crew-nat" list="nationality-options" placeholder="例如：本國籍 或 外籍 (緬甸)" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50" />
-          </div>
-        </div>
-        <datalist id="nationality-options">
-          <option value="本國籍"></option>
-          <option value="外籍 (印尼)"></option>
-          <option value="外籍 (越南)"></option>
-          <option value="外籍 (菲律賓)"></option>
-          <option value="外籍 (緬甸)"></option>
-          <option value="外籍 (泰國)"></option>
-          <option value="外籍 (印度)"></option>
-          <option value="外籍 (中國)"></option>
-        </datalist>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">任職職務</label>
             <select id="edit-crew-rank" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-semibold">
               <option value="船長">船長</option>
@@ -1157,202 +1141,96 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">固定綁定船舶 (外籍適用)</label>
-            <select id="edit-crew-fixed" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50">
-              <option value="">不綁定 (本國籍全船隊輪調)</option>
-              <option value="v1">固定配置：南北之星</option>
-              <option value="v2">固定配置：南北之星2號</option>
-              <option value="v3">固定配置：東海明珠</option>
-              <option value="v4">固定配置：吉順拾號</option>
-              <option value="v5">固定配置：吉順玖號</option>
-            </select>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">固定配置船舶（外籍適用）</label>
+            <select id="edit-crew-fixed" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-semibold"></select>
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">適任資格等級說明</label>
-          <input type="text" id="edit-crew-level" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50" required />
+          <input type="text" id="edit-crew-level" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50" placeholder="例如：一等船長 (STCW高速客輪)" />
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeCrewEditModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">取消</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-navy-900 hover:bg-navy-800 text-white shadow-sm">儲存船員資格</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-navy-900 hover:bg-navy-800 text-white shadow-sm">儲存船員資料</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- =====================================================================
-       MODAL 3: Report / Payslip / Port Manifest Preview Modal
+       MODAL 3: Compliance / Confirmation Popup Modal
        ===================================================================== -->
-  <div id="preview-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+  <div id="compliance-popup-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
-        <h3 class="font-bold text-base" id="preview-modal-title">報表預覽</h3>
-        <button onclick="closePreviewModal()" class="text-slate-300 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <h3 class="font-bold text-base" id="compliance-popup-title">系統提示</h3>
+        <button type="button" onclick="closeCompliancePopupModal(true)" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <div class="p-6 max-h-[72vh] overflow-y-auto" id="preview-modal-body"></div>
-      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-        <button onclick="closePreviewModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-300 hover:bg-slate-100">關閉視窗</button>
-        <button onclick="triggerSimulatedDownload()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1.5">
-          <i data-lucide="download" class="w-4 h-4"></i>
-          匯出 Excel (.xlsx) 檔案
-        </button>
+      <div class="p-6 space-y-4">
+        <p id="compliance-popup-msg" class="text-sm text-slate-700 whitespace-pre-line leading-relaxed"></p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeCompliancePopupModal(true)" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">取消</button>
+          <button type="button" id="compliance-popup-confirm-btn" onclick="closeCompliancePopupModal(false)" class="px-5 py-2 rounded-xl text-xs font-bold bg-navy-900 hover:bg-navy-800 text-white shadow-sm">確定</button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- =====================================================================
-       MODAL 4: Manual Swap Modal
+       MODAL 4: Manual Swap / Assign Candidate Modal
        ===================================================================== -->
-  <div id="swap-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[70] hidden flex items-center justify-center p-4">
+  <div id="swap-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[55] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">人工指派 / 更換執勤船員</h3>
+          <p class="text-xs text-sky-300 mt-0.5" id="swap-modal-subtitle"></p>
+        </div>
+        <button type="button" onclick="closeSwapModal()" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="swap-candidates-list" class="p-4 space-y-2 overflow-y-auto flex-1"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeSwapModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-100">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: Certificate Edit Modal
+       ===================================================================== -->
+  <div id="cert-edit-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
         <div>
-          <h3 class="font-bold text-base">人工調整 / 指派執勤船員</h3>
-          <p class="text-xs text-sky-300 mt-0.5" id="swap-modal-subtitle">僅列出符合職務與安全配置之候選船員</p>
+          <h3 class="font-bold text-base">編輯證書 / 證照資料</h3>
+          <p class="text-xs text-sky-300 mt-0.5">儲存後即時同步全站到期預警</p>
         </div>
-        <button onclick="closeSwapModal()" class="text-slate-300 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div id="swap-candidates-list" class="p-5 space-y-2.5 max-h-[60vh] overflow-y-auto"></div>
-      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
-        <button type="button" onclick="cancelCrewAssignmentAction()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-300 hover:bg-slate-100">取消關閉</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 5: Pop-up Compliance & Dispatch Warning Modal
-       ===================================================================== -->
-  <div id="compliance-popup-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-[80] hidden flex items-center justify-center p-4">
-    <div id="compliance-popup-card" class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border-2 border-rose-300 overflow-hidden transform transition-all">
-      <div id="compliance-popup-header" class="px-6 py-4 bg-rose-600 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <i id="compliance-popup-icon" data-lucide="alert-octagon" class="w-6 h-6 shrink-0"></i>
-          <h3 class="font-bold text-base" id="compliance-popup-title">排班檢核警示</h3>
-        </div>
-        <button onclick="closeCompliancePopupModal(true)" class="text-white/80 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div class="p-6 space-y-4">
-        <p id="compliance-popup-msg" class="text-sm text-slate-700 leading-relaxed"></p>
-        <div id="compliance-popup-actions" class="flex flex-wrap items-center gap-2 text-xs font-semibold"></div>
-      </div>
-      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-        <button type="button" onclick="closeCompliancePopupModal(true)" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 bg-white border border-slate-300 hover:bg-slate-100 transition-colors">
-          取消關閉
-        </button>
-        <button onclick="closeCompliancePopupModal(false)" id="compliance-popup-confirm-btn" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-navy-900 hover:bg-navy-800 text-white shadow-xs transition-colors">
-          我已了解並確認
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 6: Auto-Schedule Multi-Candidate Selection Modal
-       ===================================================================== -->
-  <div id="auto-pick-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 bg-gradient-to-r from-navy-900 to-sky-800 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <i data-lucide="users-round" class="w-5 h-5 text-sky-300 shrink-0"></i>
-          <div>
-            <h3 class="font-bold text-base">智能自動排班 · 多位合適人選請選擇</h3>
-            <p class="text-xs text-sky-200 mt-0.5" id="auto-pick-subtitle">偵測到部分職位有 2 位以上不重複合規船員，請挑選欲指派人員</p>
-          </div>
-        </div>
-        <button onclick="closeAutoPickModal()" class="text-white/80 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="p-6 space-y-4 max-h-[68vh] overflow-y-auto">
-        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-start gap-2">
-          <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5"></i>
-          <span>系統已依五大檢核與「不重複排班」原則篩選出合規人選（預設依<strong>剩餘可休天數較多者</strong>排序）。若同一職位有多個名額（如乘務員），系統也會自動防止您在下方下拉選單重複選到同一人。</span>
-        </div>
-        <div id="auto-pick-list" class="space-y-3"></div>
-      </div>
-
-      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-        <button type="button" onclick="cancelAutoPickAction()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 shadow-2xs transition-colors">
-          取消（不做任何動作）
-        </button>
-        <button onclick="applyAutoPickSelections()" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1.5">
-          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-          套用選定人選並完成排班
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 7: Custom Delete Confirmation Modal
-       ===================================================================== -->
-  <div id="confirm-delete-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border-2 border-rose-200 overflow-hidden">
-      <div class="px-6 py-4 bg-rose-600 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i data-lucide="trash-2" class="w-5 h-5"></i>
-          <h3 class="font-bold text-base" id="confirm-delete-title">確認刪除資料</h3>
-        </div>
-        <button onclick="closeConfirmDeleteModal()" class="text-white/80 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div class="p-6">
-        <p id="confirm-delete-msg" class="text-sm text-slate-700 leading-relaxed"></p>
-      </div>
-      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-        <button type="button" onclick="closeConfirmDeleteModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-300 hover:bg-slate-100">取消</button>
-        <button type="button" id="confirm-delete-exec-btn" class="px-5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm">確認永久刪除</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =====================================================================
-       MODAL 8: Edit Certificate / License Modal
-       ===================================================================== -->
-  <div id="cert-edit-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i data-lucide="file-pen-line" class="w-5 h-5 text-sky-300"></i>
-          <div>
-            <h3 class="font-bold text-base">編輯證照 / 證書資料</h3>
-            <p class="text-xs text-sky-300 mt-0.5">修改後即時重算到期預警天數，並同步船員資格與船舶營運啟用狀態</p>
-          </div>
-        </div>
-        <button onclick="closeCertEditModal()" class="text-slate-300 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <button type="button" onclick="closeCertEditModal()" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form onsubmit="saveEditedCertificate(event)" class="p-6 space-y-4 text-sm">
         <input type="hidden" id="edit-cert-cat" />
         <input type="hidden" id="edit-cert-index" />
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">持有人 / 所屬船舶</label>
-          <select id="edit-cert-owner" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-bold text-navy-900" required></select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">證照 / 證書名稱</label>
-          <input type="text" id="edit-cert-name" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50" required />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">證照 / 證書編號</label>
-          <input type="text" id="edit-cert-no" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-mono" required />
+          <select id="edit-cert-owner" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-semibold"></select>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">核發日期</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">證書 / 證照名稱*</label>
+            <input type="text" id="edit-cert-name" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50" required />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">證書編號*</label>
+            <input type="text" id="edit-cert-no" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50 font-mono" required />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">核發日期*</label>
             <input type="date" id="edit-cert-issue" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50" required />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">有效期限 (到期日)</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">有效期限*</label>
             <input type="date" id="edit-cert-expiry" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-slate-50" required />
           </div>
         </div>
@@ -1361,6 +1239,45 @@
           <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-navy-900 hover:bg-navy-800 text-white shadow-sm">儲存證書修改</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 6: Payslip Preview Modal
+       ===================================================================== -->
+  <div id="payslip-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base" id="payslip-modal-title">個人薪資明細單</h3>
+          <p class="text-xs text-sky-300 mt-0.5" id="payslip-modal-subtitle"></p>
+        </div>
+        <button type="button" onclick="document.getElementById('payslip-modal').classList.add('hidden')" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="payslip-modal-body" class="p-6 space-y-3 text-sm"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="document.getElementById('payslip-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-bold bg-navy-900 text-white">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 7: Report Preview Modal
+       ===================================================================== -->
+  <div id="report-preview-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base" id="report-modal-title">管理報表預覽</h3>
+          <p class="text-xs text-sky-300 mt-0.5" id="report-modal-subtitle"></p>
+        </div>
+        <button type="button" onclick="document.getElementById('report-preview-modal').classList.add('hidden')" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="report-modal-body" class="p-5 overflow-auto flex-1"></div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('report-preview-modal').classList.add('hidden')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-white border border-slate-300">關閉</button>
+        <button type="button" onclick="exportCurrentReportExcel()" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">匯出 Excel</button>
+      </div>
     </div>
   </div>
 
@@ -1667,6 +1584,235 @@
         if (btn) btn.classList.toggle('hidden', !allowed.includes(r));
       });
       applyAdminSubTabVisibility();
+    }
+
+    let currentAdminTab = 'vessels';
+    let currentAdminCrewFilter = 'all';
+    let currentAdminCertCategory = 'crew';
+    let currentAdminCertFilter = 'all';
+    let adminEditingVesselId = null;
+
+    // 排班與航班核心狀態變數
+    let currentScheduleDate = getTodayDateStr();
+    let currentVoyageRouteFilter = 'all';
+    let currentVesselId = null;
+    let selectedTimeSlotKey = 'all';
+    let currentCertCategory = 'crew';
+    let currentCertFilter = 'all';
+    let vesselCertBlockEnabled = false;
+    let fleetLeaveCalMonth = '2026-12';
+    let selectedFleetLeaveCalDate = '2026-12-01';
+    let crewCalMonth = '2026-12';
+    let currentCrewPortalId = null;
+    let hrPayrollMonth = '2026-12';
+    let pendingSwapContext = null;
+    let pendingPopupConfirmCallback = null;
+
+    const voyagesByDate = {};
+    const schedulesByDate = {};
+    const reliefAuditLogs = [];
+
+    function cloneSlots(slots) {
+      return Array.isArray(slots) ? slots.map(s => ({ ...s })) : [];
+    }
+
+    function getVoyagesForDate(dateStr) {
+      if (!dateStr) dateStr = currentScheduleDate || getTodayDateStr();
+      if (!voyagesByDate[dateStr]) {
+        voyagesByDate[dateStr] = dailyVoyagesData
+          .filter(v => !v.effectiveFromDate || dateStr >= v.effectiveFromDate)
+          .map(v => ({ ...v, date: dateStr }));
+      }
+      return voyagesByDate[dateStr];
+    }
+
+    function getSlotsForVesselOnDate(vesselId, dateStr) {
+      if (!dateStr) dateStr = currentScheduleDate || getTodayDateStr();
+      if (!schedulesByDate[dateStr]) schedulesByDate[dateStr] = {};
+      if (!schedulesByDate[dateStr][vesselId]) {
+        const vessel = vesselsData[vesselId];
+        schedulesByDate[dateStr][vesselId] = {
+          slots: cloneSlots(vessel?.slots || []),
+          eveningSlots: cloneSlots(vessel?.eveningSlots || []),
+          voyageOverrides: {}
+        };
+      }
+      return schedulesByDate[dateStr][vesselId];
+    }
+
+    function getDaysInPayrollMonth(monthStr) {
+      const [y, m] = String(monthStr || '2026-12').split('-').map(Number);
+      return new Date(y, m, 0).getDate();
+    }
+
+    function formatPayrollMonthLabel(monthStr) {
+      const [y, m] = String(monthStr || '2026-12').split('-');
+      return `${y}年${m}月`;
+    }
+
+    function updateTopKpis() {
+      const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
+      const totalCap = activeVessels.reduce((sum, v) => sum + (Number(v.capacity) || 0), 0);
+      const domesticCount = crewDatabase.filter(c => !c.fixedVessel).length;
+      const foreignCount = crewDatabase.filter(c => Boolean(c.fixedVessel)).length;
+      const vesselWarn = vesselCertificates.filter(c => c.status !== 'valid').length;
+      const crewWarn = crewCertificates.filter(c => c.status !== 'valid').length;
+      const pendingLeaves = leaveRequests.filter(r => r.status === 'pending').length;
+
+      const setTxt = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      setTxt('kpi-vessel-count', `${activeVessels.length} 艘`);
+      setTxt('kpi-net-capacity-badge', `乘客定額 ${totalCap} 人`);
+      setTxt('kpi-crew-count', `${crewDatabase.length} 人`);
+      setTxt('kpi-crew-sub-badge', `本國 ${domesticCount} · 外籍 ${foreignCount}`);
+      setTxt('kpi-vessel-cert-warn', `${vesselWarn} 件`);
+      setTxt('kpi-crew-cert-warn', `${crewWarn} 件`);
+      setTxt('kpi-pending-leaves', `${pendingLeaves} 筆`);
+    }
+
+    function renderVoyageQuickDateButtons() {
+      const box = document.getElementById('voyage-quick-dates');
+      if (!box) return;
+      const base = new Date(getTodayDateStr() + 'T00:00:00');
+      const labels = ['今天', '明天', '後天', '大後天'];
+      box.innerHTML = labels.map((lbl, idx) => {
+        const d = new Date(base);
+        d.setDate(base.getDate() + idx);
+        const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const short = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+        const active = currentScheduleDate === ds;
+        return `<button type="button" onclick="changeScheduleDate('${ds}')" class="px-2.5 py-1 rounded-lg font-bold transition-colors ${active ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${lbl} ${short}</button>`;
+      }).join('');
+    }
+
+    function changeScheduleDate(dateStr) {
+      if (!dateStr) return;
+      currentScheduleDate = dateStr;
+      const picker = document.getElementById('voyage-date-picker');
+      if (picker) picker.value = dateStr;
+      const badge = document.getElementById('voyage-date-badge');
+      if (badge) badge.textContent = `檢視中：${dateStr} 航班與當日配員狀態`;
+      renderVoyageQuickDateButtons();
+      renderVoyageScheduleTable();
+      renderIdleCrewPanel();
+    }
+
+    function filterVoyageRoute(route) {
+      currentVoyageRouteFilter = route;
+      document.querySelectorAll('.vroute-btn').forEach(btn => {
+        const active = btn.getAttribute('data-route') === route;
+        btn.className = active
+          ? 'vroute-btn px-3 py-1.5 rounded-xl font-bold bg-navy-900 text-white'
+          : 'vroute-btn px-3 py-1.5 rounded-xl font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      renderVoyageScheduleTable();
+    }
+
+    function renderVoyageScheduleTable() {
+      const tbody = document.getElementById('voyage-schedule-tbody');
+      if (!tbody) return;
+      const badge = document.getElementById('voyage-date-badge');
+      if (badge) badge.textContent = `檢視中：${currentScheduleDate} 航班與當日配員狀態`;
+      const picker = document.getElementById('voyage-date-picker');
+      if (picker) picker.value = currentScheduleDate;
+      renderVoyageQuickDateButtons();
+
+      const allDayVoyages = getVoyagesForDate(currentScheduleDate);
+      const hasWeatherSuspend = allDayVoyages.some(v => v.status === 'weather_suspended');
+      document.getElementById('weather-suspend-banner')?.classList.toggle('hidden', !hasWeatherSuspend);
+
+      const list = currentVoyageRouteFilter === 'all'
+        ? allDayVoyages
+        : allDayVoyages.filter(v => v.route === currentVoyageRouteFilter);
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">當日尚無符合條件的航班資料，可點擊上方「新增 / 編輯航班」或「匯入 Excel」。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(v => {
+        const vessel = vesselsData[v.vesselId];
+        const vName = vessel ? vessel.name.split(' ')[0] : v.vesselId;
+        const cap = vessel ? vessel.capacity : 0;
+        const sched = getSlotsForVesselOnDate(v.vesselId, currentScheduleDate);
+        const slots = (sched.voyageOverrides && sched.voyageOverrides[v.id]) ? sched.voyageOverrides[v.id] : (sched.slots || []);
+        const assignedCount = slots.filter(s => s.assignedId).length;
+        const reqCount = slots.length;
+        const stBadge = v.status === 'weather_suspended'
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900">海象停航</span>'
+          : (v.status === 'suspended'
+            ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-600">已停用</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">正常開航</span>');
+        const noteHtml = v.note ? `<div class="text-[11px] text-amber-700 mt-0.5">備註：${v.note}</div>` : '';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4">
+              <div class="font-bold text-navy-900">${v.routeName}</div>
+              <div class="text-xs text-slate-500 font-mono">${v.id}</div>
+              ${noteHtml}
+            </td>
+            <td class="py-3 px-4 font-mono text-xs font-semibold">${v.time}</td>
+            <td class="py-3 px-4 font-semibold text-sky-800">${vName}</td>
+            <td class="py-3 px-4 font-mono text-xs">${v.bookedPax || 0} / ${cap} 人</td>
+            <td class="py-3 px-4 text-xs font-bold ${assignedCount >= reqCount && reqCount > 0 ? 'text-emerald-700' : 'text-rose-600'}">${assignedCount} / ${reqCount} 員</td>
+            <td class="py-3 px-4">${stBadge}</td>
+            <td class="py-3 px-4 text-right">
+              <button type="button" onclick="openAddVoyageModal('edit', '${v.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-700 text-xs font-bold">編輯</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderIdleCrewPanel() {
+      const dateStr = currentScheduleDate || getTodayDateStr();
+      const lbl = document.getElementById('idle-crew-date-label');
+      const picker = document.getElementById('idle-crew-date-picker');
+      if (lbl) lbl.textContent = dateStr;
+      if (picker) picker.value = dateStr;
+
+      const assignedIds = new Set();
+      Object.values(vesselsData).forEach(v => {
+        if (v.active === false) return;
+        const sched = getSlotsForVesselOnDate(v.id, dateStr);
+        (sched.slots || []).forEach(s => { if (s.assignedId) assignedIds.add(s.assignedId); });
+        if (sched.voyageOverrides) {
+          Object.values(sched.voyageOverrides).forEach(arr => {
+            (arr || []).forEach(s => { if (s.assignedId) assignedIds.add(s.assignedId); });
+          });
+        }
+      });
+
+      const idleCrew = crewDatabase.filter(c => c.active !== false && !assignedIds.has(c.id));
+      const rot = idleCrew.filter(c => !c.fixedVessel);
+      const fix = idleCrew.filter(c => Boolean(c.fixedVessel));
+
+      const setTxt = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      setTxt('idle-crew-total-badge', `共 ${idleCrew.length} 人空閒`);
+      setTxt('idle-rotational-count', `${rot.length} 人`);
+      setTxt('idle-fixed-count', `${fix.length} 人`);
+
+      const rotList = document.getElementById('idle-rotational-list');
+      const fixList = document.getElementById('idle-fixed-list');
+      if (rotList) {
+        rotList.innerHTML = rot.length > 0
+          ? rot.map(c => `<span class="px-2 py-0.5 rounded-lg bg-white border border-emerald-200 text-emerald-900 font-semibold">${c.name} (${c.rank})</span>`).join('')
+          : '<span class="text-slate-400">無空閒人員</span>';
+      }
+      if (fixList) {
+        fixList.innerHTML = fix.length > 0
+          ? fix.map(c => `<span class="px-2 py-0.5 rounded-lg bg-white border border-amber-200 text-amber-900 font-semibold">${c.name} (${c.rank})</span>`).join('')
+          : '<span class="text-slate-400">無閒置人員</span>';
+      }
+    }
+
+    function renderMonthlyMatrix() {
+      if (typeof renderFleetOverviewMatrix === 'function') renderFleetOverviewMatrix();
+    }
+
+    function renderSchedulingView() {
+      renderMonthlyMatrix();
+      renderIdleCrewPanel();
     }
 
     function switchRole(role) {
@@ -5041,395 +5187,126 @@
       renderAdminCertsTable();
       renderAdminPayrollRules();
       renderAdminAuditLogs();
-    }
-
-    // Admin Payroll & Rules
-    function renderAdminPayrollRules() {
-      const rankBody = document.getElementById('admin-rank-salary-tbody');
-      if (rankBody) {
-        rankBody.innerHTML = Object.entries(rankSalaryConfig).map(([rank, cfg]) => `
-          <tr>
-            <td class="py-2.5 px-3 font-bold text-navy-900">${rank}</td>
-            <td class="py-2.5 px-3 text-xs">${cfg.isOfficer ? '甲級海員' : '乙級/事務人員'}</td>
-            <td class="py-2.5 px-3"><input type="number" value="${cfg.base}" onchange="updateRankSalaryConfig('${rank}','base',this.value)" class="w-28 rounded-lg border border-slate-300 px-2 py-1 font-mono text-xs" /></td>
-            <td class="py-2.5 px-3"><input type="number" value="${cfg.fixedAllowance}" onchange="updateRankSalaryConfig('${rank}','fixedAllowance',this.value)" class="w-24 rounded-lg border border-slate-300 px-2 py-1 font-mono text-xs" /></td>
-            <td class="py-2.5 px-3"><input type="number" value="${cfg.hourlyVoyageRate}" onchange="updateRankSalaryConfig('${rank}','hourlyVoyageRate',this.value)" class="w-20 rounded-lg border border-slate-300 px-2 py-1 font-mono text-xs" /></td>
-            <td class="py-2.5 px-3 font-mono text-xs text-slate-600">$${(cfg.hourlyVoyageRate * 8).toLocaleString()}</td>
-          </tr>
-        `).join('');
-      }
-
-      const indBody = document.getElementById('admin-individual-salary-tbody');
-      if (indBody) {
-        const kw = (document.getElementById('admin-salary-crew-search')?.value || '').trim().toLowerCase();
-        const rf = document.getElementById('admin-salary-rank-filter')?.value || 'all';
-        indBody.innerHTML = payrollRecords.filter(rec => {
-          if (rf !== 'all' && rec.rank !== rf) return false;
-          if (kw && !`${rec.id} ${rec.name} ${rec.rank}`.toLowerCase().includes(kw)) return false;
-          return true;
-        }).map(rec => `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-3 font-bold text-navy-900">${rec.name} <span class="text-xs text-slate-500 font-normal">(${rec.rank})</span></td>
-            <td class="py-2.5 px-3 text-xs text-slate-500">${rec.isCustomRate ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">個別自訂</span>' : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">依職位基準</span>'}</td>
-            <td class="py-2.5 px-3"><input type="number" value="${rec.baseSalary}" onchange="updateIndividualRate('${rec.id}','baseSalary',this.value)" class="w-28 rounded-lg border border-slate-300 px-2 py-1 font-mono text-xs" /></td>
-            <td class="py-2.5 px-3"><input type="number" value="${rec.customPositionAllowance}" onchange="updateIndividualRate('${rec.id}','customPositionAllowance',this.value)" class="w-24 rounded-lg border border-slate-300 px-2 py-1 font-mono text-xs" /></td>
-            <td class="py-2.5 px-3"><input type="number" value="${rec.customHourlyRate}" onchange="updateIndividualRate('${rec.id}','customHourlyRate',this.value)" class="w-20 rounded-lg border border-slate-300 px-2 py-1 font-mono text-xs" /></td>
-            <td class="py-2.5 px-3"><input type="number" value="${rec.deductions}" onchange="updateIndividualRate('${rec.id}','deductions',this.value)" class="w-24 rounded-lg border border-slate-300 px-2 py-1 font-mono text-xs text-rose-600" /></td>
-          </tr>
-        `).join('');
-      }
-    }
-
-    function updateRankSalaryConfig(rank, field, val) {
-      const cfg = rankSalaryConfig[rank];
-      if (!cfg) return;
-      cfg[field] = Number(val) || 0;
-      // 即時同步至所有尚未自訂個別費率的同職務船員
-      payrollRecords.forEach(rec => {
-        if (rec.rank === rank && !rec.isCustomRate) {
-          if (field === 'base') {
-            rec.baseSalary = cfg.base;
-            rec.deductions = estimateLaborHealthDeduction(cfg.base);
-          }
-          if (field === 'fixedAllowance') rec.customPositionAllowance = cfg.fixedAllowance;
-          if (field === 'hourlyVoyageRate') rec.customHourlyRate = cfg.hourlyVoyageRate;
-        }
-      });
-      saveSystemState();
-      renderAdminPayrollRules();
-      renderPayrollTable();
-      showToast('已同步職位薪資基準', `「${rank}」基準異動已自動同步至未自訂個別費率之船員（並依勞健保級距重算扣款）。`);
-    }
-
-    function updateIndividualRate(id, field, val) {
-      const rec = payrollRecords.find(r => r.id === id);
-      if (rec) {
-        rec[field] = Number(val) || 0;
-        if (field === 'baseSalary') {
-          rec.deductions = estimateLaborHealthDeduction(rec.baseSalary);
-        }
-        rec.isCustomRate = true;
-      }
-    }
-
-    function saveAllIndividualCrewRates() {
-      saveSystemState();
-      renderAdminPayrollRules();
-      renderPayrollTable();
-      renderFleetCrewHoursTable();
-      recordSystemAudit('薪資與費率', '套用個人費率', '已更新並重新結算全體船員之個別薪資、職務加給與航行時薪費率。');
-      showToast('個人薪資費率已套用', '所有個別薪資與津貼費率已重新結算。');
-    }
-
-    function updateRulePreview() {
-      const ratio = document.getElementById('rule-standby-ratio')?.value || 50;
-      const box = document.getElementById('rule-formula-preview');
-      if (box) {
-        box.innerHTML = `航行津貼 = 實際航行時數 × 個人航行時薪 ＋ 停航待命時數 × 時薪 × ${ratio}%<br/>各項津貼小計 = 航行/待命津貼 ＋ 個人職務海勤加給`;
-      }
-    }
-
-    function saveAdminRules(e) {
-      e.preventDefault();
-      payrollParams.voyageMode = document.getElementById('rule-voyage-mode').value;
-      payrollParams.dailySailingHours = Number(document.getElementById('rule-daily-sailing-hours').value) || 6.5;
-      payrollParams.standbyRatio = (Number(document.getElementById('rule-standby-ratio').value) || 50) / 100;
-      payrollParams.overtimeMultiplier = Number(document.getElementById('rule-overtime-rate').value) || 1.34;
-      renderPayrollTable();
-      renderFleetCrewHoursTable();
-      recordSystemAudit('薪資與費率', '更新津貼規則', `調整計費模式為「${payrollParams.voyageMode}」、每日航行 ${payrollParams.dailySailingHours}h、待機折算 ${Math.round(payrollParams.standbyRatio * 100)}%、加班倍率 ${payrollParams.overtimeMultiplier}x。`);
-      showToast('津貼規則已更新', '已依最新參數重新結算全隊薪資與津貼。');
-    }
-
-    // =====================================================================
-    // INITIALIZATION ON PAGE LOAD
-    // =====================================================================
-    // VOYAGE DISPATCH TABLE & WEATHER SUSPENSION
-    // =====================================================================
-    function renderIdleCrewPanel() {
-      const ds = currentScheduleDate || getTodayDateStr();
-      const dateLbl = document.getElementById('idle-crew-date-label');
-      const picker = document.getElementById('idle-crew-date-picker');
-      const rotListEl = document.getElementById('idle-rotational-list');
-      const fixListEl = document.getElementById('idle-fixed-list');
-      const rotCountEl = document.getElementById('idle-rotational-count');
-      const fixCountEl = document.getElementById('idle-fixed-count');
-      const totalBadge = document.getElementById('idle-crew-total-badge');
-      if (!rotListEl || !fixListEl) return;
-
-      if (dateLbl) dateLbl.textContent = ds;
-      if (picker && picker.value !== ds) picker.value = ds;
-
-      const assignedIds = new Set();
-      const dayVoyages = getVoyagesForDate(ds);
-      const activeVoyageVesselIds = new Set(dayVoyages.filter(v => v.status !== 'suspended').map(v => v.vesselId));
-
-      Object.values(vesselsData).forEach(v => {
-        if (v.active === false) return;
-        const sched = getSlotsForVesselOnDate(v.id, ds);
-        (sched.slots || []).forEach(s => { if (s.assignedId) assignedIds.add(s.assignedId); });
-        (sched.eveningSlots || []).forEach(s => { if (s.assignedId) assignedIds.add(s.assignedId); });
-        if (sched.voyageOverrides) {
-          Object.values(sched.voyageOverrides).forEach(arr => {
-            (arr || []).forEach(s => { if (s.assignedId) assignedIds.add(s.assignedId); });
-          });
-        }
-      });
-
-      const rotationalIdle = [];
-      const fixedIdle = [];
-
-      crewDatabase.forEach(c => {
-        if (c.active === false) return;
-        if (assignedIds.has(c.id)) return;
-        if (isCrewRestingAnyTypeOnDate(c, ds)) return;
-
-        if (!c.fixedVessel) {
-          rotationalIdle.push(c);
-        } else {
-          const vName = vesselsData[c.fixedVessel]?.name.split(' ')[0] || c.fixedVessel;
-          const hasVoy = activeVoyageVesselIds.has(c.fixedVessel);
-          fixedIdle.push({ ...c, vesselShort: vName, reason: hasVoy ? '未排上職位' : '綁定船無航班' });
-        }
-      });
-
-      if (rotCountEl) rotCountEl.textContent = `${rotationalIdle.length} 人`;
-      if (fixCountEl) fixCountEl.textContent = `${fixedIdle.length} 人`;
-      if (totalBadge) totalBadge.textContent = `共 ${rotationalIdle.length + fixedIdle.length} 人空閒`;
-
-      rotListEl.innerHTML = rotationalIdle.length > 0
-        ? rotationalIdle.map(c => `<span class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-navy-900 font-semibold">${c.name} <span class="text-emerald-700">(${c.rank})</span></span>`).join('')
-        : `<span class="text-slate-400">當日無全隊輪調空閒人員</span>`;
-
-      fixListEl.innerHTML = fixedIdle.length > 0
-        ? fixedIdle.map(c => `<span class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-navy-900 font-semibold">${c.name} <span class="text-amber-700">(${c.rank} · ${c.vesselShort}/${c.reason})</span></span>`).join('')
-        : `<span class="text-slate-400">當日無綁定船閒置人員</span>`;
-    }
-
-    function renderSchedulingView() {
-      renderFleetOverviewMatrix();
-      renderIdleCrewPanel();
-    }
-
-    function renderMonthlyMatrix() {
-      renderFleetOverviewMatrix();
-    }
-
-    function selectVessel(vesselId) {
-      if (!vesselsData[vesselId]) return;
-      currentVesselId = vesselId;
-      selectedTimeSlotKey = 'all';
-      renderFleetOverviewMatrix();
-      openFleetCellDrawer(vesselId, currentScheduleDate);
-    }
-
-    function switchFleetMatrixMonth(monthStr) {
-      fleetMatrixMonth = monthStr;
-      const lbl = document.getElementById('fleet-overview-month-label');
-      if (lbl) lbl.textContent = monthStr === '2027-01' ? '2027年01月' : '2026年12月';
-      ['2026-12', '2027-01'].forEach(m => {
-        const btn = document.getElementById(`fmatrix-btn-${m}`);
-        if (!btn) return;
-        btn.className = m === monthStr
-          ? 'px-3 py-1 rounded-lg font-bold bg-white text-navy-900 shadow-2xs transition-all'
-          : 'px-3 py-1 rounded-lg font-semibold text-slate-600 hover:text-navy-900 transition-all';
-      });
-      renderFleetOverviewMatrix();
-    }
-
-    function renderFleetOverviewMatrix() {
-      const thead = document.getElementById('fleet-overview-thead');
-      const tbody = document.getElementById('fleet-overview-tbody');
-      if (!thead || !tbody) return;
-
-      const monthStr = fleetMatrixMonth || '2026-12';
-      const daysInMonth = getDaysInPayrollMonth(monthStr);
-      const filter = document.getElementById('fleet-overview-filter')?.value || 'all';
-      const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
-
-      let th = `<th class="sticky left-0 z-30 bg-slate-50 border-r border-slate-200 px-3 py-2.5 min-w-[175px] text-slate-600 font-bold">船舶名稱 / 安全配置</th>`;
-      for (let d = 1; d <= daysInMonth; d++) {
-        const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
-        const w = new Date(`${ds}T00:00:00`).getDay();
-        const isWeekend = w === 0 || w === 6;
-        th += `
-          <th class="px-1 py-2 text-center min-w-[38px] border-l border-slate-100 ${isWeekend ? 'bg-slate-100/90 text-rose-600' : 'bg-slate-50 text-slate-600'}">
-            <div class="font-mono font-bold text-xs">${d}</div>
-            <div class="text-[10px] font-medium opacity-80">${weekNames[w]}</div>
-          </th>`;
-      }
-      thead.innerHTML = `<tr class="border-b border-slate-200">${th}</tr>`;
-
-      const vessels = Object.values(vesselsData);
-      const rows = [];
-
-      vessels.forEach(v => {
-        const vNameShort = v.name.split(' ')[0];
-        const vCerts = vesselCertificates.filter(c => c.owner === v.name || c.owner.startsWith(vNameShort));
-        const hasExpired = vCerts.some(c => c.status === 'expired');
-        const hasSoon = !hasExpired && vCerts.some(c => c.status !== 'valid');
-
-        let hasAnyVoyage = false;
-        let hasIssue = false;
-        let tds = '';
-
-        for (let d = 1; d <= daysInMonth; d++) {
-          const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
-          const dayVoyages = getVoyagesForDate(ds).filter(voy => voy.vesselId === v.id && voy.status !== 'suspended');
-          const allWeatherSuspended = dayVoyages.length > 0 && dayVoyages.every(voy => voy.status === 'weather_suspended');
-          const sched = getSlotsForVesselOnDate(v.id, ds);
-          const slots = sched.slots || [];
-          const req = slots.length;
-          const filled = slots.filter(s => Boolean(s.assignedId)).length;
-
-          if (dayVoyages.length > 0) hasAnyVoyage = true;
-          let cellHtml = '';
-          if (dayVoyages.length === 0) {
-            cellHtml = `<span class="text-slate-300 font-medium">－</span>`;
-          } else if (allWeatherSuspended) {
-            cellHtml = `<span class="inline-flex items-center justify-center w-8 h-7 rounded-lg bg-sky-100 text-sky-800 font-bold text-[10px]" title="海象停航">停航</span>`;
-          } else if (filled >= req && req > 0) {
-            cellHtml = `<span class="inline-flex items-center justify-center w-8 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 font-bold text-[11px]">${filled}</span>`;
-          } else {
-            hasIssue = true;
-            const diff = Math.max(0, req - filled);
-            if (diff <= 2) {
-              cellHtml = `<span class="inline-flex items-center justify-center w-8 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-extrabold text-[10px]">-${diff}</span>`;
-            } else {
-              cellHtml = `<span class="inline-flex items-center justify-center w-8 h-7 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-[10px] shadow-2xs">-${diff}</span>`;
-            }
-          }
-
-          tds += `<td onclick="openFleetCellDrawer('${v.id}', '${ds}')" class="p-1 text-center border-l border-slate-100 cursor-pointer hover:bg-sky-50/70 transition-colors">${cellHtml}</td>`;
-        }
-
-        if (filter === 'active' && !hasAnyVoyage) return;
-        if (filter === 'issue' && !hasIssue) return;
-
-        const certBadge = hasExpired
-          ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-100 text-rose-700 border border-rose-200">證照逾期</span>`
-          : (hasSoon ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-200">即將到期</span>` : '');
-
-        rows.push(`
-          <tr class="hover:bg-slate-50/60">
-            <td class="sticky left-0 z-10 bg-white border-r border-slate-200 px-3 py-2 min-w-[175px]">
-              <div class="flex items-center justify-between gap-1">
-                <span class="font-bold text-navy-900 text-xs">${vNameShort}</span>
-                ${certBadge}
-              </div>
-              <div class="text-[10px] text-slate-500 mt-0.5">定額 ${v.capacity} 人 · 需 ${(v.slots || []).length} 員</div>
-            </td>
-            ${tds}
-          </tr>
-        `);
-      });
-
-      tbody.innerHTML = rows.join('');
-    }
-
-    function openFleetCellDrawer(vesselId, dateStr) {
-      const v = vesselsData[vesselId];
-      if (!v) return;
-      currentVesselId = vesselId;
-      currentScheduleDate = dateStr;
-
-      const voyages = getVoyagesForDate(dateStr).filter(voy => voy.vesselId === vesselId && voy.status !== 'suspended');
-      if (selectedTimeSlotKey !== 'all' && !voyages.some(voy => voy.id === selectedTimeSlotKey)) {
-        selectedTimeSlotKey = 'all';
-      }
-
-      const dEl = document.getElementById('fdrawer-date');
-      const vEl = document.getElementById('fdrawer-vessel');
-      const sEl = document.getElementById('fdrawer-sub');
-      if (dEl) dEl.textContent = dateStr;
-      if (vEl) vEl.textContent = v.name.split(' ')[0];
-
-      const tabsEl = document.getElementById('fdrawer-timeslot-tabs');
-      if (tabsEl) {
-        if (voyages.length > 0) {
-          tabsEl.classList.remove('hidden');
-          let tabHtml = `<button type="button" onclick="selectedTimeSlotKey='all'; openFleetCellDrawer('${vesselId}','${dateStr}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${selectedTimeSlotKey === 'all' ? 'bg-navy-900 text-white' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-200'}">全船標準班組</button>`;
-          tabHtml += voyages.map(voy => {
-            const startTime = voy.time.split('➔')[0].trim().slice(0, 7);
-            const isAct = selectedTimeSlotKey === voy.id;
-            return `<button type="button" onclick="selectedTimeSlotKey='${voy.id}'; openFleetCellDrawer('${vesselId}','${dateStr}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${isAct ? 'bg-sky-600 text-white' : 'bg-white text-sky-800 border border-sky-200 hover:bg-sky-50'}">${startTime} · ${voy.id}</button>`;
-          }).join('');
-          tabsEl.innerHTML = tabHtml;
-        } else {
-          tabsEl.classList.add('hidden');
-        }
-      }
-
-      const displaySlots = getActiveDisplaySlots();
-      const filled = displaySlots.filter(s => Boolean(s.assignedId)).length;
-      if (sEl) sEl.textContent = `最低安全配置 ${displaySlots.length} 員（目前已排 ${filled} 員）`;
-
-      const listEl = document.getElementById('fdrawer-slots-list');
-      if (listEl) {
-        listEl.innerHTML = displaySlots.map((slot, idx) => {
-          const crew = slot.assignedId ? crewDatabase.find(c => c.id === slot.assignedId) : null;
-          const isEmpty = !crew;
-          return `
-            <div class="p-3 rounded-xl border flex items-center justify-between gap-2 ${isEmpty ? 'bg-rose-50/70 border-rose-300' : 'bg-slate-50 border-slate-200'}">
-              <div>
-                <div class="text-xs font-bold text-slate-500">${slot.dept} · ${slot.role}</div>
-                <div class="text-sm font-extrabold ${isEmpty ? 'text-rose-600' : 'text-navy-900'} mt-0.5">
-                  ${isEmpty ? '缺員待補' : `${crew.name} <span class="text-[11px] font-normal text-slate-500">(${crew.nationality})</span>`}
-                </div>
-              </div>
-              <button type="button" onclick="openSwapModal(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${isEmpty ? 'bg-rose-600 text-white border-rose-600 hover:bg-rose-700' : 'bg-white text-sky-700 border-sky-200 hover:bg-sky-50'}">
-                ${isEmpty ? '指派人員' : '換人'}
-              </button>
-            </div>
-          `;
-        }).join('');
-      }
-
-      document.getElementById('fleet-cell-drawer-backdrop')?.classList.remove('hidden');
-      document.getElementById('fleet-cell-drawer')?.classList.remove('translate-x-full');
-      renderIdleCrewPanel();
       if (window.lucide) lucide.createIcons();
     }
 
-    function closeFleetCellDrawer() {
-      document.getElementById('fleet-cell-drawer-backdrop')?.classList.add('hidden');
-      document.getElementById('fleet-cell-drawer')?.classList.add('translate-x-full');
+    // 自訂搜尋式國籍下拉選單 (Combobox)：點擊即展開全清單、輸入關鍵字即時篩選、也支援自由輸入
+    const WORLD_NATIONALITIES = [
+      '本國籍 (Taiwan / 台灣)',
+      '外籍 (Indonesia / 印尼)',
+      '外籍 (Vietnam / 越南)',
+      '外籍 (Philippines / 菲律賓)',
+      '外籍 (Myanmar / 緬甸)',
+      '外籍 (Thailand / 泰國)',
+      '外籍 (India / 印度)',
+      '外籍 (China / 中國)',
+      '外籍 (Hong Kong / 香港)',
+      '外籍 (Macau / 澳門)',
+      '外籍 (Japan / 日本)',
+      '外籍 (South Korea / 韓國)',
+      '外籍 (Malaysia / 馬來西亞)',
+      '外籍 (Singapore / 新加坡)',
+      '外籍 (Cambodia / 柬埔寨)',
+      '外籍 (Laos / 寮國)',
+      '外籍 (Brunei / 汶萊)',
+      '外籍 (Bangladesh / 孟加拉)',
+      '外籍 (Sri Lanka / 斯里蘭卡)',
+      '外籍 (Pakistan / 巴基斯坦)',
+      '外籍 (Nepal / 尼泊爾)',
+      '外籍 (Mongolia / 蒙古)',
+      '外籍 (United States / 美國)',
+      '外籍 (Canada / 加拿大)',
+      '外籍 (United Kingdom / 英國)',
+      '外籍 (Australia / 澳洲)',
+      '外籍 (New Zealand / 紐西蘭)',
+      '外籍 (France / 法國)',
+      '外籍 (Germany / 德國)',
+      '外籍 (Italy / 義大利)',
+      '外籍 (Spain / 西班牙)',
+      '外籍 (Portugal / 葡萄牙)',
+      '外籍 (Netherlands / 荷蘭)',
+      '外籍 (Belgium / 比利時)',
+      '外籍 (Switzerland / 瑞士)',
+      '外籍 (Norway / 挪威)',
+      '外籍 (Sweden / 瑞典)',
+      '外籍 (Denmark / 丹麥)',
+      '外籍 (Finland / 芬蘭)',
+      '外籍 (Greece / 希臘)',
+      '外籍 (Poland / 波蘭)',
+      '外籍 (Ukraine / 烏克蘭)',
+      '外籍 (Russia / 俄羅斯)',
+      '外籍 (Turkey / 土耳其)',
+      '外籍 (Egypt / 埃及)',
+      '外籍 (South Africa / 南非)',
+      '外籍 (Brazil / 巴西)',
+      '外籍 (Mexico / 墨西哥)',
+      '外籍 (Argentina / 阿根廷)',
+      '外籍 (Chile / 智利)',
+      '外籍 (Panama / 巴拿馬)'
+    ];
+
+    function renderNatDropdown(inputId, query = '') {
+      const menu = document.getElementById(`${inputId}-menu`);
+      if (!menu) return;
+      const kw = String(query || '').trim().toLowerCase();
+      const filtered = kw
+        ? WORLD_NATIONALITIES.filter(item => item.toLowerCase().includes(kw))
+        : WORLD_NATIONALITIES;
+
+      if (filtered.length === 0) {
+        menu.innerHTML = `<div class="px-3 py-2 text-slate-400">無相符項目，可直接儲存自訂內容「${query}」</div>`;
+      } else {
+        menu.innerHTML = filtered.map(item => `
+          <button type="button" onmousedown="selectNatOption('${inputId}', '${item.replace(/'/g, "\\'")}')" class="w-full text-left px-3 py-2 hover:bg-sky-50 hover:text-sky-800 text-navy-900 font-medium transition-colors">
+            ${item}
+          </button>
+        `).join('');
+      }
+      menu.classList.remove('hidden');
     }
 
-    function autoFillFleetDrawerVessel() {
-      const sched = getSlotsForVesselOnDate(currentVesselId, currentScheduleDate);
-      const slots = (selectedTimeSlotKey !== 'all' && sched.voyageOverrides && sched.voyageOverrides[selectedTimeSlotKey])
-        ? sched.voyageOverrides[selectedTimeSlotKey]
-        : (sched.slots || []);
-      let filledCount = 0;
+    function openNatDropdown(inputId) {
+      renderNatDropdown(inputId, '');
+    }
 
-      slots.forEach(slot => {
-        if (slot.assignedId) return;
-        const candidates = crewDatabase.filter(c =>
-          c.active !== false &&
-          isCrewRankCompatible(c.rank, slot.role) &&
-          !isCrewRestingAnyTypeOnDate(c, currentScheduleDate) &&
-          (!c.fixedVessel || c.fixedVessel === currentVesselId) &&
-          (c.eligibleVessels || []).includes(currentVesselId) &&
-          !slots.some(s => s.assignedId === c.id) &&
-          !findCrewCrossVesselConflict(c.id, currentScheduleDate, currentVesselId, selectedTimeSlotKey !== 'all' ? selectedTimeSlotKey : null)
-        ).sort((a, b) => {
-          const aExact = String(a.rank || '').trim() === String(slot.role || '').trim() ? 0 : 1;
-          const bExact = String(b.rank || '').trim() === String(slot.role || '').trim() ? 0 : 1;
-          return aExact - bExact;
-        });
-        if (candidates.length > 0) {
-          slot.assignedId = candidates[0].id;
-          filledCount++;
+    function toggleNatDropdown(inputId) {
+      const menu = document.getElementById(`${inputId}-menu`);
+      if (!menu) return;
+      if (menu.classList.contains('hidden')) {
+        renderNatDropdown(inputId, '');
+        document.getElementById(inputId)?.focus();
+      } else {
+        menu.classList.add('hidden');
+      }
+    }
+
+    function selectNatOption(inputId, value) {
+      const input = document.getElementById(inputId);
+      const menu = document.getElementById(`${inputId}-menu`);
+      if (input) input.value = value;
+      if (menu) menu.classList.add('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      ['new-crew-nat', 'edit-crew-nat'].forEach(id => {
+        const combo = document.getElementById(`${id}-combo`);
+        const menu = document.getElementById(`${id}-menu`);
+        if (combo && menu && !combo.contains(e.target)) {
+          menu.classList.add('hidden');
         }
       });
+    });
 
-      saveSystemState();
-      openFleetCellDrawer(currentVesselId, currentScheduleDate);
-      renderFleetOverviewMatrix();
-      renderVoyageScheduleTable();
-      renderIdleCrewPanel();
-      showToast('已補齊當日空缺', `本次自動補入 ${filledCount} 位合規船員。`);
+    // =====================================================================
+    // RESTORED CORE SCHEDULING, FLEET, HR & ADMIN FUNCTIONS
+    // =====================================================================
+    let fleetMatrixMonth = '2026-12';
+    let fleetDirMode = 'vessels';
+    let currentPreviewReportNum = 1;
+
+    function closeSwapModal() {
+      document.getElementById('swap-modal')?.classList.add('hidden');
+      pendingSwapContext = null;
     }
 
     function isCrewRankCompatible(crewRank, slotRole) {
@@ -5438,572 +5315,79 @@
       if (!cRank || !sRole) return false;
       if (cRank === sRole) return true;
       const aliases = {
-        '管輪': ['大管', '二管', '管輪', '輪機長'],
-        '大管': ['大管', '管輪', '輪機長'],
-        '二管': ['二管', '大管', '管輪', '輪機長'],
+        '船長': ['船長'],
+        '輪機長': ['輪機長'],
         '大副': ['船長', '大副'],
+        '大管': ['輪機長', '大管', '管輪'],
+        '二管': ['輪機長', '大管', '二管', '管輪'],
+        '管輪': ['輪機長', '大管', '二管', '管輪'],
         '水手長': ['船長', '大副', '水手長', '乙級船員'],
         '乙級船員': ['船長', '大副', '水手長', '乙級船員'],
         '乘務員': ['船長', '大副', '水手長', '乙級船員', '乘務員']
       };
-      return (aliases[sRole] || []).includes(cRank);
+      return Array.isArray(aliases[sRole]) ? aliases[sRole].includes(cRank) : false;
     }
 
-    function runMonthlyAutoSchedule(scope = 'all') {
-      const monthStr = fleetMatrixMonth || '2026-12';
+    function isCrewOnLeaveOnDate(crew, dateStr) {
+      if (!crew || !dateStr) return false;
+      if (Array.isArray(crew.onLeaveDates) && crew.onLeaveDates.includes(dateStr)) return true;
+      return leaveRequests.some(r => r.crewName === crew.name && r.date === dateStr && r.status === 'approved');
+    }
+
+    function getReservedMandatoryRestDatesForCrew(crew, monthStr) {
+      if (!crew || crew.fixedVessel || !monthStr) return [];
       const daysInMonth = getDaysInPayrollMonth(monthStr);
-      const activeVessels = Object.values(vesselsData).filter(v => v.active !== false);
-      const allVesselIds = Object.keys(vesselsData);
-
-      // 1. 自動補齊非固定綁船（輪調）人員的核准船舶清單，避免因匯入順序不同而空掉
-      crewDatabase.forEach(c => {
-        if (!c.fixedVessel && (!Array.isArray(c.eligibleVessels) || c.eligibleVessels.length === 0)) {
-          c.eligibleVessels = [...allVesselIds];
-        }
-      });
-
-      const rolePriority = { '船長': 1, '輪機長': 2, '大副': 3, '大管': 4, '二管': 4, '管輪': 4, '水手長': 5, '乙級船員': 6, '乘務員': 7 };
-      let assignedTotal = 0;
-      let remainingUnfilled = 0;
-      const unfilledSummary = new Map();
-      const unfilledDayDiag = [];
-
+      const idNum = Math.abs(String(crew.id || '').split('').reduce((a, ch) => a + ch.charCodeAt(0), 0));
+      const offset = idNum % 7;
+      const dates = [];
       for (let d = 1; d <= daysInMonth; d++) {
-        const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
-        const dayVoyages = getVoyagesForDate(ds);
-        const voyageCountMap = {};
-        dayVoyages.forEach(voy => {
-          if (voy.status !== 'suspended') {
-            voyageCountMap[voy.vesselId] = (voyageCountMap[voy.vesselId] || 0) + 1;
-          }
-        });
-        const orderedVessels = [...activeVessels].sort((a, b) => {
-          const diff = (voyageCountMap[b.id] || 0) - (voyageCountMap[a.id] || 0);
-          return diff !== 0 ? diff : ((b.capacity || 0) - (a.capacity || 0));
-        });
-
-        orderedVessels.forEach(v => {
-          const hasVoy = (voyageCountMap[v.id] || 0) > 0;
-          if (!hasVoy) return;
-          const sched = getSlotsForVesselOnDate(v.id, ds);
-          const slots = sched.slots || [];
-          // 依稀缺職位優先排序（船長、輪機長優先佔位）
-          const orderedSlots = [...slots].sort((a, b) => (rolePriority[a.role] || 99) - (rolePriority[b.role] || 99));
-
-          // 第一階段：優先將外籍 / 固定綁定該船的船員排上對應職位
-          orderedSlots.forEach(slot => {
-            if (slot.assignedId) return;
-            const foreignFixedCandidates = crewDatabase.filter(c =>
-              c.active !== false &&
-              c.fixedVessel === v.id &&
-              isCrewRankCompatible(c.rank, slot.role) &&
-              !isCrewRestingAnyTypeOnDate(c, ds) &&
-              (c.eligibleVessels || []).includes(v.id) &&
-              !slots.some(s => s.assignedId === c.id) &&
-              !findCrewCrossVesselConflict(c.id, ds, v.id, null)
-            );
-            if (foreignFixedCandidates.length > 0) {
-              slot.assignedId = foreignFixedCandidates[0].id;
-              assignedTotal++;
-            }
-          });
-
-          // 第二階段：剩餘空缺再由本國籍 / 全隊輪調船員補齊（優先完全同名職務，無人才啟用向下替補）
-          orderedSlots.forEach(slot => {
-            if (slot.assignedId) return;
-            const candidates = crewDatabase.filter(c =>
-              c.active !== false &&
-              !c.fixedVessel &&
-              isCrewRankCompatible(c.rank, slot.role) &&
-              !isCrewRestingAnyTypeOnDate(c, ds) &&
-              (c.eligibleVessels || []).includes(v.id) &&
-              !slots.some(s => s.assignedId === c.id) &&
-              !findCrewCrossVesselConflict(c.id, ds, v.id, null)
-            ).sort((a, b) => {
-              const aExact = String(a.rank || '').trim() === String(slot.role || '').trim() ? 0 : 1;
-              const bExact = String(b.rank || '').trim() === String(slot.role || '').trim() ? 0 : 1;
-              return aExact - bExact;
-            });
-            if (candidates.length > 0) {
-              slot.assignedId = candidates[0].id;
-              assignedTotal++;
-            } else {
-              remainingUnfilled++;
-              const key = `${v.name.split(' ')[0]} - ${slot.role}`;
-              unfilledSummary.set(key, (unfilledSummary.get(key) || 0) + 1);
-              if (unfilledDayDiag.length < 6) {
-                const restCount = crewDatabase.filter(c =>
-                  c.active !== false &&
-                  isCrewRankCompatible(c.rank, slot.role) &&
-                  isCrewRestingAnyTypeOnDate(c, ds)
-                ).length;
-                unfilledDayDiag.push(`${ds.slice(5)} ${v.name.split(' ')[0]}(${slot.role}，當日休${restCount}人)`);
-              }
-            }
-          });
-        });
-      }
-
-      saveSystemState();
-      renderFleetOverviewMatrix();
-      renderVoyageScheduleTable();
-      renderPayrollTable();
-      renderFleetCrewHoursTable();
-      renderCrewCalendar();
-      renderIdleCrewPanel();
-      const diagText = unfilledSummary.size > 0
-        ? `（仍有 ${remainingUnfilled} 人次空缺：${Array.from(unfilledSummary.entries()).slice(0, 4).map(([k, n]) => `${k}缺${n}`).join('、')}${unfilledDayDiag.length > 0 ? `；範例：${unfilledDayDiag.slice(0, 3).join(' / ')}` : ''}）`
-        : '（全月開航班次均已配員齊備）';
-      recordSystemAudit('排班與調代班', '整月自動排班', `執行 ${monthStr} 全船隊整月自動排班，共指派 ${assignedTotal} 人次${diagText}。`);
-      showToast('全船隊整月自動排班完成', `共指派 ${assignedTotal} 人次${diagText}。`);
-    }
-
-    function confirmRosterWrite() {
-      showCompliancePopupModal(
-        '確認寫入全船隊正式班表',
-        `即將把目前的排班結果寫入「全船隊正式班表」，並同步覆蓋更新全體船員的：\n• 船員自助端個人月曆\n• 當月工時統計與出勤天數\n• 人事 / 薪資端結算清冊\n\n是否確定更改並寫入全船隊正式班表？`,
-        () => {
-          renderPayrollTable();
-          renderFleetCrewHoursTable();
-          renderCrewCalendar();
-          renderFleetOverviewMatrix();
-          recordSystemAudit('排班與調代班', '寫入全船隊正式班表', `確認寫入並同步全船隊正式班表（含工時、薪資與船員自助端日曆）。`);
-          showToast('已寫入全船隊正式班表', '全船隊班表、工時與薪資已同步更新完成。');
-        }
-      );
-    }
-
-    function exportFleetScheduleExcel() {
-      if (typeof XLSX === 'undefined') {
-        showToast('匯出失敗', '尚未載入 Excel 匯出套件 (XLSX)。');
-        return;
-      }
-      const monthStr = fleetMatrixMonth || '2026-12';
-      const daysInMonth = getDaysInPayrollMonth(monthStr);
-      const vessels = Object.values(vesselsData);
-      if (vessels.length === 0) {
-        showCompliancePopupModal('無法匯出排班表', '目前尚無船舶資料，請先新增或匯入船舶後再匯出排班表。');
-        return;
-      }
-
-      // 工作表 1：全船隊整月排班總覽矩陣
-      const matrixHeader = ['船舶名稱', '船型', '乘客定額', '安全配置員額'];
-      for (let d = 1; d <= daysInMonth; d++) matrixHeader.push(`${d}日`);
-      const matrixRows = [matrixHeader];
-
-      // 工作表 2：每日各船排班人員明細
-      const detailRows = [['日期', '船舶名稱', '部門', '法定配置職務', '指派船員姓名', '國籍', '配員狀態']];
-
-      vessels.forEach(v => {
-        const vNameShort = v.name.split(' ')[0];
-        const reqCount = (v.slots || []).length;
-        const row = [vNameShort, v.type || '', v.capacity || 0, reqCount];
-
-        for (let d = 1; d <= daysInMonth; d++) {
+        if ((d + offset) % 7 === 0 || (dates.length < 8 && d > daysInMonth - (8 - dates.length) * 2 && d % 2 === 1)) {
           const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
-          const dayVoyages = getVoyagesForDate(ds).filter(voy => voy.vesselId === v.id && voy.status !== 'suspended');
-          const allWeatherSuspended = dayVoyages.length > 0 && dayVoyages.every(voy => voy.status === 'weather_suspended');
-          const sched = getSlotsForVesselOnDate(v.id, ds);
-          const slots = sched.slots || [];
-          const filled = slots.filter(s => Boolean(s.assignedId)).length;
-          const req = slots.length;
-
-          if (dayVoyages.length === 0) {
-            row.push('無班');
-          } else if (allWeatherSuspended) {
-            row.push('停航');
-          } else if (filled >= req && req > 0) {
-            row.push(`齊備(${filled})`);
-          } else {
-            row.push(`缺${Math.max(0, req - filled)}`);
-          }
-
-          if (dayVoyages.length > 0) {
-            slots.forEach(s => {
-              const crew = s.assignedId ? crewDatabase.find(c => c.id === s.assignedId) : null;
-              detailRows.push([
-                ds,
-                vNameShort,
-                s.dept || '',
-                s.role || '',
-                crew ? crew.name : '缺員待補',
-                crew ? (crew.nationality || '') : '-',
-                allWeatherSuspended ? '海象停航(港內待命)' : (crew ? '正常排班' : '缺員待補')
-              ]);
-            });
+          if (!Array.isArray(crew.swappedWorkingDates) || !crew.swappedWorkingDates.includes(ds)) {
+            if (!dates.includes(ds)) dates.push(ds);
           }
         }
-        matrixRows.push(row);
-      });
-
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(matrixRows), '全船隊排班總覽矩陣');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(detailRows), '每日排班人員明細');
-      XLSX.writeFile(wb, `南北海運_全船隊排班表_${monthStr}.xlsx`);
-      showToast('匯出成功', `已匯出 ${monthStr} 全船隊排班表（含總覽矩陣與每日明細）。`);
-    }
-
-    function renderVoyageQuickDateButtons() {
-      const container = document.getElementById('voyage-quick-dates');
-      if (!container) return;
-      const base = new Date(getTodayDateStr() + 'T00:00:00');
-      const labels = ['今天', '明天', '後天', '大後天'];
-      let html = '';
-      for (let i = 0; i < 4; i++) {
-        const d = new Date(base);
-        d.setDate(base.getDate() + i);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        const ds = `${y}-${m}-${day}`;
-        const isActive = ds === currentScheduleDate;
-        html += `<button type="button" onclick="changeScheduleDate('${ds}')" class="px-2.5 py-1 rounded-lg transition-colors ${isActive ? 'font-bold bg-navy-900 text-white' : 'font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}">${m}/${day}${i === 0 ? ' (今)' : ''}</button>`;
+        if (dates.length >= 8) break;
       }
-      container.innerHTML = html;
+      return dates;
     }
 
-    function changeScheduleDate(dateStr) {
-      if (!dateStr) return;
-      currentScheduleDate = dateStr;
-
-      const picker = document.getElementById('voyage-date-picker');
-      if (picker && picker.value !== dateStr) picker.value = dateStr;
-
-      const badge = document.getElementById('voyage-date-badge');
-      if (badge) badge.textContent = `檢視中：${dateStr} 航班與當日配員狀態`;
-
-      renderVoyageQuickDateButtons();
-
-      ensureDateScheduleInitialized(dateStr);
-      renderVoyageScheduleTable();
-      if (window.lucide) lucide.createIcons();
+    function isCrewRestingAnyTypeOnDate(crew, dateStr) {
+      if (!crew || !dateStr) return false;
+      if (isCrewOnLeaveOnDate(crew, dateStr)) return true;
+      if (leaveRequests.some(r => r.crewName === crew.name && r.date === dateStr && r.status === 'pending')) return true;
+      return getReservedMandatoryRestDatesForCrew(crew, dateStr.slice(0, 7)).includes(dateStr);
     }
 
-    function filterVoyageRoute(routeKey) {
-      currentVoyageRouteFilter = routeKey;
-      document.querySelectorAll('.vroute-btn').forEach(btn => {
-        const isActive = btn.getAttribute('data-route') === routeKey;
-        btn.className = isActive
-          ? 'vroute-btn px-3 py-1.5 rounded-xl font-bold bg-navy-900 text-white'
-          : 'vroute-btn px-3 py-1.5 rounded-xl font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
-      });
-      renderVoyageScheduleTable();
-    }
-
-    function renderVoyageScheduleTable() {
-      const tbody = document.getElementById('voyage-schedule-tbody');
-      const banner = document.getElementById('weather-suspend-banner');
-      if (!tbody) return;
-
-      const dayVoyages = getVoyagesForDate(currentScheduleDate);
-      const anySuspended = dayVoyages.some(v => v.status === 'weather_suspended');
-      if (banner) banner.classList.toggle('hidden', !anySuspended);
-
-      const filtered = currentVoyageRouteFilter === 'all'
-        ? dayVoyages
-        : dayVoyages.filter(v => v.route === currentVoyageRouteFilter);
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">此航線分類於 ${currentScheduleDate} 暫無表定航班。</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(voy => {
-        const vessel = vesselsData[voy.vesselId];
-        const vName = vessel ? vessel.name.split(' ')[0] : voy.vesselId;
-        const cap = vessel ? vessel.capacity : 0;
-        const pct = cap > 0 ? Math.min(100, Math.round((voy.bookedPax / cap) * 100)) : 0;
-
-        const sched = getSlotsForVesselOnDate(voy.vesselId, currentScheduleDate);
-        const targetSlots = (sched.voyageOverrides && sched.voyageOverrides[voy.id])
-          ? sched.voyageOverrides[voy.id]
-          : ((voy.shiftType === 'evening' && sched.eveningSlots && sched.eveningSlots.length > 0) ? sched.eveningSlots : sched.slots);
-        const filled = targetSlots.filter(s => Boolean(s.assignedId)).length;
-        const total = targetSlots.length;
-        const isFull = filled >= total && total > 0;
-
-        const statusBadge = voy.status === 'weather_suspended'
-          ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">⛈ 海象停航 (轉港內待命)</span>`
-          : (voy.status === 'suspended'
-            ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700">⊘ 停用 / 取消</span>`
-            : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">● 正常開航</span>`);
-
-        return `
-          <tr class="hover:bg-slate-50 ${voy.status === 'weather_suspended' ? 'bg-amber-50/40' : ''}">
-            <td class="py-3 px-4">
-              <div class="font-bold text-navy-900">${voy.routeName}</div>
-              <div class="text-xs font-mono text-slate-500 mt-0.5">${voy.id} · ${voy.note || ''}</div>
-            </td>
-            <td class="py-3 px-4 text-xs font-mono text-slate-700">${voy.time}</td>
-            <td class="py-3 px-4">
-              <div class="font-bold text-sky-900">${vName}</div>
-              <div class="text-[11px] text-slate-400">定額 ${cap} 人</div>
-            </td>
-            <td class="py-3 px-4 text-xs">
-              <div class="font-mono font-bold text-navy-900">${voy.bookedPax} / ${cap} 人 (${pct}%)</div>
-              <div class="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
-                <div class="h-full ${pct >= 90 ? 'bg-rose-500' : 'bg-sky-600'}" style="width:${pct}%"></div>
-              </div>
-            </td>
-            <td class="py-3 px-4">
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isFull ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-                ${filled} / ${total} 員${isFull ? ' 齊備' : ' 待補'}
-              </span>
-            </td>
-            <td class="py-3 px-4">${statusBadge}</td>
-            <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
-              <button onclick="openAddVoyageModal('edit', '${voy.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-navy-900 hover:text-white text-slate-700 text-xs font-bold transition-colors">編輯</button>
-              <button onclick="openVoyageCrewDrawer('${voy.vesselId}', '${voy.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-700 text-xs font-bold border border-sky-200 transition-colors">檢視配員</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function openVoyageCrewDrawer(vesselId, voyageId) {
-      if (!vesselsData[vesselId]) return;
-      currentVesselId = vesselId;
-      selectedTimeSlotKey = voyageId;
-      openFleetCellDrawer(vesselId, currentScheduleDate);
-    }
-
-    function applyRouteWeatherAction(action) {
-      const routeSel = document.getElementById('weather-route-select')?.value || 'all';
-      const voyages = getVoyagesForDate(currentScheduleDate);
-      let count = 0;
-
-      voyages.forEach(voy => {
-        if (routeSel === 'all' || voy.route === routeSel) {
-          if (action === 'suspend' && voy.status !== 'suspended') {
-            voy.status = 'weather_suspended';
-            count++;
-          } else if (action === 'restore' && voy.status === 'weather_suspended') {
-            voy.status = 'scheduled';
-            count++;
-          }
+    function removeCrewFromScheduleOnDate(crewId, dateStr) {
+      Object.values(vesselsData).forEach(v => {
+        const sched = getSlotsForVesselOnDate(v.id, dateStr);
+        (sched.slots || []).forEach(s => { if (s.assignedId === crewId) s.assignedId = null; });
+        (sched.eveningSlots || []).forEach(s => { if (s.assignedId === crewId) s.assignedId = null; });
+        if (sched.voyageOverrides) {
+          Object.values(sched.voyageOverrides).forEach(arr => {
+            (arr || []).forEach(s => { if (s.assignedId === crewId) s.assignedId = null; });
+          });
         }
       });
-
-      renderVoyageScheduleTable();
-      renderPayrollTable();
-      renderFleetCrewHoursTable();
-      renderCrewCalendar();
-      saveSystemState();
-      const actionLabel = action === 'suspend' ? '宣告海象停航' : '恢復正常開航';
-      const routeLabel = document.getElementById('weather-route-select')?.selectedOptions?.[0]?.textContent || routeSel;
-      recordSystemAudit('船舶與航班', actionLabel, `於 ${currentScheduleDate} 將「${routeLabel}」共 ${count} 班次設為「${actionLabel}」。`);
-      showToast(`已${actionLabel}`, `已更新 ${currentScheduleDate}「${routeLabel}」共 ${count} 班次，並同步港內待機時數與薪資津貼。`);
     }
 
-    function closeSwapModal() {
-      document.getElementById('swap-modal')?.classList.add('hidden');
-      pendingSwapContext = null;
-    }
-
-    function cancelCrewAssignmentAction() {
-      closeSwapModal();
-    }
-
-    function dismissComplianceAlert() {
-      document.getElementById('compliance-popup-modal')?.classList.add('hidden');
-    }
-
-    // Core UI & scheduling state variables
-    let currentScheduleDate = getTodayDateStr();
-    let currentVoyageRouteFilter = 'all';
-    let currentVesselId = null;
-    let selectedTimeSlotKey = 'all';
-    let fleetMatrixMonth = getTodayDateStr().slice(0, 7);
-    let fleetLeaveCalMonth = getTodayDateStr().slice(0, 7);
-    let selectedFleetLeaveCalDate = getTodayDateStr();
-    let hrPayrollMonth = getTodayDateStr().slice(0, 7);
-    let crewCalMonth = getTodayDateStr().slice(0, 7);
-    let currentCrewPortalId = null;
-    let currentAdminTab = 'vessels';
-    let currentAdminCrewFilter = 'all';
-    let currentAdminCertCategory = 'crew';
-    let currentAdminCertFilter = 'all';
-    let adminEditingVesselId = null;
-    let currentCertCategory = 'crew';
-    let currentCertFilter = 'all';
-    let vesselCertBlockEnabled = false;
-    let pendingSwapContext = null;
-    let pendingPopupConfirmCallback = null;
-    const reliefAuditLogs = [];
-
-    // Core scheduling state caches & helpers
-    const voyagesByDate = typeof window.voyagesByDate === 'object' ? window.voyagesByDate : {};
-    const schedulesByDate = typeof window.schedulesByDate === 'object' ? window.schedulesByDate : {};
-
-    function cloneSlots(slots) {
-      return (Array.isArray(slots) ? slots : []).map(s => ({ ...s }));
-    }
-
-    function getVoyagesForDate(dateStr) {
-      const ds = dateStr || (typeof currentScheduleDate !== 'undefined' ? currentScheduleDate : '2026-12-14');
-      if (!voyagesByDate[ds]) {
-        voyagesByDate[ds] = (typeof dailyVoyagesData !== 'undefined' ? dailyVoyagesData : [])
-          .filter(v => !v.effectiveFromDate || v.effectiveFromDate <= ds)
-          .map(v => ({ ...v, date: ds }));
-      }
-      return voyagesByDate[ds];
-    }
-
-    function getSlotsForVesselOnDate(vesselId, dateStr) {
-      const ds = dateStr || (typeof currentScheduleDate !== 'undefined' ? currentScheduleDate : '2026-12-14');
-      if (!schedulesByDate[ds]) schedulesByDate[ds] = {};
-      if (!schedulesByDate[ds][vesselId]) {
-        const v = (typeof vesselsData !== 'undefined' && vesselsData[vesselId]) ? vesselsData[vesselId] : null;
-        schedulesByDate[ds][vesselId] = {
-          slots: cloneSlots(v?.slots),
-          eveningSlots: cloneSlots(v?.eveningSlots),
-          voyageOverrides: {}
-        };
-      }
-      return schedulesByDate[ds][vesselId];
-    }
-
-    function ensureDateScheduleInitialized(dateStr) {
-      const ds = dateStr || '2026-12-14';
-      getVoyagesForDate(ds);
-      if (!schedulesByDate[ds]) schedulesByDate[ds] = {};
-      Object.keys(typeof vesselsData !== 'undefined' ? vesselsData : {}).forEach(vid => {
-        getSlotsForVesselOnDate(vid, ds);
-      });
-    }
-
-    function getDaysInPayrollMonth(monthStr) {
-      const parts = String(monthStr || '2026-12').split('-');
-      const year = parseInt(parts[0], 10) || 2026;
-      const month = parseInt(parts[1], 10) || 12;
-      return new Date(year, month, 0).getDate();
-    }
-
-    function formatPayrollMonthLabel(monthStr) {
-      const parts = String(monthStr || '2026-12').split('-');
-      const year = parts[0] || '2026';
-      const month = String(parseInt(parts[1], 10) || 12).padStart(2, '0');
-      return `${year}年${month}月`;
-    }
-
-    function updateTopKpis() {
-      const allVessels = Object.values(vesselsData).filter(v => v.active !== false);
-      const totalCapacity = allVessels.reduce((sum, v) => sum + (Number(v.capacity) || 0), 0);
-      const domesticCount = crewDatabase.filter(c => c.active !== false && !c.fixedVessel).length;
-      const foreignCount = crewDatabase.filter(c => c.active !== false && Boolean(c.fixedVessel)).length;
-      const vCertWarn = vesselCertificates.filter(c => c.status !== 'valid').length;
-      const cCertWarn = crewCertificates.filter(c => c.status !== 'valid').length;
-      const pendingLeaves = leaveRequests.filter(r => r.status === 'pending').length;
-
-      const setTxt = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-      setTxt('kpi-vessel-count', `${allVessels.length} 艘`);
-      setTxt('kpi-net-capacity-badge', `乘客定額 ${totalCapacity.toLocaleString()} 人`);
-      setTxt('kpi-crew-count', `${domesticCount + foreignCount} 人`);
-      setTxt('kpi-crew-sub-badge', `本國 ${domesticCount} · 外籍 ${foreignCount}`);
-      setTxt('kpi-vessel-cert-warn', `${vCertWarn} 件`);
-      setTxt('kpi-crew-cert-warn', `${cCertWarn} 件`);
-      setTxt('kpi-pending-leaves', `${pendingLeaves} 筆`);
-    }
-
-    // =====================================================================
-    // INITIALIZATION ON PAGE LOAD
-    // =====================================================================
-    function getDynamicAttendanceForPayroll(rec, monthStr) {
-      const mStr = monthStr || hrPayrollMonth || '2026-12';
-      const daysInMonth = getDaysInPayrollMonth(mStr);
-      const crew = crewDatabase.find(c => c.id === rec.id);
-      let workDays = 0;
-      let leaveDays = 0;
-      let sailingHours = 0;
-      let standbyHours = 0;
-      const vesselSet = new Set();
-
-      for (let d = 1; d <= daysInMonth; d++) {
-        const ds = `${mStr}-${String(d).padStart(2, '0')}`;
-        if (crew && isCrewRestingAnyTypeOnDate(crew, ds)) {
-          leaveDays++;
-          continue;
+    function findCrewCrossVesselConflict(crewId, dateStr, targetVesselId, targetVoyageId = null) {
+      for (const v of Object.values(vesselsData)) {
+        if (v.active === false || v.id === targetVesselId) continue;
+        const sched = getSlotsForVesselOnDate(v.id, dateStr);
+        if ((sched.slots || []).some(s => s.assignedId === crewId)) {
+          return { vesselId: v.id, vesselName: v.name.split(' ')[0], detail: `已排定於「${v.name.split(' ')[0]}」標準班組執勤` };
         }
-        let assignedOnDay = false;
-        let hasWeatherSuspend = false;
-        let hasActiveVoyage = false;
-        Object.values(vesselsData).forEach(v => {
-          if (v.active === false) return;
-          const sched = getSlotsForVesselOnDate(v.id, ds);
-          const allSlots = [...(sched.slots || []), ...(sched.eveningSlots || [])];
-          if (sched.voyageOverrides) {
-            Object.values(sched.voyageOverrides).forEach(arr => allSlots.push(...(arr || [])));
-          }
-          if (allSlots.some(s => s.assignedId === rec.id)) {
-            assignedOnDay = true;
-            vesselSet.add(v.name.split(' ')[0]);
-            const vVoys = getVoyagesForDate(ds).filter(voy => voy.vesselId === v.id && voy.status !== 'suspended');
-            if (vVoys.some(voy => voy.status === 'scheduled')) hasActiveVoyage = true;
-            if (vVoys.some(voy => voy.status === 'weather_suspended')) hasWeatherSuspend = true;
-          }
-        });
-
-        if (assignedOnDay) {
-          workDays++;
-          const dailyH = Number(payrollParams.dailySailingHours) || 6.5;
-          if (hasActiveVoyage) {
-            sailingHours += dailyH;
-          } else if (hasWeatherSuspend) {
-            standbyHours += dailyH;
-          } else {
-            standbyHours += dailyH;
+        if (sched.voyageOverrides) {
+          for (const [vid, arr] of Object.entries(sched.voyageOverrides)) {
+            if ((arr || []).some(s => s.assignedId === crewId)) {
+              return { vesselId: v.id, vesselName: v.name.split(' ')[0], detail: `已排定於「${v.name.split(' ')[0]}」班次 ${vid} 執勤` };
+            }
           }
         }
       }
-
-      return {
-        workDays,
-        leaveDays,
-        regularHours: workDays * 8,
-        sailingHours: Math.round(sailingHours * 10) / 10,
-        standbyHours: Math.round(standbyHours * 10) / 10,
-        activeVesselNames: vesselSet.size > 0 ? Array.from(vesselSet).join('、') : (rec.vessel || '尚未排班')
-      };
-    }
-
-    function calculateCrewPay(rec, monthStr) {
-      const att = getDynamicAttendanceForPayroll(rec, monthStr);
-      const baseSalary = Number(rec.baseSalary) || 0;
-      const positionAllowance = Number(rec.customPositionAllowance) || 0;
-      const hourlyRate = Number(rec.customHourlyRate) || 135;
-      const standbyRatio = Number(payrollParams.standbyRatio) || 0.5;
-      const otMult = Number(payrollParams.overtimeMultiplier) || 1.34;
-      const effectiveOtHours = Number(rec.overtimeHours) || 0;
-
-      const sailingAllowance = Math.round(att.sailingHours * hourlyRate);
-      const standbyAllowance = Math.round(att.standbyHours * hourlyRate * standbyRatio);
-      const voyageAllowance = sailingAllowance + standbyAllowance;
-      const overtimePay = Math.round((baseSalary / 240) * otMult * effectiveOtHours);
-      const totalAllowances = voyageAllowance + positionAllowance;
-      const deductions = Number(rec.deductions) || estimateLaborHealthDeduction(baseSalary);
-      const grossPay = baseSalary + totalAllowances + overtimePay;
-      const netPay = Math.max(0, grossPay - deductions);
-
-      return {
-        activeRank: rec.rank,
-        activeVesselNames: att.activeVesselNames,
-        workDays: att.workDays,
-        leaveDays: att.leaveDays,
-        regularHours: att.regularHours,
-        effectiveOtHours,
-        sailingHours: att.sailingHours,
-        standbyHours: att.standbyHours,
-        baseSalary,
-        positionAllowance,
-        sailingAllowance,
-        standbyAllowance,
-        voyageAllowance,
-        overtimePay,
-        totalAllowances,
-        deductions,
-        grossPay,
-        netPay
-      };
+      return null;
     }
 
     function switchFleetTab(tab) {
@@ -6018,7 +5402,7 @@
         }
       });
       if (tab === 'voyages') renderVoyageScheduleTable();
-      if (tab === 'scheduling') renderFleetOverviewMatrix();
+      if (tab === 'scheduling') renderSchedulingView();
       if (tab === 'certs') renderCertTable();
       if (tab === 'leaves') renderManagerLeaveList();
       if (tab === 'leave-overview') renderFleetLeaveOverviewCalendar();
@@ -6027,420 +5411,467 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    function isCrewOnLeaveOnDate(crew, dateStr) {
-      if (!crew) return false;
-      if (Array.isArray(crew.onLeaveDates) && crew.onLeaveDates.includes(dateStr)) return true;
-      return leaveRequests.some(r => r.crewName === crew.name && r.date === dateStr && r.status === 'approved');
-    }
-
-    function getReservedMandatoryRestDatesForCrew(crew, monthStr) {
-      if (!crew || crew.fixedVessel) return [];
-      const mStr = monthStr || '2026-12';
-      const daysInMonth = getDaysInPayrollMonth(mStr);
-      const peers = crewDatabase.filter(c => c.active !== false && !c.fixedVessel && c.rank === crew.rank);
-      const peerCount = Math.max(1, peers.length);
-      const peerIdx = Math.max(0, peers.findIndex(c => c.id === crew.id));
-      const reserved = [];
-      // 依同職務總人數動態錯峰分散，避免同職務集中於同一天休假
-      const stride = Math.max(1, Math.floor(daysInMonth / 8));
-      const phaseOffset = Math.floor((peerIdx * daysInMonth) / peerCount);
-      for (let i = 0; i < 8; i++) {
-        let dayNum = ((phaseOffset + i * stride) % daysInMonth) + 1;
-        let ds = `${mStr}-${String(dayNum).padStart(2, '0')}`;
-        // 若與自己已選定的日期重複，順延至下一個未選日期
-        let guard = 0;
-        while (reserved.includes(ds) && guard < daysInMonth) {
-          dayNum = (dayNum % daysInMonth) + 1;
-          ds = `${mStr}-${String(dayNum).padStart(2, '0')}`;
-          guard++;
-        }
-        if (!Array.isArray(crew.swappedWorkingDates) || !crew.swappedWorkingDates.includes(ds)) {
-          reserved.push(ds);
-        }
-      }
-      return reserved;
-    }
-
-    function isCrewRestingAnyTypeOnDate(crew, dateStr) {
-      if (!crew || !dateStr) return false;
-      if (Array.isArray(crew.swappedWorkingDates) && crew.swappedWorkingDates.includes(dateStr)) return false;
-      if (isCrewOnLeaveOnDate(crew, dateStr)) return true;
-      const monthStr = dateStr.slice(0, 7);
-      return getReservedMandatoryRestDatesForCrew(crew, monthStr).includes(dateStr);
-    }
-
-    function removeCrewFromScheduleOnDate(crewId, dateStr) {
-      if (!crewId || !dateStr) return;
-      const daySched = schedulesByDate[dateStr];
-      if (!daySched) return;
-      Object.values(daySched).forEach(sObj => {
-        (sObj.slots || []).forEach(s => { if (s.assignedId === crewId) s.assignedId = null; });
-        (sObj.eveningSlots || []).forEach(s => { if (s.assignedId === crewId) s.assignedId = null; });
-        if (sObj.voyageOverrides) {
-          Object.values(sObj.voyageOverrides).forEach(arr => {
-            (arr || []).forEach(s => { if (s.assignedId === crewId) s.assignedId = null; });
-          });
+    function applyRouteWeatherAction(action) {
+      const route = document.getElementById('weather-route-select')?.value || 'all';
+      const voyages = getVoyagesForDate(currentScheduleDate);
+      let count = 0;
+      voyages.forEach(v => {
+        if (route === 'all' || v.route === route) {
+          v.status = action === 'suspend' ? 'weather_suspended' : 'scheduled';
+          count++;
         }
       });
+      saveSystemState();
+      renderVoyageScheduleTable();
+      renderPayrollTable();
+      renderFleetCrewHoursTable();
+      renderCrewCalendar();
+      recordSystemAudit('船舶與航班', action === 'suspend' ? '宣告海象停航' : '恢復開航', `${currentScheduleDate} 航線「${route}」共 ${count} 筆班次已${action === 'suspend' ? '停航' : '復航'}。`);
+      showToast(action === 'suspend' ? '已宣告海象停航' : '已恢復開航', `共更新 ${count} 筆航班狀態。`);
     }
 
-    function findCrewCrossVesselConflict(crewId, dateStr, excludeVesselId = null, excludeVoyageId = null) {
-      if (!crewId || !dateStr) return null;
-      const daySched = schedulesByDate[dateStr];
-      if (!daySched) return null;
+    function switchFleetMatrixMonth(monthStr) {
+      fleetMatrixMonth = monthStr;
+      const lbl = document.getElementById('fleet-overview-month-label');
+      if (lbl) lbl.textContent = formatPayrollMonthLabel(monthStr);
+      ['2026-12', '2027-01'].forEach(m => {
+        const btn = document.getElementById(`fmatrix-btn-${m}`);
+        if (!btn) return;
+        btn.className = m === monthStr
+          ? 'px-3 py-1 rounded-lg font-bold bg-white text-navy-900 shadow-2xs'
+          : 'px-3 py-1 rounded-lg font-semibold text-slate-600';
+      });
+      renderFleetOverviewMatrix();
+    }
 
-      for (const [vid, sObj] of Object.entries(daySched)) {
-        if (excludeVesselId && vid === excludeVesselId) continue;
-        const vObj = vesselsData[vid];
-        if (!vObj || vObj.active === false) continue;
-        const vesselName = (vObj.name || vid).split(' ')[0];
+    function renderFleetOverviewMatrix() {
+      const thead = document.getElementById('fleet-overview-thead');
+      const tbody = document.getElementById('fleet-overview-tbody');
+      if (!thead || !tbody) return;
+      const monthStr = fleetMatrixMonth || '2026-12';
+      const days = getDaysInPayrollMonth(monthStr);
+      const filter = document.getElementById('fleet-overview-filter')?.value || 'all';
 
-        const baseSlots = sObj.slots || [];
-        if (baseSlots.some(s => s.assignedId === crewId)) {
-          return {
-            vesselId: vid,
-            vesselName,
-            detail: `已於「${vesselName}」排定執勤班次`
-          };
+      let thHtml = `<tr class="bg-slate-50 text-slate-600 text-[11px] border-b border-slate-200"><th class="py-2.5 px-3 sticky left-0 bg-slate-50 z-10 min-w-[130px]">船舶 / 配置員額</th>`;
+      for (let d = 1; d <= days; d++) {
+        thHtml += `<th class="py-2 px-1 text-center min-w-[34px]">${d}</th>`;
+      }
+      thHtml += `</tr>`;
+      thead.innerHTML = thHtml;
+
+      const vessels = Object.values(vesselsData).filter(v => v.active !== false);
+      if (vessels.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${days + 1}" class="py-8 text-center text-xs text-slate-400">尚未建立營運中船舶，請先至「系統管理端」新增或匯入船舶。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = vessels.map(v => {
+        let cells = '';
+        let hasIssue = false;
+        let hasVoyage = false;
+        for (let d = 1; d <= days; d++) {
+          const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
+          const sched = getSlotsForVesselOnDate(v.id, ds);
+          const req = (sched.slots || []).length;
+          const assigned = (sched.slots || []).filter(s => s.assignedId).length;
+          const voyCount = getVoyagesForDate(ds).filter(vy => vy.vesselId === v.id && vy.status === 'scheduled').length;
+          if (voyCount > 0) hasVoyage = true;
+          if (req > 0 && assigned < req) hasIssue = true;
+          const tone = req === 0
+            ? 'bg-slate-50 text-slate-300'
+            : (assigned >= req ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold' : 'bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold');
+          cells += `<td onclick="openFleetCellDrawer('${v.id}', '${ds}')" class="py-2 px-0.5 text-center border-l border-slate-100 cursor-pointer ${tone}" title="${v.name} ${ds}: ${assigned}/${req}員">${req === 0 ? '-' : `${assigned}/${req}`}</td>`;
         }
+        if (filter === 'active' && !hasVoyage) return '';
+        if (filter === 'issue' && !hasIssue) return '';
+        return `<tr class="hover:bg-slate-50/70"><td class="py-2.5 px-3 sticky left-0 bg-white font-bold text-navy-900 border-r border-slate-200 whitespace-nowrap">${v.name.split(' ')[0]} <span class="text-[10px] text-slate-400">(${(v.slots || []).length}員)</span></td>${cells}</tr>`;
+      }).join('');
+    }
 
-        if (sObj.voyageOverrides) {
-          for (const [voyId, arr] of Object.entries(sObj.voyageOverrides)) {
-            if (excludeVoyageId && voyId === excludeVoyageId) continue;
-            if ((arr || []).some(s => s.assignedId === crewId)) {
-              return {
-                vesselId: vid,
-                vesselName,
-                voyageId: voyId,
-                detail: `已於「${vesselName}」班次 ${voyId} 排定執勤`
-              };
+    function runMonthlyAutoSchedule(scope = 'all') {
+      const monthStr = fleetMatrixMonth || '2026-12';
+      const days = getDaysInPayrollMonth(monthStr);
+      const vessels = Object.values(vesselsData).filter(v => v.active !== false);
+      if (vessels.length === 0 || crewDatabase.length === 0) {
+        showCompliancePopupModal('無法自動排班', '請先建立至少一艘船舶與船員資料後再執行自動排班。');
+        return;
+      }
+      let filledTotal = 0;
+      for (let d = 1; d <= days; d++) {
+        const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
+        const usedToday = new Set();
+        vessels.forEach(v => {
+          const sched = getSlotsForVesselOnDate(v.id, ds);
+          (sched.slots || []).forEach(s => { if (s.assignedId) usedToday.add(s.assignedId); });
+        });
+        vessels.forEach(v => {
+          const sched = getSlotsForVesselOnDate(v.id, ds);
+          (sched.slots || []).forEach(slot => {
+            if (slot.assignedId) return;
+            const pool = crewDatabase.filter(c =>
+              c.active !== false &&
+              !usedToday.has(c.id) &&
+              !isCrewRestingAnyTypeOnDate(c, ds) &&
+              (!c.fixedVessel || c.fixedVessel === v.id) &&
+              isCrewRankCompatible(c.rank, slot.role)
+            ).sort((a, b) => {
+              const aFix = a.fixedVessel === v.id ? 0 : 1;
+              const bFix = b.fixedVessel === v.id ? 0 : 1;
+              if (aFix !== bFix) return aFix - bFix;
+              const aExact = a.rank === slot.role ? 0 : 1;
+              const bExact = b.rank === slot.role ? 0 : 1;
+              return aExact - bExact;
+            });
+            if (pool.length > 0) {
+              slot.assignedId = pool[0].id;
+              usedToday.add(pool[0].id);
+              filledTotal++;
             }
-          }
-        }
+          });
+        });
       }
-      return null;
+      saveSystemState();
+      renderFleetOverviewMatrix();
+      renderIdleCrewPanel();
+      renderVoyageScheduleTable();
+      renderPayrollTable();
+      renderCrewCalendar();
+      recordSystemAudit('排班與調代班', '整月自動排班', `完成 ${formatPayrollMonthLabel(monthStr)} 自動排班，共補齊 ${filledTotal} 個班位。`);
+      showToast('整月自動排班完成', `已為 ${formatPayrollMonthLabel(monthStr)} 補齊 ${filledTotal} 個班位（外籍優先 + 向下替補）。`);
     }
 
-    let currentPreviewReportNum = null;
-    let currentPreviewExportData = null;
-
-    function buildReportDataset(reportNum, monthStr) {
-      const mStr = monthStr || hrPayrollMonth || '2026-12';
-      const label = formatPayrollMonthLabel(mStr);
-      const rep = monthlyReportsList.find(r => r.num === reportNum) || monthlyReportsList[0];
-
-      if (reportNum === 1) {
-        const headers = ['員工編號', '姓名', '職務', '海員類別', '基本薪資', '職務加給', '航行/待機津貼', '加班費', '勞健保扣款', '實發淨額'];
-        const rows = payrollRecords.map(rec => {
-          const c = calculateCrewPay(rec, mStr);
-          return [rec.id, rec.name, c.activeRank, rec.isOfficer ? '甲級' : '乙級/事務', c.baseSalary, c.positionAllowance, c.voyageAllowance, c.overtimePay, -c.deductions, c.netPay];
-        });
-        return { title: `#1 ${rep.title}`, desc: `${label} — ${rep.desc}`, headers, rows, moneyCols: [4, 5, 6, 7, 8, 9] };
-      }
-
-      if (reportNum === 2) {
-        const headers = ['員工編號', '姓名', '職務', '執勤船舶', '在船天數', '休假天數', '正常工時 (h)', '加班工時 (h)', '工時合計 (h)', '合規狀態'];
-        const rows = payrollRecords.map(rec => {
-          const c = calculateCrewPay(rec, mStr);
-          const status = c.effectiveOtHours >= 10 ? '留意加班偏高' : '正常合規';
-          return [rec.id, rec.name, c.activeRank, c.activeVesselNames, c.workDays, c.leaveDays, c.regularHours, c.effectiveOtHours, c.regularHours + c.effectiveOtHours, status];
-        });
-        return { title: `#2 ${rep.title}`, desc: `${label} — ${rep.desc}`, headers, rows, moneyCols: [] };
-      }
-
-      if (reportNum === 3) {
-        const headers = ['姓名', '職務', '個人航行時薪', '實際航行時數 (h)', '航行津貼', '港內待機時數 (h)', '待機折算率', '待機津貼', '航行/待機合計'];
-        const ratioPct = `${Math.round((Number(payrollParams.standbyRatio) || 0.5) * 100)}%`;
-        const rows = payrollRecords.map(rec => {
-          const c = calculateCrewPay(rec, mStr);
-          return [rec.name, c.activeRank, Number(rec.customHourlyRate) || 135, c.sailingHours, c.sailingAllowance, c.standbyHours, ratioPct, c.standbyAllowance, c.voyageAllowance];
-        });
-        return { title: `#3 ${rep.title}`, desc: `${label} — ${rep.desc}`, headers, rows, moneyCols: [2, 4, 7, 8] };
-      }
-
-      if (reportNum === 4) {
-        const headers = ['員工編號', '姓名', '職務', '月基本薪資', '勞健保估算自付額', '目前系統設定扣款', '應發總額', '實發淨額'];
-        const rows = payrollRecords.map(rec => {
-          const c = calculateCrewPay(rec, mStr);
-          const est = estimateLaborHealthDeduction(c.baseSalary);
-          return [rec.id, rec.name, c.activeRank, c.baseSalary, est, c.deductions, c.grossPay, c.netPay];
-        });
-        return { title: `#4 ${rep.title}`, desc: `${label} — ${rep.desc}`, headers, rows, moneyCols: [3, 4, 5, 6, 7] };
-      }
-
-      if (reportNum === 5) {
-        const officers = payrollRecords.filter(r => r.isOfficer);
-        const ratings = payrollRecords.filter(r => !r.isOfficer);
-        const sumGroup = (arr) => arr.reduce((acc, rec) => {
-          const c = calculateCrewPay(rec, mStr);
-          acc.base += c.baseSalary; acc.allow += c.totalAllowances; acc.ot += c.overtimePay; acc.ded += c.deductions; acc.net += c.netPay;
-          return acc;
-        }, { base: 0, allow: 0, ot: 0, ded: 0, net: 0 });
-        const oSum = sumGroup(officers);
-        const rSum = sumGroup(ratings);
-        const totalNet = oSum.net + rSum.net || 1;
-        const headers = ['海員類別', '人數', '基本薪資小計', '津貼加給小計', '加班費小計', '扣款小計', '實發淨額', '薪資佔比'];
-        const rows = [
-          ['甲級海員 (船長/大副/輪機/管輪)', officers.length, oSum.base, oSum.allow, oSum.ot, -oSum.ded, oSum.net, `${Math.round((oSum.net / totalNet) * 100)}%`],
-          ['乙級 / 事務人員 (水手/乙級/乘務)', ratings.length, rSum.base, rSum.allow, rSum.ot, -rSum.ded, rSum.net, `${Math.round((rSum.net / totalNet) * 100)}%`],
-          ['全船隊合計', payrollRecords.length, oSum.base + rSum.base, oSum.allow + rSum.allow, oSum.ot + rSum.ot, -(oSum.ded + rSum.ded), oSum.net + rSum.net, '100%']
-        ];
-        return { title: `#5 ${rep.title}`, desc: `${label} — ${rep.desc}`, headers, rows, moneyCols: [2, 3, 4, 5, 6] };
-      }
-
-      if (reportNum === 6) {
-        const headers = ['船舶名稱', '船型', '乘客定額', '安全配置員額', '預估月人事成本', '營運狀態'];
-        const avgCostByRole = {};
-        Object.entries(rankSalaryConfig).forEach(([rk, cfg]) => { avgCostByRole[rk] = cfg.base + cfg.fixedAllowance; });
-        const rows = Object.values(vesselsData).map(v => {
-          const slotCost = (v.slots || []).reduce((s, sl) => s + (avgCostByRole[sl.role] || 60000), 0);
-          return [v.name, v.type || '-', v.capacity || 0, (v.slots || []).length, slotCost, v.active === false ? '停用' : '營運中'];
-        });
-        return { title: `#6 ${rep.title}`, desc: `${label} — 依各船最低安全配置員額與職位基準估算`, headers, rows, moneyCols: [4] };
-      }
-
-      if (reportNum === 7) {
-        const headers = ['姓名', '職務', '配置類別', '系統預留例假 (天)', '自選假總額', '已核准自選', '審核中', '剩餘可自選額度'];
-        const rows = crewDatabase.map(crew => {
-          const q = getCrewMonthlyRestQuotaStatus(crew, mStr);
-          return [crew.name, crew.rank, crew.fixedVessel ? '外籍固定船配置' : '本國籍輪調', q.reservedRestDays, q.selfSelectableQuota, q.approvedCount, q.pendingCount, q.remainingSelfQuota];
-        });
-        return { title: `#7 ${rep.title}`, desc: `${label} — ${rep.desc}`, headers, rows, moneyCols: [] };
-      }
-
-      if (reportNum === 8) {
-        const headers = ['持有人', '證書名稱', '證書編號', '核發日期', '有效期限', '剩餘天數', '狀態'];
-        const rows = crewCertificates.map(c => [
-          c.owner, c.certName, c.certNo, c.issueDate, c.expiryDate, c.daysLeft,
-          c.status === 'expired' ? '已過期' : (c.status === 'valid' ? '有效' : `${c.status}天內到期`)
-        ]);
-        return { title: `#8 ${rep.title}`, desc: `${label} — ${rep.desc}`, headers, rows, moneyCols: [] };
-      }
-
-      if (reportNum === 9) {
-        const headers = ['船舶名稱', '證照名稱', '證照編號', '核發日期', '有效期限', '剩餘天數', '狀態'];
-        const rows = vesselCertificates.map(c => [
-          c.owner, c.certName, c.certNo, c.issueDate, c.expiryDate, c.daysLeft,
-          c.status === 'expired' ? '已過期' : (c.status === 'valid' ? '有效' : `${c.status}天內到期`)
-        ]);
-        return { title: `#9 ${rep.title}`, desc: `${label} — ${rep.desc}`, headers, rows, moneyCols: [] };
-      }
-
-      if (reportNum === 10) {
-        const headers = ['時間戳記', '操作人員', '功能模組', '操作動作', '異動明細內容'];
-        const rows = systemAuditLogs
-          .filter(l => l.moduleName.includes('排班') || l.action.includes('調班') || l.action.includes('代班') || l.action.includes('指派'))
-          .map(l => [l.ts, l.operator, l.moduleName, l.action, l.detail]);
-        if (rows.length === 0 && reliefAuditLogs.length > 0) {
-          reliefAuditLogs.forEach(line => rows.push([label, '系統紀錄', '調代班', '異動紀錄', line]));
-        }
-        return { title: `#10 ${rep.title}`, desc: `${label} — ${rep.desc}`, headers, rows, moneyCols: [] };
-      }
-
-      // #11 會計傳票薪資分錄匯出檔
-      const total = payrollRecords.reduce((acc, rec) => {
-        const c = calculateCrewPay(rec, mStr);
-        acc.base += c.baseSalary; acc.allow += c.totalAllowances; acc.ot += c.overtimePay; acc.ded += c.deductions; acc.net += c.netPay;
-        return acc;
-      }, { base: 0, allow: 0, ot: 0, ded: 0, net: 0 });
-      const headers = ['會計科目代碼', '科目名稱', '借貸別', '借方金額', '貸方金額', '傳票摘要'];
-      const rows = [
-        ['6110', '薪資支出－船員基本薪資', '借', total.base, 0, `${label} 全船隊基本薪資`],
-        ['6112', '薪資支出－職務與航行待機津貼', '借', total.allow, 0, `${label} 航行/待機/職務加給`],
-        ['6114', '薪資支出－船員加班費', '借', total.ot, 0, `${label} 加班費支出`],
-        ['2145', '代收款－勞健保員工自付額', '貸', 0, total.ded, `${label} 員工自付代扣款`],
-        ['1112', '銀行存款－應付薪資淨額', '貸', 0, total.net, `${label} 實發薪資撥付`]
-      ];
-      return { title: `#11 ${rep.title}`, desc: `${label} — 借貸平衡檢核：借方 $${(total.base + total.allow + total.ot).toLocaleString()} / 貸方 $${(total.ded + total.net).toLocaleString()}`, headers, rows, moneyCols: [3, 4] };
+    function confirmRosterWrite() {
+      saveSystemState();
+      showToast('正式班表已寫入', `${formatPayrollMonthLabel(fleetMatrixMonth)} 班表已確認存檔並同步全站。`);
     }
 
-    function openReportPreview(reportNum) {
-      const monthStr = hrPayrollMonth || '2026-12';
-      const ds = buildReportDataset(reportNum, monthStr);
-      currentPreviewReportNum = reportNum;
-      currentPreviewExportData = ds;
+    function exportFleetScheduleExcel() {
+      if (typeof XLSX === 'undefined') return;
+      const monthStr = fleetMatrixMonth || '2026-12';
+      const days = getDaysInPayrollMonth(monthStr);
+      const header = ['船舶名稱', '安全配置員額'];
+      for (let d = 1; d <= days; d++) header.push(`${d}日`);
+      const rows = [header];
+      Object.values(vesselsData).filter(v => v.active !== false).forEach(v => {
+        const row = [v.name, (v.slots || []).length];
+        for (let d = 1; d <= days; d++) {
+          const ds = `${monthStr}-${String(d).padStart(2, '0')}`;
+          const sched = getSlotsForVesselOnDate(v.id, ds);
+          const names = (sched.slots || []).map(s => {
+            const c = crewDatabase.find(x => x.id === s.assignedId);
+            return c ? c.name : `缺(${s.role})`;
+          }).join('、');
+          row.push(names || '-');
+        }
+        rows.push(row);
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), '整月排班總覽');
+      XLSX.writeFile(wb, `南北海運_整月排班表_${monthStr}.xlsx`);
+      showToast('匯出成功', `已下載 ${monthStr} 整月排班表 Excel。`);
+    }
 
-      const titleEl = document.getElementById('preview-modal-title');
-      const bodyEl = document.getElementById('preview-modal-body');
-      if (titleEl) titleEl.textContent = `${ds.title}（${formatPayrollMonthLabel(monthStr)}）`;
-      if (bodyEl) {
-        const theadHtml = ds.headers.map((h, i) =>
-          `<th class="py-2.5 px-3 ${ds.moneyCols.includes(i) ? 'text-right' : 'text-left'} whitespace-nowrap">${h}</th>`
-        ).join('');
-        const tbodyHtml = ds.rows.length > 0
-          ? ds.rows.map(r => `
-              <tr class="border-b border-slate-100 hover:bg-slate-50">
-                ${r.map((val, i) => {
-                  const isMoney = ds.moneyCols.includes(i);
-                  const display = isMoney && typeof val === 'number'
-                    ? (val < 0 ? `-$${Math.abs(val).toLocaleString()}` : `$${val.toLocaleString()}`)
-                    : val;
-                  return `<td class="py-2 px-3 ${isMoney ? 'text-right font-mono' : ''} ${i === 0 ? 'font-bold text-navy-900' : 'text-slate-700'}">${display}</td>`;
-                }).join('')}
-              </tr>
-            `).join('')
-          : `<tr><td colspan="${ds.headers.length}" class="py-8 text-center text-xs text-slate-400">目前尚無對應資料可供顯示。</td></tr>`;
+    function openFleetCellDrawer(vesselId, dateStr) {
+      const v = vesselsData[vesselId];
+      if (!v) return;
+      currentVesselId = vesselId;
+      currentScheduleDate = dateStr;
+      selectedTimeSlotKey = 'all';
 
-        bodyEl.innerHTML = `
-          <p class="text-xs text-slate-500 mb-3">${ds.desc}</p>
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">${theadHtml}</tr>
-              </thead>
-              <tbody>${tbodyHtml}</tbody>
-            </table>
+      document.getElementById('fdrawer-date').textContent = dateStr;
+      document.getElementById('fdrawer-vessel').textContent = v.name;
+      const sched = getSlotsForVesselOnDate(vesselId, dateStr);
+      const slots = sched.slots || [];
+      document.getElementById('fdrawer-sub').textContent = `最低安全配置 ${slots.length} 員 · 已指派 ${slots.filter(s => s.assignedId).length} 員`;
+
+      const listEl = document.getElementById('fdrawer-slots-list');
+      if (listEl) {
+        listEl.innerHTML = slots.map((s, idx) => {
+          const c = crewDatabase.find(x => x.id === s.assignedId);
+          return `
+            <div class="p-3 rounded-xl border ${c ? 'border-slate-200 bg-white' : 'border-rose-200 bg-rose-50/60'} flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-slate-500">${s.dept || '部門'} · <span class="text-navy-900">${s.role}</span></div>
+                <div class="text-sm font-extrabold mt-0.5 ${c ? 'text-sky-800' : 'text-rose-600'}">${c ? `${c.name} (${c.rank})` : '待補 / 空缺'}</div>
+              </div>
+              <button type="button" onclick="openSwapModal(${idx})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-navy-900 hover:text-white text-xs font-bold transition-colors">${c ? '換人' : '指派'}</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('fleet-cell-drawer-backdrop')?.classList.remove('hidden');
+      const drawer = document.getElementById('fleet-cell-drawer');
+      if (drawer) drawer.classList.remove('translate-x-full');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeFleetCellDrawer() {
+      document.getElementById('fleet-cell-drawer-backdrop')?.classList.add('hidden');
+      document.getElementById('fleet-cell-drawer')?.classList.add('translate-x-full');
+    }
+
+    function autoFillFleetDrawerVessel() {
+      if (!currentVesselId || !currentScheduleDate) return;
+      const sched = getSlotsForVesselOnDate(currentVesselId, currentScheduleDate);
+      const usedToday = new Set();
+      Object.values(vesselsData).forEach(v => {
+        const sObj = getSlotsForVesselOnDate(v.id, currentScheduleDate);
+        (sObj.slots || []).forEach(sl => { if (sl.assignedId) usedToday.add(sl.assignedId); });
+      });
+      let filled = 0;
+      (sched.slots || []).forEach(slot => {
+        if (slot.assignedId) return;
+        const pool = crewDatabase.filter(c =>
+          c.active !== false &&
+          !usedToday.has(c.id) &&
+          !isCrewRestingAnyTypeOnDate(c, currentScheduleDate) &&
+          (!c.fixedVessel || c.fixedVessel === currentVesselId) &&
+          isCrewRankCompatible(c.rank, slot.role)
+        ).sort((a, b) => (a.rank === slot.role ? 0 : 1) - (b.rank === slot.role ? 0 : 1));
+        if (pool.length > 0) {
+          slot.assignedId = pool[0].id;
+          usedToday.add(pool[0].id);
+          filled++;
+        }
+      });
+      saveSystemState();
+      openFleetCellDrawer(currentVesselId, currentScheduleDate);
+      renderFleetOverviewMatrix();
+      renderIdleCrewPanel();
+      renderVoyageScheduleTable();
+      showToast('已自動補齊空缺', filled > 0 ? `成功補齊 ${filled} 個班位。` : '目前無其他可補齊之合規船員或已滿員。');
+    }
+
+    function switchFleetDirMode(mode) {
+      fleetDirMode = mode;
+      const bV = document.getElementById('fdir-btn-vessels');
+      const bC = document.getElementById('fdir-btn-crew');
+      const wV = document.getElementById('fleet-dir-vessels-wrap');
+      const wC = document.getElementById('fleet-dir-crew-wrap');
+      if (bV) bV.className = mode === 'vessels' ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-2xs' : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600';
+      if (bC) bC.className = mode === 'crew' ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-2xs' : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600';
+      if (wV) wV.classList.toggle('hidden', mode !== 'vessels');
+      if (wC) wC.classList.toggle('hidden', mode !== 'crew');
+      renderFleetDirectory();
+    }
+
+    function renderFleetDirectory() {
+      const vessels = Object.values(vesselsData);
+      const vc = document.getElementById('fdir-vessel-count');
+      const cc = document.getElementById('fdir-crew-count');
+      if (vc) vc.textContent = vessels.length;
+      if (cc) cc.textContent = crewDatabase.length;
+      const kw = (document.getElementById('fleet-dir-search')?.value || '').trim().toLowerCase();
+
+      const wV = document.getElementById('fleet-dir-vessels-wrap');
+      if (wV) {
+        const list = vessels.filter(v => !kw || `${v.name} ${v.imo} ${v.type}`.toLowerCase().includes(kw));
+        wV.innerHTML = list.length > 0 ? list.map(v => `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="font-extrabold text-navy-900">${v.name}</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${v.active === false ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}">${v.active === false ? '停用' : '營運中'}</span>
+            </div>
+            <div class="text-xs text-slate-500 font-mono">IMO: ${v.imo || '-'}</div>
+            <div class="text-xs text-slate-600">${v.type || '客輪'} · 定額 <strong>${v.capacity || 0}</strong> 人 · 安全配置 <strong>${(v.slots || []).length}</strong> 員</div>
           </div>
-        `;
+        `).join('') : '<div class="col-span-full py-8 text-center text-xs text-slate-400">尚無符合條件的船舶資料</div>';
       }
-      document.getElementById('preview-modal')?.classList.remove('hidden');
+
+      const tbody = document.getElementById('fleet-dir-crew-tbody');
+      if (tbody) {
+        const list = crewDatabase.filter(c => !kw || `${c.name} ${c.id} ${c.rank} ${c.certNo}`.toLowerCase().includes(kw));
+        tbody.innerHTML = list.length > 0 ? list.map(c => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4"><div class="font-bold text-navy-900">${c.name}</div><div class="text-xs text-slate-500">${c.id} · ${c.nationality}</div></td>
+            <td class="py-3 px-4"><div class="font-bold text-sky-800">${c.rank}</div><div class="text-xs text-slate-500">${c.level}</div></td>
+            <td class="py-3 px-4 text-xs">${c.fixedVessel ? `固定：${vesselsData[c.fixedVessel]?.name.split(' ')[0] || c.fixedVessel}` : '全隊輪調'}</td>
+            <td class="py-3 px-4 text-xs">${(c.eligibleVessels || []).length} 艘</td>
+            <td class="py-3 px-4 text-xs font-mono">${c.certNo} (${c.certExpiry})</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="openCrewEditModal('${c.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-700 text-xs font-bold">編輯</button>
+              <button type="button" onclick="deleteCrewMember('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold">刪除</button>
+            </td>
+          </tr>
+        `).join('') : '<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">尚無符合條件的船員資料</td></tr>';
+      }
+    }
+
+    function calculateCrewPay(rec, monthStr) {
+      const mStr = monthStr || hrPayrollMonth || '2026-12';
+      const daysInMonth = getDaysInPayrollMonth(mStr);
+      const crew = crewDatabase.find(c => c.id === rec.id);
+      let workDays = 0;
+      let leaveDays = 0;
+      const vesselSet = new Set();
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${mStr}-${String(d).padStart(2, '0')}`;
+        let worked = false;
+        Object.values(vesselsData).forEach(v => {
+          if (v.active === false) return;
+          const s = getSlotsForVesselOnDate(v.id, ds);
+          if ((s.slots || []).some(sl => sl.assignedId === rec.id)) {
+            worked = true;
+            vesselSet.add(v.name.split(' ')[0]);
+          }
+        });
+        if (worked) workDays++;
+        else if (crew && isCrewRestingAnyTypeOnDate(crew, ds)) leaveDays++;
+      }
+
+      const regularHours = workDays * 8;
+      const sailingHours = Math.round(workDays * (payrollParams.dailySailingHours || 6.5) * 10) / 10;
+      const standbyHours = Math.round(Math.max(0, regularHours - sailingHours) * 10) / 10;
+      const effectiveOtHours = Number(rec.overtimeHours || 0);
+      const baseSalary = Number(rec.baseSalary || 0);
+      const positionAllowance = Number(rec.customPositionAllowance || 0);
+      const hourlyRate = Number(rec.customHourlyRate || 135);
+      const voyageAllowance = Math.round(sailingHours * hourlyRate);
+      const standbyAllowance = Math.round(standbyHours * hourlyRate * (payrollParams.standbyRatio || 0.5));
+      const overtimePay = Math.round(effectiveOtHours * (baseSalary / 240) * (payrollParams.overtimeMultiplier || 1.34));
+      const deductions = Number(rec.deductions || 0);
+      const totalAllowances = voyageAllowance + standbyAllowance + positionAllowance;
+      const netPay = Math.max(0, baseSalary + totalAllowances + overtimePay - deductions);
+
+      return {
+        activeRank: rec.rank,
+        activeVesselNames: vesselSet.size > 0 ? Array.from(vesselSet).join('、') : (rec.vessel || '全船隊輪調'),
+        workDays,
+        leaveDays,
+        regularHours,
+        effectiveOtHours,
+        sailingHours,
+        standbyHours,
+        baseSalary,
+        positionAllowance,
+        voyageAllowance,
+        standbyAllowance,
+        totalAllowances,
+        overtimePay,
+        deductions,
+        netPay
+      };
     }
 
     function openCrewPayslipModal(crewId) {
       const rec = payrollRecords.find(r => r.id === crewId);
       if (!rec) return;
-      const monthStr = hrPayrollMonth || '2026-12';
-      const label = formatPayrollMonthLabel(monthStr);
-      const calc = calculateCrewPay(rec, monthStr);
-
-      currentPreviewReportNum = null;
-      currentPreviewExportData = {
-        title: `${rec.name}_個人薪資明細單`,
-        headers: ['薪資項目', '說明 / 時數', '金額 (NTD)'],
-        rows: [
-          ['基本薪資', `${calc.activeRank} · 在船 ${calc.workDays} 天 / 休假 ${calc.leaveDays} 天`, calc.baseSalary],
-          ['職務海勤加給', `依職務固定加給`, calc.positionAllowance],
-          ['實際航行津貼', `${calc.sailingHours} 小時 × $${Number(rec.customHourlyRate) || 135}/h`, calc.sailingAllowance],
-          ['港內待機津貼', `${calc.standbyHours} 小時 × ${Math.round((Number(payrollParams.standbyRatio) || 0.5) * 100)}%`, calc.standbyAllowance],
-          ['延長工時加班費', `${calc.effectiveOtHours} 小時 × ${Number(payrollParams.overtimeMultiplier) || 1.34}x`, calc.overtimePay],
-          ['應發總額', '各項薪資與津貼合計', calc.grossPay],
-          ['勞健保員工自付扣款', '依台灣勞動部級距估算 / 設定', -calc.deductions],
-          ['實發淨額', `${label} 匯入帳號金額`, calc.netPay]
-        ]
-      };
-
-      const titleEl = document.getElementById('preview-modal-title');
-      const bodyEl = document.getElementById('preview-modal-body');
-      if (titleEl) titleEl.textContent = `${label} 個人薪資單 — ${rec.name} (${calc.activeRank})`;
-      if (bodyEl) {
-        bodyEl.innerHTML = `
-          <div class="space-y-4 text-xs">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <div><span class="text-slate-400 block">姓名 / 編號</span><strong class="text-navy-900">${rec.name} (${rec.id})</strong></div>
-              <div><span class="text-slate-400 block">職務類別</span><strong class="text-sky-800">${calc.activeRank}</strong></div>
-              <div><span class="text-slate-400 block">執勤船舶</span><strong class="text-navy-900">${calc.activeVesselNames}</strong></div>
-              <div><span class="text-slate-400 block">出勤 / 休假</span><strong class="text-navy-900">${calc.workDays} 天 / ${calc.leaveDays} 天</strong></div>
-            </div>
-            <div class="overflow-x-auto border border-slate-200 rounded-xl">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
-                    <th class="py-2.5 px-4">薪資項目</th>
-                    <th class="py-2.5 px-4">計算說明 / 時數</th>
-                    <th class="py-2.5 px-4 text-right">金額 (NTD)</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                  <tr><td class="py-2.5 px-4 font-bold">基本薪資</td><td class="py-2.5 px-4 text-slate-500">月基本薪資</td><td class="py-2.5 px-4 text-right font-mono">$${calc.baseSalary.toLocaleString()}</td></tr>
-                  <tr><td class="py-2.5 px-4 font-bold">職務海勤加給</td><td class="py-2.5 px-4 text-slate-500">固定職務加給</td><td class="py-2.5 px-4 text-right font-mono">$${calc.positionAllowance.toLocaleString()}</td></tr>
-                  <tr><td class="py-2.5 px-4 font-bold">實際航行津貼</td><td class="py-2.5 px-4 text-slate-500">${calc.sailingHours} 小時</td><td class="py-2.5 px-4 text-right font-mono text-sky-700">$${calc.sailingAllowance.toLocaleString()}</td></tr>
-                  <tr><td class="py-2.5 px-4 font-bold">港內待機津貼</td><td class="py-2.5 px-4 text-slate-500">${calc.standbyHours} 小時 (折算 ${Math.round((Number(payrollParams.standbyRatio) || 0.5) * 100)}%)</td><td class="py-2.5 px-4 text-right font-mono text-amber-700">$${calc.standbyAllowance.toLocaleString()}</td></tr>
-                  <tr><td class="py-2.5 px-4 font-bold">延長工時加班費</td><td class="py-2.5 px-4 text-slate-500">${calc.effectiveOtHours} 小時 (${Number(payrollParams.overtimeMultiplier) || 1.34}x)</td><td class="py-2.5 px-4 text-right font-mono text-indigo-700">$${calc.overtimePay.toLocaleString()}</td></tr>
-                  <tr class="bg-slate-50"><td class="py-2.5 px-4 font-extrabold text-navy-900">應發總額</td><td class="py-2.5 px-4 text-slate-500">薪資與津貼合計</td><td class="py-2.5 px-4 text-right font-mono font-extrabold text-navy-900">$${calc.grossPay.toLocaleString()}</td></tr>
-                  <tr><td class="py-2.5 px-4 font-bold text-rose-600">勞健保員工自付扣款</td><td class="py-2.5 px-4 text-slate-500">代扣項目</td><td class="py-2.5 px-4 text-right font-mono text-rose-600">-$${calc.deductions.toLocaleString()}</td></tr>
-                  <tr class="bg-emerald-50"><td class="py-3 px-4 font-extrabold text-emerald-900 text-sm">實發淨額</td><td class="py-3 px-4 text-emerald-700 font-semibold">${label} 應匯入金額</td><td class="py-3 px-4 text-right font-mono font-extrabold text-emerald-800 text-base">$${calc.netPay.toLocaleString()}</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }
-      document.getElementById('preview-modal')?.classList.remove('hidden');
+      const calc = calculateCrewPay(rec, hrPayrollMonth);
+      document.getElementById('payslip-modal-title').textContent = `${rec.name} (${calc.activeRank}) — 個人薪資單`;
+      document.getElementById('payslip-modal-subtitle').textContent = `結算月份：${formatPayrollMonthLabel(hrPayrollMonth)} ｜ ${calc.activeVesselNames}`;
+      document.getElementById('payslip-modal-body').innerHTML = `
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between py-1.5 border-b border-slate-100"><span>在船 / 休假天數</span><strong class="font-mono">${calc.workDays} 天 / ${calc.leaveDays} 天</strong></div>
+          <div class="flex justify-between py-1.5 border-b border-slate-100"><span>基本薪資</span><strong class="font-mono">$${calc.baseSalary.toLocaleString()}</strong></div>
+          <div class="flex justify-between py-1.5 border-b border-slate-100"><span>職務海勤加給</span><strong class="font-mono">$${calc.positionAllowance.toLocaleString()}</strong></div>
+          <div class="flex justify-between py-1.5 border-b border-slate-100"><span>航行津貼 (${calc.sailingHours}h)</span><strong class="font-mono text-sky-700">$${calc.voyageAllowance.toLocaleString()}</strong></div>
+          <div class="flex justify-between py-1.5 border-b border-slate-100"><span>港內待命津貼 (${calc.standbyHours}h)</span><strong class="font-mono">$${calc.standbyAllowance.toLocaleString()}</strong></div>
+          <div class="flex justify-between py-1.5 border-b border-slate-100"><span>加班費 (${calc.effectiveOtHours}h)</span><strong class="font-mono text-indigo-700">$${calc.overtimePay.toLocaleString()}</strong></div>
+          <div class="flex justify-between py-1.5 border-b border-slate-100"><span>勞健保自付扣款</span><strong class="font-mono text-rose-600">-$${calc.deductions.toLocaleString()}</strong></div>
+          <div class="flex justify-between pt-2 text-sm font-extrabold text-emerald-700"><span>實發淨額</span><span class="font-mono">$${calc.netPay.toLocaleString()}</span></div>
+        </div>
+      `;
+      document.getElementById('payslip-modal')?.classList.remove('hidden');
     }
 
-    function closePreviewModal() {
-      document.getElementById('preview-modal')?.classList.add('hidden');
+    function openReportPreview(reportNum) {
+      currentPreviewReportNum = reportNum;
+      const rep = monthlyReportsList.find(r => r.num === reportNum) || monthlyReportsList[0];
+      document.getElementById('report-modal-title').textContent = `#${rep.num} ${rep.title}`;
+      document.getElementById('report-modal-subtitle').textContent = `結算月份：${formatPayrollMonthLabel(hrPayrollMonth)} ｜ 適用部門：${rep.dept}`;
+      const rowsHtml = payrollRecords.map(rec => {
+        const c = calculateCrewPay(rec, hrPayrollMonth);
+        return `<tr class="border-b border-slate-100 text-xs"><td class="py-2 px-3 font-bold">${rec.name} (${c.activeRank})</td><td class="py-2 px-3">${c.workDays}天/${c.leaveDays}休</td><td class="py-2 px-3 text-right font-mono">$${c.baseSalary.toLocaleString()}</td><td class="py-2 px-3 text-right font-mono">$${c.totalAllowances.toLocaleString()}</td><td class="py-2 px-3 text-right font-mono font-bold text-emerald-700">$${c.netPay.toLocaleString()}</td></tr>`;
+      }).join('') || '<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">尚無報表資料</td></tr>';
+      document.getElementById('report-modal-body').innerHTML = `
+        <table class="w-full text-left border-collapse">
+          <thead><tr class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200"><th class="py-2 px-3">船員 / 職務</th><th class="py-2 px-3">出勤/休假</th><th class="py-2 px-3 text-right">基本薪資</th><th class="py-2 px-3 text-right">津貼合計</th><th class="py-2 px-3 text-right">實發淨額</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+      document.getElementById('report-preview-modal')?.classList.remove('hidden');
     }
 
-    function triggerSimulatedDownload() {
-      if (currentPreviewExportData && typeof XLSX !== 'undefined') {
-        const aoa = [currentPreviewExportData.headers, ...currentPreviewExportData.rows];
-        const wb = XLSX.utils.book_new();
-        const safeName = currentPreviewExportData.title.replace(/[\\\/\?\*\[\]\:]/g, '_').slice(0, 28);
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), safeName);
-        XLSX.writeFile(wb, `南北海運_${safeName}_${hrPayrollMonth || '2026-12'}.xlsx`);
-        showToast('Excel 匯出成功', `已下載「南北海運_${safeName}_${hrPayrollMonth || '2026-12'}.xlsx」。`);
-      } else {
-        showToast('已觸發 Excel 匯出', '報表資料已準備完成並開始下載。');
-      }
-      closePreviewModal();
+    function exportCurrentReportExcel() {
+      if (typeof XLSX === 'undefined') return;
+      const rep = monthlyReportsList.find(r => r.num === currentPreviewReportNum) || monthlyReportsList[0];
+      const rows = [['船員', '職務', '在船天數', '休假天數', '基本薪資', '津貼合計', '加班費', '勞健保扣款', '實發淨額']];
+      payrollRecords.forEach(rec => {
+        const c = calculateCrewPay(rec, hrPayrollMonth);
+        rows.push([rec.name, c.activeRank, c.workDays, c.leaveDays, c.baseSalary, c.totalAllowances, c.overtimePay, c.deductions, c.netPay]);
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), rep.title.slice(0, 20));
+      XLSX.writeFile(wb, `南北海運_${rep.title}_${hrPayrollMonth}.xlsx`);
+      showToast('報表已匯出', `已下載「${rep.title}」Excel。`);
     }
 
-    function renderAdminAccounts() {
-      const listEl = document.getElementById('admin-accounts-list');
-      const countEl = document.getElementById('admin-accounts-count');
-      const rbacBody = document.getElementById('admin-rbac-tbody');
-      if (countEl) countEl.textContent = `${systemAccounts.length} 組帳號`;
-      if (listEl) {
-        listEl.innerHTML = systemAccounts.map(acc => `
-          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 flex flex-col gap-2 text-xs">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <div class="font-bold text-navy-900 text-sm">${acc.name}</div>
-                <div class="font-mono text-slate-500">帳號：${acc.username}</div>
-              </div>
-              <button type="button" onclick="toggleAccountActive('${acc.id}')" class="px-2.5 py-1 rounded-full font-bold ${acc.active === false ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}">
-                ${acc.active === false ? '已停用' : '啟用中'}
-              </button>
-            </div>
-            <div class="flex items-center justify-between gap-2 pt-1">
-              <span class="text-slate-500 font-semibold">角色層級：</span>
-              <select onchange="updateAccountRole('${acc.id}', this.value)" class="rounded-lg border border-slate-300 px-2.5 py-1 bg-white font-semibold">
-                ${Object.keys(roleToDefaultViewMap).map(r => `<option value="${r}" ${acc.role === r ? 'selected' : ''}>${r}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-        `).join('');
-      }
-      if (rbacBody) {
-        rbacBody.innerHTML = rbacPermissions.map((p, idx) => `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-4 font-semibold text-navy-900 text-xs">${p.label}</td>
-            ${['fleet', 'hr', 'crew', 'admin'].map(rk => `
-              <td class="py-3 px-3 text-center">
-                <input type="checkbox" ${p[rk] ? 'checked' : ''} onchange="toggleRbacPermission(${idx}, '${rk}', this.checked)" class="w-4 h-4 accent-navy-900 cursor-pointer" />
-              </td>
-            `).join('')}
+    function renderAdminPayrollRules() {
+      const rankTbody = document.getElementById('admin-rank-salary-tbody');
+      if (rankTbody) {
+        rankTbody.innerHTML = Object.entries(rankSalaryConfig).map(([rank, cfg]) => `
+          <tr class="hover:bg-slate-50 text-xs">
+            <td class="py-2.5 px-3 font-bold text-navy-900">${rank}</td>
+            <td class="py-2.5 px-3">${cfg.isOfficer ? '甲級海員' : '乙級 / 事務'}</td>
+            <td class="py-2.5 px-3"><input type="number" value="${cfg.base}" onchange="updateRankSalaryConfig('${rank}', 'base', this.value)" class="w-28 rounded-lg border border-slate-300 px-2 py-1 font-mono" /></td>
+            <td class="py-2.5 px-3"><input type="number" value="${cfg.fixedAllowance}" onchange="updateRankSalaryConfig('${rank}', 'fixedAllowance', this.value)" class="w-24 rounded-lg border border-slate-300 px-2 py-1 font-mono" /></td>
+            <td class="py-2.5 px-3"><input type="number" value="${cfg.hourlyVoyageRate}" onchange="updateRankSalaryConfig('${rank}', 'hourlyVoyageRate', this.value)" class="w-20 rounded-lg border border-slate-300 px-2 py-1 font-mono" /></td>
+            <td class="py-2.5 px-3 font-mono text-slate-600">$${Math.round(cfg.hourlyVoyageRate * 8).toLocaleString()}</td>
           </tr>
         `).join('');
       }
+      const indTbody = document.getElementById('admin-individual-salary-tbody');
+      if (indTbody) {
+        const kw = (document.getElementById('admin-salary-crew-search')?.value || '').trim().toLowerCase();
+        const rf = document.getElementById('admin-salary-rank-filter')?.value || 'all';
+        const list = payrollRecords.filter(r => (rf === 'all' || r.rank === rf) && (!kw || `${r.name} ${r.rank}`.toLowerCase().includes(kw)));
+        indTbody.innerHTML = list.length > 0 ? list.map(r => `
+          <tr class="hover:bg-slate-50 text-xs">
+            <td class="py-2.5 px-3 font-bold text-navy-900">${r.name} <span class="text-sky-700">(${r.rank})</span></td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.isCustomRate ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${r.isCustomRate ? '個別自訂' : '職位基準'}</span></td>
+            <td class="py-2.5 px-3"><input type="number" data-pid="${r.id}" data-field="baseSalary" value="${r.baseSalary}" class="ind-rate-inp w-28 rounded-lg border border-slate-300 px-2 py-1 font-mono" /></td>
+            <td class="py-2.5 px-3"><input type="number" data-pid="${r.id}" data-field="customPositionAllowance" value="${r.customPositionAllowance}" class="ind-rate-inp w-24 rounded-lg border border-slate-300 px-2 py-1 font-mono" /></td>
+            <td class="py-2.5 px-3"><input type="number" data-pid="${r.id}" data-field="customHourlyRate" value="${r.customHourlyRate}" class="ind-rate-inp w-20 rounded-lg border border-slate-300 px-2 py-1 font-mono" /></td>
+            <td class="py-2.5 px-3"><input type="number" data-pid="${r.id}" data-field="deductions" value="${r.deductions}" class="ind-rate-inp w-24 rounded-lg border border-slate-300 px-2 py-1 font-mono" /></td>
+          </tr>
+        `).join('') : '<tr><td colspan="6" class="py-6 text-center text-xs text-slate-400">尚無符合條件的船員薪資資料</td></tr>';
+      }
     }
 
-    function toggleAccountActive(accId) {
-      const acc = systemAccounts.find(a => a.id === accId);
-      if (!acc) return;
-      acc.active = acc.active === false;
-      renderAdminAccounts();
-      recordSystemAudit('帳號與權限', acc.active ? '啟用帳號' : '停用帳號', `帳號「${acc.username} (${acc.name})」已切換為${acc.active ? '啟用' : '停用'}。`);
+    function updateRankSalaryConfig(rank, field, val) {
+      if (!rankSalaryConfig[rank]) return;
+      rankSalaryConfig[rank][field] = Number(val) || 0;
+      payrollRecords.forEach(r => {
+        if (r.rank === rank && !r.isCustomRate) {
+          r.baseSalary = rankSalaryConfig[rank].base;
+          r.customPositionAllowance = rankSalaryConfig[rank].fixedAllowance;
+          r.customHourlyRate = rankSalaryConfig[rank].hourlyVoyageRate;
+          r.deductions = estimateLaborHealthDeduction(r.baseSalary);
+        }
+      });
+      saveSystemState();
+      renderAdminPayrollRules();
+      renderPayrollTable();
+      showToast('已更新職位薪資基準', `「${rank}」薪資基準已同步至未自訂之船員。`);
     }
 
-    function updateAccountRole(accId, newRole) {
-      const acc = systemAccounts.find(a => a.id === accId);
-      if (!acc) return;
-      acc.role = newRole;
-      acc.defaultView = roleToDefaultViewMap[newRole] || 'crew';
-      renderAdminAccounts();
-      applyRoleVisibilityForCurrentUser();
-      recordSystemAudit('帳號與權限', '調整角色', `將帳號「${acc.username}」調整為「${newRole}」。`);
-      showToast('角色已更新', `已將「${acc.name}」調整為「${newRole}」。`);
-    }
-
-    function toggleRbacPermission(idx, roleKey, checked) {
-      if (!rbacPermissions[idx]) return;
-      rbacPermissions[idx][roleKey] = checked;
-      applyRoleVisibilityForCurrentUser();
-      recordSystemAudit('帳號與權限', '異動 RBAC 權限', `將「${rbacPermissions[idx].label}」於角色 [${roleKey}] 設為 ${checked ? '允許' : '關閉'}。`);
-      showToast('權限矩陣已更新', 'RBAC 權限已即時套用至頂部頁籤與子分頁。');
+    function saveAllIndividualCrewRates() {
+      document.querySelectorAll('.ind-rate-inp').forEach(inp => {
+        const pid = inp.getAttribute('data-pid');
+        const field = inp.getAttribute('data-field');
+        const rec = payrollRecords.find(r => r.id === pid);
+        if (rec && field) {
+          rec[field] = Number(inp.value) || 0;
+          rec.isCustomRate = true;
+        }
+      });
+      saveSystemState();
+      renderAdminPayrollRules();
+      renderPayrollTable();
+      renderFleetCrewHoursTable();
+      showToast('已套用個別薪資費率', '全站薪資清冊與工時津貼已重算完成。');
     }
 
     function toggleNewAccountForm() {
@@ -6451,107 +5882,93 @@
       e.preventDefault();
       const username = (document.getElementById('new-acc-username')?.value || '').trim();
       const name = (document.getElementById('new-acc-name')?.value || '').trim();
-      const password = (document.getElementById('new-acc-password')?.value || '').trim() || '1234';
+      const password = (document.getElementById('new-acc-password')?.value || '1234').trim();
       const role = document.getElementById('new-acc-role')?.value || '船務管理帳號';
       if (!username || !name) return;
-      if (systemAccounts.some(a => a.username.toLowerCase() === username.toLowerCase())) {
-        showCompliancePopupModal('建立帳號失敗', `帳號「${username}」已存在，請使用其他帳號名稱。`);
+      if (systemAccounts.some(a => a.username === username)) {
+        showCompliancePopupModal('帳號重複', `帳號「${username}」已存在，請使用其他帳號名稱。`);
         return;
       }
       systemAccounts.push({
-        id: 'u' + (systemAccounts.length + 1),
-        username,
-        password,
-        name,
-        role,
-        defaultView: roleToDefaultViewMap[role] || 'crew',
+        id: 'u' + (systemAccounts.length + 1) + '_' + String(Date.now()).slice(-3),
+        username, password, name, role,
+        defaultView: roleToDefaultViewMap[role] || 'fleet',
         active: true
       });
       document.getElementById('new-account-form')?.reset();
       document.getElementById('new-account-form')?.classList.add('hidden');
+      saveSystemState();
       renderAdminAccounts();
-      recordSystemAudit('帳號與權限', '新增帳號', `建立新帳號「${username} (${name})」，角色「${role}」。`);
-      showToast('帳號建立成功', `已建立帳號「${username}」，預設密碼為「${password}」。`);
+      showToast('已建立帳號', `帳號「${username} (${name})」建立成功。`);
     }
 
-    let currentFleetDirMode = 'vessels';
-
-    function switchFleetDirMode(mode) {
-      currentFleetDirMode = mode;
-      const vBtn = document.getElementById('fdir-btn-vessels');
-      const cBtn = document.getElementById('fdir-btn-crew');
-      const vWrap = document.getElementById('fleet-dir-vessels-wrap');
-      const cWrap = document.getElementById('fleet-dir-crew-wrap');
-      if (vBtn) vBtn.className = mode === 'vessels' ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-2xs' : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600';
-      if (cBtn) cBtn.className = mode === 'crew' ? 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-white text-navy-900 shadow-2xs' : 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600';
-      if (vWrap) vWrap.classList.toggle('hidden', mode !== 'vessels');
-      if (cWrap) cWrap.classList.toggle('hidden', mode !== 'crew');
-      renderFleetDirectory();
+    function toggleAccountActive(accId) {
+      const acc = systemAccounts.find(a => a.id === accId);
+      if (!acc) return;
+      acc.active = acc.active === false ? true : false;
+      saveSystemState();
+      renderAdminAccounts();
+      showToast('帳號狀態已更新', `${acc.name}：${acc.active ? '啟用' : '停用'}`);
     }
 
-    function renderFleetDirectory() {
-      const vessels = Object.values(vesselsData);
-      const vcEl = document.getElementById('fdir-vessel-count');
-      const ccEl = document.getElementById('fdir-crew-count');
-      if (vcEl) vcEl.textContent = vessels.length;
-      if (ccEl) ccEl.textContent = crewDatabase.length;
+    function updateAccountRole(accId, newRole) {
+      const acc = systemAccounts.find(a => a.id === accId);
+      if (!acc) return;
+      acc.role = newRole;
+      acc.defaultView = roleToDefaultViewMap[newRole] || 'fleet';
+      saveSystemState();
+      renderAdminAccounts();
+      showToast('已更新授權角色', `${acc.name} 已切換為「${newRole}」。`);
+    }
 
-      const kw = (document.getElementById('fleet-dir-search')?.value || '').trim().toLowerCase();
-      const vWrap = document.getElementById('fleet-dir-vessels-wrap');
-      if (vWrap) {
-        const filteredV = vessels.filter(v => !kw || `${v.id} ${v.name} ${v.imo || ''} ${v.type || ''}`.toLowerCase().includes(kw));
-        if (filteredV.length === 0) {
-          vWrap.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-200">目前尚無符合條件的船舶資料。</div>`;
-        } else {
-          vWrap.innerHTML = filteredV.map(v => `
-            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <h4 class="font-extrabold text-navy-900 text-sm">${v.name}</h4>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${v.active === false ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}">${v.active === false ? '停用' : '營運中'}</span>
-              </div>
-              <div class="text-xs text-slate-500">IMO：${v.imo || '-'} ｜ 船型：${v.type || '-'}</div>
-              <div class="text-xs font-semibold text-sky-800">乘客定額 ${v.capacity || 0} 人 ｜ 最低安全配置 ${(v.slots || []).length} 員</div>
+    function toggleRbacPermission(idx, roleKey, checked) {
+      if (!rbacPermissions[idx]) return;
+      rbacPermissions[idx][roleKey] = checked;
+      saveSystemState();
+      applyRoleVisibilityForCurrentUser();
+    }
+
+    function renderAdminAccounts() {
+      const countEl = document.getElementById('admin-accounts-count');
+      if (countEl) countEl.textContent = `${systemAccounts.length} 組帳號`;
+      const listEl = document.getElementById('admin-accounts-list');
+      if (listEl) {
+        listEl.innerHTML = systemAccounts.map(acc => `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <div class="font-bold text-navy-900">${acc.name}</div>
+              <div class="font-mono text-slate-500 mt-0.5">@${acc.username}</div>
             </div>
-          `).join('');
-        }
+            <div class="flex items-center gap-2">
+              <select onchange="updateAccountRole('${acc.id}', this.value)" class="rounded-lg border border-slate-300 px-2 py-1 bg-white font-semibold">
+                ${Object.keys(roleToDefaultViewMap).map(r => `<option value="${r}" ${acc.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+              <button type="button" onclick="toggleAccountActive('${acc.id}')" class="px-2.5 py-1 rounded-lg font-bold ${acc.active !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${acc.active !== false ? '啟用中' : '已停用'}</button>
+            </div>
+          </div>
+        `).join('');
       }
-
-      const cBody = document.getElementById('fleet-dir-crew-tbody');
-      if (cBody) {
-        const filteredC = crewDatabase.filter(c => !kw || `${c.id} ${c.name} ${c.rank} ${c.level || ''} ${c.certNo || ''}`.toLowerCase().includes(kw));
-        if (filteredC.length === 0) {
-          cBody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">目前尚無符合條件的船員資料。</td></tr>`;
-        } else {
-          cBody.innerHTML = filteredC.map(c => {
-            const fixedLabel = c.fixedVessel
-              ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">固定：${vesselsData[c.fixedVessel]?.name.split(' ')[0] || c.fixedVessel}</span>`
-              : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">本國籍輪調</span>`;
-            return `
-              <tr class="hover:bg-slate-50">
-                <td class="py-3 px-4"><div class="font-bold text-navy-900">${c.name}</div><div class="text-xs text-slate-500">${c.id} · ${c.nationality || '本國籍'}</div></td>
-                <td class="py-3 px-4"><div class="font-bold text-sky-800">${c.rank}</div><div class="text-xs text-slate-500">${c.level || ''}</div></td>
-                <td class="py-3 px-4 text-xs">${fixedLabel}</td>
-                <td class="py-3 px-4 text-xs text-slate-600">${(c.eligibleVessels || []).length} 艘核准船舶</td>
-                <td class="py-3 px-4 text-xs font-mono">${c.certNo || '-'} (${c.certExpiry || '-'})</td>
-                <td class="py-3 px-4 text-right"><button type="button" onclick="openCrewEditModal('${c.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-600 hover:text-white text-sky-700 text-xs font-bold">編輯</button></td>
-              </tr>
-            `;
-          }).join('');
-        }
+      const rbacTbody = document.getElementById('admin-rbac-tbody');
+      if (rbacTbody) {
+        rbacTbody.innerHTML = rbacPermissions.map((p, idx) => `
+          <tr class="hover:bg-slate-50 text-xs">
+            <td class="py-2.5 px-4 font-semibold text-navy-900">${p.label}</td>
+            ${['fleet', 'hr', 'crew', 'admin'].map(rk => `
+              <td class="py-2.5 px-3 text-center">
+                <input type="checkbox" ${p[rk] ? 'checked' : ''} onchange="toggleRbacPermission(${idx}, '${rk}', this.checked)" class="w-4 h-4 accent-navy-900 cursor-pointer" />
+              </td>
+            `).join('')}
+          </tr>
+        `).join('');
       }
     }
 
+    // 頁面載入啟動初始化
     window.addEventListener('DOMContentLoaded', () => {
       loadSystemState();
-      const today = getTodayDateStr();
-      currentScheduleDate = today;
-      const picker = document.getElementById('voyage-date-picker');
-      if (picker) picker.value = today;
-      const badge = document.getElementById('voyage-date-badge');
-      if (badge) badge.textContent = `檢視中：${today} 航班與當日配員狀態`;
-      renderVoyageQuickDateButtons();
-      ensureDateScheduleInitialized(today);
+      applyRoleVisibilityForCurrentUser();
       updateTopKpis();
+      renderVoyageQuickDateButtons();
       renderVoyageScheduleTable();
       renderSchedulingView();
       renderCertTable();
@@ -6559,8 +5976,11 @@
       renderFleetLeaveOverviewCalendar();
       renderPayrollTable();
       renderHrReportsGrid();
+      renderFleetCrewHoursTable();
       renderCrewCalendar();
+      renderFleetDirectory();
       renderAllAdminPanels();
+      renderAdminAccounts();
       if (window.lucide) lucide.createIcons();
     });
   </script>
