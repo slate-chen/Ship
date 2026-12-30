@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/maritime_crew_hr_system.html"
+    }
+  ]
+}
