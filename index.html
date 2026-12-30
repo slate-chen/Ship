@@ -1336,27 +1336,97 @@
     }
 
     const STORAGE_KEY = 'maritime_crew_hr_system_state_v1';
+    const TESTER_ID_KEY = 'maritime_tester_id_v1';
+    const SESSION_ID_KEY = 'maritime_session_id_v1';
+    const SYNC_API_URL = '/api/sync';
+    let supabaseSyncTimer = null;
+
+    function generateUuidV4() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+
+    function getOrCreateTesterId() {
+      let id = localStorage.getItem(TESTER_ID_KEY);
+      if (!id) {
+        id = generateUuidV4();
+        localStorage.setItem(TESTER_ID_KEY, id);
+      }
+      return id;
+    }
+
+    function getOrCreateSessionId() {
+      let id = localStorage.getItem(SESSION_ID_KEY);
+      if (!id) {
+        id = generateUuidV4();
+        localStorage.setItem(SESSION_ID_KEY, id);
+      }
+      return id;
+    }
+
+    function rotateSessionId() {
+      const nextId = generateUuidV4();
+      localStorage.setItem(SESSION_ID_KEY, nextId);
+      return nextId;
+    }
+
+    function buildSystemPayload() {
+      return {
+        vesselsData,
+        crewDatabase,
+        dailyVoyagesData,
+        voyagesByDate,
+        schedulesByDate,
+        vesselCertificates,
+        crewCertificates,
+        leaveRequests,
+        payrollRecords,
+        rankSalaryConfig,
+        payrollParams,
+        systemAccounts,
+        rbacPermissions,
+        systemAuditLogs,
+        reliefAuditLogs
+      };
+    }
+
+    async function syncStateToSupabase(action = 'save') {
+      const tester_id = getOrCreateTesterId();
+      const session_id = getOrCreateSessionId();
+      const payload = buildSystemPayload();
+      const res = await fetch(SYNC_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tester_id, session_id, payload, action })
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `HTTP ${res.status}`);
+      }
+      return await res.json();
+    }
+
+    function scheduleSupabaseBackup(action = 'save') {
+      if (supabaseSyncTimer) clearTimeout(supabaseSyncTimer);
+      supabaseSyncTimer = setTimeout(() => {
+        syncStateToSupabase(action).catch(err => {
+          console.warn('Supabase 背景備援寫入失敗:', err);
+        });
+      }, 1500);
+    }
 
     function saveSystemState() {
       try {
-        const state = {
-          vesselsData,
-          crewDatabase,
-          dailyVoyagesData,
-          voyagesByDate,
-          schedulesByDate,
-          vesselCertificates,
-          crewCertificates,
-          leaveRequests,
-          payrollRecords,
-          rankSalaryConfig,
-          payrollParams,
-          systemAccounts,
-          rbacPermissions,
-          systemAuditLogs,
-          reliefAuditLogs
-        };
+        const state = buildSystemPayload();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        // 資料變更後 1.5 秒防抖自動備援至 Supabase
+        scheduleSupabaseBackup('save');
       } catch (err) {
         console.warn('localStorage 存檔失敗:', err);
       }
@@ -1857,13 +1927,33 @@
     function confirmClearAllSystemData() {
       showCompliancePopupModal(
         '確認一鍵清除所有資料',
-        '此動作將永久清除本機瀏覽器中儲存的所有船舶、船員、證照、航班、排班、休假申請、薪資紀錄與異動紀錄（系統帳號與權限設定將保留），且無法復原。\n\n是否確定清除？',
-        () => {
+        '此動作將先將最新資料備援至資料庫並標記本輪結束（不刪除雲端紀錄），確認成功後才清除本機業務資料並開啟新的一輪。\n\n是否確定清除？',
+        async () => {
           try {
+            // 1. 先取消尚未執行的 debounce，並等待呼叫 API 送出最新資料 + action: 'clear'
+            if (supabaseSyncTimer) {
+              clearTimeout(supabaseSyncTimer);
+              supabaseSyncTimer = null;
+            }
+            await syncStateToSupabase('clear');
+          } catch (err) {
+            // 失敗就提示並阻斷清除，確保資料不會遺失
+            showCompliancePopupModal(
+              '雲端備援失敗，已取消清除',
+              `無法連線至備援 API（${err.message || '未知錯誤'}）。\n為避免測試資料遺失，系統尚未清除任何本機資料，請稍後再試。`
+            );
+            return;
+          }
+
+          try {
+            // 2. 確認成功後才清空業務資料的 localStorage（保留 tester_id）
             localStorage.removeItem(STORAGE_KEY);
+            // 3. 立即產生新的 session_id 開始下一輪
+            rotateSessionId();
           } catch (err) {
             console.warn('清除 localStorage 失敗:', err);
           }
+
           Object.keys(vesselsData).forEach(k => delete vesselsData[k]);
           crewDatabase.length = 0;
           dailyVoyagesData.length = 0;
@@ -1892,7 +1982,7 @@
           renderAllAdminPanels();
           renderFleetDirectory();
           renderReliefLogs();
-          showToast('已清除所有資料', '本機存檔與所有業務資料已重置為空白狀態。');
+          showToast('已清除並開啟新一輪', '本輪資料已安全備援至資料庫，並已產生新的 session_id。');
         }
       );
     }
@@ -5965,6 +6055,9 @@
 
     // 頁面載入啟動初始化
     window.addEventListener('DOMContentLoaded', () => {
+      // 初始化匿名 tester_id 與當輪 session_id (UUID)
+      getOrCreateTesterId();
+      getOrCreateSessionId();
       loadSystemState();
       applyRoleVisibilityForCurrentUser();
       updateTopKpis();
