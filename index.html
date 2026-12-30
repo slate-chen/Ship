@@ -1338,13 +1338,57 @@
     const STORAGE_KEY = 'maritime_crew_hr_system_state_v1';
     const TESTER_ID_KEY = 'maritime_tester_id_v1';
     const SESSION_ID_KEY = 'maritime_session_id_v1';
+    const PENDING_SYNC_QUEUE_KEY = 'sync_pending_queue';
     const SYNC_API_URL = '/api/sync';
     let supabaseSyncTimer = null;
 
-    function generateUuidV4() {
-      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return crypto.randomUUID();
+    function getPendingSyncQueue() {
+      try {
+        const raw = localStorage.getItem(PENDING_SYNC_QUEUE_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch (err) {
+        return [];
       }
+    }
+
+    function savePendingSyncQueue(queue) {
+      try {
+        localStorage.setItem(PENDING_SYNC_QUEUE_KEY, JSON.stringify(queue));
+      } catch (err) {
+        console.warn('無法寫入待同步佇列:', err);
+      }
+    }
+
+    function enqueuePendingSync(item) {
+      const queue = getPendingSyncQueue();
+      queue.push(item);
+      savePendingSyncQueue(queue);
+    }
+
+    async function flushPendingSyncQueue() {
+      const queue = getPendingSyncQueue();
+      if (queue.length === 0) return;
+
+      const remaining = [];
+      for (const item of queue) {
+        try {
+          const res = await fetch(SYNC_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(item)
+          });
+          if (!res.ok) {
+            remaining.push(item);
+          }
+        } catch (err) {
+          remaining.push(item);
+        }
+      }
+      savePendingSyncQueue(remaining);
+    }
+
+    function generateUuidV4() {
       return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
         const r = Math.random() * 16 | 0;
         const v = c === 'x' ? r : (r & 0x3 | 0x8);
@@ -1927,26 +1971,35 @@
     function confirmClearAllSystemData() {
       showCompliancePopupModal(
         '確認一鍵清除所有資料',
-        '此動作將先將最新資料備援至資料庫並標記本輪結束（不刪除雲端紀錄），確認成功後才清除本機業務資料並開啟新的一輪。\n\n是否確定清除？',
+        '此動作將清除目前畫面上的所有業務資料與本機紀錄。\n\n是否確定清除？',
         async () => {
-          try {
-            // 1. 先取消尚未執行的 debounce，並等待呼叫 API 送出最新資料 + action: 'clear'
-            if (supabaseSyncTimer) {
-              clearTimeout(supabaseSyncTimer);
-              supabaseSyncTimer = null;
-            }
-            await syncStateToSupabase('clear');
-          } catch (err) {
-            // 失敗就提示並阻斷清除，確保資料不會遺失
-            showCompliancePopupModal(
-              '雲端備援失敗，已取消清除',
-              `無法連線至備援 API（${err.message || '未知錯誤'}）。\n為避免測試資料遺失，系統尚未清除任何本機資料，請稍後再試。`
-            );
-            return;
+          const tester_id = getOrCreateTesterId();
+          const session_id = getOrCreateSessionId();
+          const payload = buildSystemPayload();
+          const clearRecord = { tester_id, session_id, payload, action: 'clear' };
+
+          // 1. 先取消尚未執行的 debounce，並背景呼叫 POST /api/sync（action: 'clear'）
+          if (supabaseSyncTimer) {
+            clearTimeout(supabaseSyncTimer);
+            supabaseSyncTimer = null;
           }
 
           try {
-            // 2. 確認成功後才清空業務資料的 localStorage（保留 tester_id）
+            const res = await fetch(SYNC_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(clearRecord)
+            });
+            if (!res.ok) {
+              enqueuePendingSync(clearRecord);
+            }
+          } catch (err) {
+            // 網路失敗或非 200 不阻斷清除，靜默存進 sync_pending_queue 待補傳
+            enqueuePendingSync(clearRecord);
+          }
+
+          try {
+            // 2. 清空業務資料的 localStorage（保留 tester_id 與 sync_pending_queue）
             localStorage.removeItem(STORAGE_KEY);
             // 3. 立即產生新的 session_id 開始下一輪
             rotateSessionId();
@@ -1982,7 +2035,7 @@
           renderAllAdminPanels();
           renderFleetDirectory();
           renderReliefLogs();
-          showToast('已清除並開啟新一輪', '本輪資料已安全備援至資料庫，並已產生新的 session_id。');
+          showToast('已清除', '所有業務資料已清除。');
         }
       );
     }
@@ -6058,6 +6111,8 @@
       // 初始化匿名 tester_id 與當輪 session_id (UUID)
       getOrCreateTesterId();
       getOrCreateSessionId();
+      // 網頁載入時自動檢查並靜默補傳 sync_pending_queue
+      flushPendingSyncQueue();
       loadSystemState();
       applyRoleVisibilityForCurrentUser();
       updateTopKpis();
@@ -6075,6 +6130,11 @@
       renderAllAdminPanels();
       renderAdminAccounts();
       if (window.lucide) lucide.createIcons();
+    });
+
+    // 恢復網路連線時自動檢查並靜默補傳 sync_pending_queue
+    window.addEventListener('online', () => {
+      flushPendingSyncQueue();
     });
   </script>
 </body>
